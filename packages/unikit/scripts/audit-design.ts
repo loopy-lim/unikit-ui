@@ -13,6 +13,7 @@ import path from "node:path";
 import ts from "typescript";
 
 import { lightTokens } from "../src/theme/tokens";
+import { runRegistryCopyAudit } from "./audit-registry-copy";
 import {
   buildGlobalsBlock,
   buildTokensDoc,
@@ -207,56 +208,7 @@ function scanPattern(files: string[], pattern: RegExp, label: string): Violation
 }
 
 // ── (d) registry 사본 == 원본 (import 치환 제외) ────────────────────────────
-{
-  const names = [
-    // 1차 배치(사이클 30)
-    "button", "card", "input", "label", "badge",
-    "checkbox", "radio-group", "switch", "toggle", "toggle-group",
-    "tabs", "accordion", "collapsible", "progress", "aspect-ratio",
-    "skeleton", "separator", "alert", "kbd", "table",
-    "breadcrumb", "pagination", "textarea", "avatar", "empty",
-    "field", "item", "button-group",
-    // 2차 배치(사이클 40) — 33종
-    "alert-dialog", "attachment", "bubble", "calendar", "carousel",
-    "chart", "combobox", "command", "context-menu", "dialog",
-    "direction", "drawer", "dropdown-menu", "form", "hover-card",
-    "input-group", "input-otp", "marker", "menubar", "message-scroller",
-    "message", "native-select", "navigation-menu", "popover", "resizable",
-    "scroll-area", "select", "sheet", "sidebar", "slider",
-    "sonner", "spinner", "tooltip",
-    // 3차 배치(사이클 94)
-    "editor-toolbar",
-  ];
-  const srcFiles = readdirSync(path.join(PKG, "src", "components"))
-    .filter((f) => f.endsWith(".tsx"))
-    .map((f) => f.replace(/\.tsx$/, ""));
-  const regFiles = readdirSync(path.join(PKG, "registry", "ui"))
-    .filter((f) => f.endsWith(".tsx"))
-    .map((f) => f.replace(/\.tsx$/, ""));
-  const vs: Violation[] = [];
-  for (const n of srcFiles) {
-    if (!names.includes(n)) vs.push({ file: `src/components/${n}.tsx`, detail: "audit-design 목록(names)에 누락됨" });
-    if (!regFiles.includes(n)) vs.push({ file: `registry/ui/${n}.tsx`, detail: "registry/ui 사본 파일 누락됨" });
-  }
-  for (const n of names) {
-    const orig = readFileSync(path.join(PKG, "src", "components", `${n}.tsx`), "utf8");
-    const copy = readFileSync(path.join(PKG, "registry", "ui", `${n}.tsx`), "utf8")
-      .replaceAll('"@/lib/utils"', '"../lib/utils"')
-      .replaceAll('"@/lib/overlay"', '"../lib/overlay"')
-      .replaceAll('"@/lib/menu-nav"', '"../lib/menu-nav"');
-    if (orig !== copy) vs.push({ file: `registry/ui/${n}.tsx`, detail: "src/components 원본과 내용 다름(import 치환 제외)" });
-  }
-  const uo = readFileSync(path.join(PKG, "src", "lib", "utils.ts"), "utf8");
-  const uc = readFileSync(path.join(PKG, "registry", "lib", "utils.ts"), "utf8");
-  if (uo !== uc) vs.push({ file: "registry/lib/utils.ts", detail: "src/lib/utils.ts와 byte 다름" });
-  // 사이클 90 후속 — lib 모듈 사본(overlay·menu-nav)도 동일 대상.
-  for (const libName of ["overlay", "menu-nav"]) {
-    const lo = readFileSync(path.join(PKG, "src", "lib", `${libName}.tsx`), "utf8");
-    const lc = readFileSync(path.join(PKG, "registry", "lib", `${libName}.tsx`), "utf8");
-    if (lo !== lc) vs.push({ file: `registry/lib/${libName}.tsx`, detail: `src/lib/${libName}.tsx와 byte 다름` });
-  }
-  report("d", vs.length === 0, `registry 사본 ${names.length + 3}종 동일(import 치환 제외)`, vs);
-}
+runRegistryCopyAudit(PKG, report);
 
 // ── (e) registry.json files 경로 실재 ───────────────────────────────────────
 {
@@ -473,5 +425,38 @@ function scanPattern(files: string[], pattern: RegExp, label: string): Violation
   report("j", vs.length === 0, `주석 0건 (대상 ${files.length}파일, 생성물 1 제외)`, vs);
 }
 
-console.log(failures.length === 0 ? "\naudit:design PASS — 11/11 검사 통과" : `\naudit:design FAIL — 위반: ${failures.join(", ")}`);
+// ── (k) 소스 파일 500줄 상한 (생성물 제외 — 분리·축소 경계 장치) ─────────────
+{
+  const MAX = 500;
+  const dirs = [
+    ...[path.join(PKG, "src"), path.join(PKG, "registry"), path.join(PKG, "test"), path.join(PKG, "scripts")].flatMap((d) =>
+      walk(d, [".ts", ".tsx"]),
+    ),
+    ...[
+      path.join(REPO, "apps", "expo"),
+      path.join(REPO, "apps", "web"),
+      path.join(REPO, "apps", "desktop"),
+      path.join(REPO, "apps", "mobile"),
+    ].flatMap((d) => walk(d, [".ts", ".tsx", ".mts", ".cts"])),
+  ].filter(
+    (f) =>
+      !f.endsWith("editor-html.ts") &&
+      !f.includes(`${path.sep}node_modules${path.sep}`) &&
+      !f.includes(`${path.sep}.next${path.sep}`) &&
+      !f.includes(`${path.sep}out${path.sep}`) &&
+      !f.includes(`${path.sep}dist${path.sep}`) &&
+      !f.includes(`${path.sep}public${path.sep}r${path.sep}`) &&
+      !f.includes(`${path.sep}android${path.sep}`) &&
+      !f.includes(`${path.sep}ios${path.sep}`) &&
+      !f.includes(`${path.sep}expo${path.sep}web${path.sep}`),
+  );
+  const vs: Violation[] = [];
+  for (const f of dirs) {
+    const count = readFileSync(f, "utf8").split("\n").length;
+    if (count > MAX) vs.push({ file: rel(f), line: count, detail: `${count}줄 (상한 ${MAX})` });
+  }
+  report("k", vs.length === 0, `소스 파일 ${MAX}줄 이내 (대상 ${dirs.length}파일)`, vs);
+}
+
+console.log(failures.length === 0 ? "\naudit:design PASS — 12/12 검사 통과" : `\naudit:design FAIL — 위반: ${failures.join(", ")}`);
 process.exit(failures.length === 0 ? 0 : 1);
