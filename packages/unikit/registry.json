@@ -1170,9 +1170,54 @@
       "description": "선언형 차트 컴포넌트(ChartContainer·Bar/Line/Area/Pie/Radial Series·Grid·Axis·ReferenceLine·Tooltip·Legend·Brush·Zoom). recharts를 제거하고 스케일·틱 계산을 내장하며 형상은 웹 SVG·네이티브 react-native-svg(선택 peer 의존 — react-native-svg)로 그린다. 막대 스택(stackId)·다중 y축(yAxisId·orientation)·파이/도넛(innerRadius)·레이더·브러시/줌(useDrag)·참조선을 지원한다. 색은 fill-chart-1..5 토큰 클래스(소비자 앱이 --chart-1..5 정의).",
       "files": [
         {
-          "path": "registry/ui/chart.tsx",
+          "path": "registry/ui/chart/index.tsx",
           "type": "registry:ui",
-          "target": "components/ui/chart.tsx"
+          "target": "components/ui/chart/index.tsx"
+        },
+        {
+          "path": "registry/ui/chart/geometry.ts",
+          "type": "registry:ui",
+          "target": "components/ui/chart/geometry.ts"
+        },
+        {
+          "path": "registry/ui/chart/polar.ts",
+          "type": "registry:ui",
+          "target": "components/ui/chart/polar.ts"
+        },
+        {
+          "path": "registry/ui/chart/context.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/chart/context.tsx"
+        },
+        {
+          "path": "registry/ui/chart/children.ts",
+          "type": "registry:ui",
+          "target": "components/ui/chart/children.ts"
+        },
+        {
+          "path": "registry/ui/chart/series.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/chart/series.tsx"
+        },
+        {
+          "path": "registry/ui/chart/axes.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/chart/axes.tsx"
+        },
+        {
+          "path": "registry/ui/chart/tooltip-legend.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/chart/tooltip-legend.tsx"
+        },
+        {
+          "path": "registry/ui/chart/interaction.ts",
+          "type": "registry:ui",
+          "target": "components/ui/chart/interaction.ts"
+        },
+        {
+          "path": "registry/ui/chart/container.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/chart/container.tsx"
         }
       ],
       "registryDependencies": [
@@ -1192,9 +1237,24 @@
       "description": "shadcn/ui(new-york-v4) combobox의 유니버설(웹+네이티브 한 벌 소스) 포팅. 제거하고 완성된 popover(열림 상태·앵커 팝업) + command(필터·키보드 선택)를 조합해 재구성했다(엔진 재노출형 — 원본 export 16종을 그대로 유지).",
       "files": [
         {
-          "path": "registry/ui/combobox.tsx",
+          "path": "registry/ui/combobox/index.tsx",
           "type": "registry:ui",
-          "target": "components/ui/combobox.tsx"
+          "target": "components/ui/combobox/index.tsx"
+        },
+        {
+          "path": "registry/ui/combobox/shared.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/combobox/shared.tsx"
+        },
+        {
+          "path": "registry/ui/combobox/root.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/combobox/root.tsx"
+        },
+        {
+          "path": "registry/ui/combobox/parts.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/combobox/parts.tsx"
         }
       ],
       "registryDependencies": [
@@ -1214,9 +1274,29 @@
       "description": "shadcn/ui(new-york-v4) command의 유니버설(웹+네이티브 한 벌 소스) 포팅. React state + context + 항목 레지스트리(useEffect 등록)로 직접 재구현한다. 포팅 판단(원본 대비 차이):",
       "files": [
         {
-          "path": "registry/ui/command.tsx",
+          "path": "registry/ui/command/index.tsx",
           "type": "registry:ui",
-          "target": "components/ui/command.tsx"
+          "target": "components/ui/command/index.tsx"
+        },
+        {
+          "path": "registry/ui/command/shared.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/command/shared.tsx"
+        },
+        {
+          "path": "registry/ui/command/root.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/command/root.tsx"
+        },
+        {
+          "path": "registry/ui/command/parts.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/command/parts.tsx"
+        },
+        {
+          "path": "registry/ui/command/dialog.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/command/dialog.tsx"
         }
       ],
       "registryDependencies": [
@@ -1233,9 +1313,29 @@
       "description": "shadcn/ui(new-york-v4) context-menu의 유니버설(웹+네이티브 한 벌 소스) 포팅. 포팅 판단(원본 대비 차이·이유): radio-group 3종)로 관리하고, 오버레이는 lib/overlay의 AnchoredOverlay가",
       "files": [
         {
-          "path": "registry/ui/context-menu.tsx",
+          "path": "registry/ui/context-menu/index.tsx",
           "type": "registry:ui",
-          "target": "components/ui/context-menu.tsx"
+          "target": "components/ui/context-menu/index.tsx"
+        },
+        {
+          "path": "registry/ui/context-menu/shared.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/context-menu/shared.tsx"
+        },
+        {
+          "path": "registry/ui/context-menu/root.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/context-menu/root.tsx"
+        },
+        {
+          "path": "registry/ui/context-menu/items.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/context-menu/items.tsx"
+        },
+        {
+          "path": "registry/ui/context-menu/sub.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/context-menu/sub.tsx"
         }
       ],
       "registryDependencies": [
@@ -1317,9 +1417,29 @@
       "description": "shadcn/ui(new-york-v4) dropdown-menu의 유니버설(웹+네이티브 한 벌 소스) 포팅. 포팅 판단(원본 대비 차이·이유): radio-group 3종)로 관리하고, 오버레이는 lib/overlay의 AnchoredOverlay",
       "files": [
         {
-          "path": "registry/ui/dropdown-menu.tsx",
+          "path": "registry/ui/dropdown-menu/index.tsx",
           "type": "registry:ui",
-          "target": "components/ui/dropdown-menu.tsx"
+          "target": "components/ui/dropdown-menu/index.tsx"
+        },
+        {
+          "path": "registry/ui/dropdown-menu/shared.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/dropdown-menu/shared.tsx"
+        },
+        {
+          "path": "registry/ui/dropdown-menu/root.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/dropdown-menu/root.tsx"
+        },
+        {
+          "path": "registry/ui/dropdown-menu/items.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/dropdown-menu/items.tsx"
+        },
+        {
+          "path": "registry/ui/dropdown-menu/sub.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/dropdown-menu/sub.tsx"
         }
       ],
       "registryDependencies": [
@@ -1604,9 +1724,24 @@
       "description": "shadcn/ui(new-york-v4) select의 유니버설(웹+네이티브 한 벌 소스) 포팅. (완성된 선행 컴포넌트, 수정 금지)의 Popover/PopoverTrigger/PopoverContent를 조합해 직접 구현한다. 열림은 Popover(제어형 open)이, 선택 값은 이 파일의",
       "files": [
         {
-          "path": "registry/ui/select.tsx",
+          "path": "registry/ui/select/index.tsx",
           "type": "registry:ui",
-          "target": "components/ui/select.tsx"
+          "target": "components/ui/select/index.tsx"
+        },
+        {
+          "path": "registry/ui/select/shared.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/select/shared.tsx"
+        },
+        {
+          "path": "registry/ui/select/root.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/select/root.tsx"
+        },
+        {
+          "path": "registry/ui/select/parts.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/select/parts.tsx"
         }
       ],
       "registryDependencies": [
@@ -1649,9 +1784,29 @@
       "description": "shadcn/ui(new-york-v4) sidebar의 유니버설(웹+네이티브 한 벌 소스) 포팅. 포팅 판단(원본 대비 차이·이유): 관리한다(open·openMobile·toggleSidebar). 제어형(open/onOpenChange) 유지.",
       "files": [
         {
-          "path": "registry/ui/sidebar.tsx",
+          "path": "registry/ui/sidebar/index.tsx",
           "type": "registry:ui",
-          "target": "components/ui/sidebar.tsx"
+          "target": "components/ui/sidebar/index.tsx"
+        },
+        {
+          "path": "registry/ui/sidebar/context.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/sidebar/context.tsx"
+        },
+        {
+          "path": "registry/ui/sidebar/shell.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/sidebar/shell.tsx"
+        },
+        {
+          "path": "registry/ui/sidebar/group.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/sidebar/group.tsx"
+        },
+        {
+          "path": "registry/ui/sidebar/menu.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/sidebar/menu.tsx"
         }
       ],
       "registryDependencies": [
