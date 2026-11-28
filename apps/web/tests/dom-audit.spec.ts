@@ -17,7 +17,7 @@ for (const item of catalog) {
     const findings = await page.evaluate(() => {
       const out: string[] = [];
       const isRendered = (el: Element) => {
-        for (let n = el; n && n !== document.body; n = n.parentElement) {
+        for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
           const st = getComputedStyle(n);
           if (st.display === "none" || st.visibility === "hidden") return false;
         }
