@@ -71,18 +71,7 @@ Web overlay entry animations (`unikit-backdrop-in`, `unikit-dialog-in`, sheet/po
 
 ## Supported versions
 
-| Area | Supported (peer range) | CI-verified |
-|---|---|---|
-| React / React DOM | `^18 \|\| ^19` | 19.3.0 |
-| React Native | `>=0.81` | 0.88.1 (Expo SDK 58, Hermes) |
-| Native styling | uniwind `>=1.13` | 1.13.2 |
-| Web styling | Tailwind CSS v4 | 4.3.5 (Next 16.4.5) |
-| Icons | lucide-react · lucide-react-native `^1.71` | 1.71.x |
-| Charts (optional) | react-native-svg `>=15` | 15.16 |
-| Editor (optional) | @tiptap/* `^3` · react-native-webview `^14` | ^3 · 14.0.1 |
-| Motion (optional) | react-native-reanimated `>=4` | fallback (RN Animated) |
-
-Browsers: Chromium auto-verified via screenshot regression (63 component pages); Safari/Firefox manual. Full matrix with optional peers and stability notes: [docs/install.md](../../docs/install.md) (Korean) / [docs/install.en.md](../../docs/install.en.md). While on 0.x, minor updates may break compatibility — see [CHANGELOG.md](CHANGELOG.md).
+React `^18 \|\| ^19` · RN `>=0.81` (CI-verified: 19.3 / 0.88.1, Expo SDK 58) · uniwind `>=1.13` · Tailwind CSS v4 · lucide `^1.71`. Optional peers: react-hook-form `^7`, react-native-svg `>=15`, @tiptap/* `^3` + react-native-webview `^14`, reanimated `>=4`. Chromium is auto-verified via screenshot regression; 0.x minors may break — see [CHANGELOG.md](CHANGELOG.md). Details: [docs/install.en.md](../../docs/install.en.md).
 
 ## Usage
 
