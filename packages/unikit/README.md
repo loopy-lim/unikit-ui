@@ -69,6 +69,21 @@ On web, put this in the app that compiles your Tailwind CSS (e.g. `app/globals.c
 
 Web overlay entry animations (`unikit-backdrop-in`, `unikit-dialog-in`, sheet/popover variants — 7 classes, 6 keyframes, `prefers-reduced-motion` guard) are distributed as a registry style item: `bunx shadcn add <registry>/r/animations.json` merges them into the same global CSS, and `dialog`, `sheet`, `popover`, `drawer` and `alert-dialog` pull it in automatically. On native, `<UnikitThemeProvider>` mounts `<PortalHost>` so overlays animate on the UI thread with RN core `Animated` enter/exit transitions by default, and calling `installReanimatedMotion()` from `@unikit-bridge/ui/motion` upgrades native overlays and `transition-*` classes to `react-native-reanimated` 4.x CSS Animations & Transitions.
 
+## Supported versions
+
+| Area | Supported (peer range) | CI-verified |
+|---|---|---|
+| React / React DOM | `^18 \|\| ^19` | 19.3.0 |
+| React Native | `>=0.81` | 0.88.1 (Expo SDK 58, Hermes) |
+| Native styling | uniwind `>=1.13` | 1.13.2 |
+| Web styling | Tailwind CSS v4 | 4.3.5 (Next 16.4.5) |
+| Icons | lucide-react · lucide-react-native `^1.71` | 1.71.x |
+| Charts (optional) | react-native-svg `>=15` | 15.16 |
+| Editor (optional) | @tiptap/* `^3` · react-native-webview `^14` | ^3 · 14.0.1 |
+| Motion (optional) | react-native-reanimated `>=4` | fallback (RN Animated) |
+
+Browsers: Chromium auto-verified via screenshot regression (63 component pages); Safari/Firefox manual. Full matrix with optional peers and stability notes: [docs/install.md](../../docs/install.md) (Korean) / [docs/install.en.md](../../docs/install.en.md). While on 0.x, minor updates may break compatibility — see [CHANGELOG.md](CHANGELOG.md).
+
 ## Usage
 
 Wrap your app in the theme provider, then use the components — identical JSX on both platforms:

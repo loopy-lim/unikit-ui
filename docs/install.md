@@ -6,6 +6,28 @@
 
 컴포넌트별 Props·변형은 [components.md](components.md), npm 패키지 개요(영어)는 [packages/unikit/README.md](../packages/unikit/README.md)를 보세요.
 
+## 지원 범위(매트릭스)
+
+「공식 지원」은 peerDependencies로 선언한 범위, 「CI 검증」은 이 저장소 관문이 매 푸시마다 실제로 돌리는 조합이에요. 검증되지 않은 조합도 동작할 수 있지만 보증 밖이에요.
+
+| 축 | 공식 지원 | CI 검증 조합 |
+|---|---|---|
+| React | `^18 \|\| ^19` | 19.3.0 |
+| React DOM | `^18 \|\| ^19` | 19.3.0(Next 16.4.5 · Tailwind CSS v4.3.5) |
+| React Native | `>=0.81` | 0.88.1(Expo SDK 58 · Hermes · Android/iOS 번들 컴파일 + 안드로이드 에뮬레이터 Maestro E2E + iOS Simulator) |
+| 네이티브 스타일링 | uniwind `>=1.13` | 1.13.2 |
+| 아이콘 | lucide-react · lucide-react-native `^1.71` | 1.71.x |
+| 폼 연동(선택) | react-hook-form `^7` | ~7.65 |
+| 차트(선택) | react-native-svg `>=15` | 15.16 |
+| 에디터 웹 peer(선택) | @tiptap/* `^3` 5종 | ^3 |
+| 에디터 네이티브 peer(선택) | react-native-webview `^14` | 14.0.1 |
+| 모션 선택 드라이버 | react-native-reanimated `>=4`(미설치 시 RN Animated 코어 구동) | 미설치 경로 |
+| behaviors/ui-sdk 계열(선택) | @ui-sdk/core `0.1.0-beta.6`(사전안정) | 0.1.0-beta.6 |
+
+- **브라우저**: Chromium 계열은 컴포넌트 페이지 63종 스크린샷 회귀로 자동 검증해요. Safari·Firefox는 자동 검증 밖 — 이슈 제보([issues](https://github.com/loopy-lim/unikit-ui/issues))를 받아요.
+- **네이티브 실물 확인**: 에뮬레이터·시뮬레이터는 CI, 실기기는 [expo-go.md](expo-go.md) 가이드로 수동 확인해요.
+- **안정성 고지**: 0.x 동안에는 마이너 업데이트가 하위 호환을 깰 수 있어요 — 변경 이력과 마이그레이션 노트는 [CHANGELOG](../packages/unikit/CHANGELOG.md)를 보세요.
+
 ## 방법 1 — npm 패키지로 설치
 
 ```bash

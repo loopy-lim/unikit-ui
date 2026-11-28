@@ -6,6 +6,28 @@ Two options: **Option 1 (npm)** is simplest; **Option 2 (source copy)** brings c
 
 Props and variants: [components.md](components.md) (Korean). npm package overview: [packages/unikit/README.md](../packages/unikit/README.md).
 
+## Supported versions (matrix)
+
+“Supported” is what peerDependencies declare; “CI-verified” is the combination this repository's gates actually run on every push. Unverified combinations may work, but are not covered.
+
+| Area | Supported | CI-verified |
+|---|---|---|
+| React | `^18 \|\| ^19` | 19.3.0 |
+| React DOM | `^18 \|\| ^19` | 19.3.0 (Next 16.4.5 · Tailwind CSS v4.3.5) |
+| React Native | `>=0.81` | 0.88.1 (Expo SDK 58 · Hermes · Android/iOS bundle compile + Android emulator Maestro E2E + iOS Simulator) |
+| Native styling | uniwind `>=1.13` | 1.13.2 |
+| Icons | lucide-react · lucide-react-native `^1.71` | 1.71.x |
+| Forms (optional) | react-hook-form `^7` | ~7.65 |
+| Charts (optional) | react-native-svg `>=15` | 15.16 |
+| Editor web peers (optional) | @tiptap/* `^3` (5 pkgs) | ^3 |
+| Editor native peer (optional) | react-native-webview `^14` | 14.0.1 |
+| Motion opt-in driver | react-native-reanimated `>=4` (falls back to RN Animated core) | fallback path |
+| behaviors/ui-sdk (optional) | @ui-sdk/core `0.1.0-beta.6` (pre-stable) | 0.1.0-beta.6 |
+
+- **Browsers**: Chromium is auto-verified via screenshot regression over 63 component pages. Safari and Firefox are outside automated coverage — issues welcome at the [tracker](https://github.com/loopy-lim/unikit-ui/issues).
+- **Real devices**: emulators/simulators run in CI; physical devices are checked manually via the Expo Go guide ([expo-go.md](expo-go.md), Korean).
+- **Stability note**: while on 0.x, minor updates may break compatibility — see [CHANGELOG](../packages/unikit/CHANGELOG.md) for changes and migration notes.
+
 ## Option 1 — install from npm
 
 ```bash
