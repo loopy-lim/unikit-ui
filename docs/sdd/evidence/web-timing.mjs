@@ -48,7 +48,6 @@ async function pageTiming(url) {
 
 for (let i = 1; i <= 5; i++) {
   execSync("rm -rf /tmp/metro-cache /tmp/haste-map-* 2>/dev/null || true");
-  const restore = withExpoMain("./apps/expo/benchmark-entry.tsx");
   const mlog = `/tmp/bench/web-metro-${i}.log`;
   const mproc = spawn("bunx", ["expo", "start", "--port", "8091", "--clear", "--web"], {
     cwd: EXPO, detached: true, stdio: ["ignore", "pipe", "pipe"],
@@ -59,13 +58,12 @@ for (let i = 1; i <= 5; i++) {
   mproc.stderr.on("data", (d) => mchunks.push(d));
   try {
     const boot = await waitReady("http://localhost:8091/status", 90000);
-    const t = await pageTiming("http://localhost:8091/");
+    const t = await pageTiming("http://localhost:8091/demo/a2ui");
     results.runs.push({ side: "metro", round: i, boot_s: boot, ...t });
   } catch (e) {
     results.runs.push({ side: "metro", round: i, error: String(e).slice(0, 200) });
   } finally {
     killTree(mproc);
-    restore();
     await writeFile(mlog, Buffer.concat(mchunks));
   }
 
