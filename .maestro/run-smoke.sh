@@ -171,10 +171,13 @@ if [ "$maestro_rc" != "0" ]; then
   print_failures
 fi
 
-# 재시도는 한 번만. 에뮬레이터의 adb 전송은 실행 도중 offline으로 빠질 때가 있다
-# (같은 커밋의 재실행만으로 통과: 9660ded·fc3725c 1차 실패 → 2차 2/2 통과). 1차
-# 증거는 attempt-1/로 보존되므로 가려지지 않는다 — 두 번 다 같은 단계에서 실패하면
-# 결함, 재시도만 통과하면 플레이크다.
+# 재시도는 한 번만. 에뮬레이터와 호스트 adb 서버 사이 전송은 실행 도중 수 초간
+# offline으로 빠질 때가 있다 — 흐름 launchApp의 첫 adb 셸(am force-stop)이
+# "device offline"으로 거부되고 기기 서버 연결도 함께 죽는다(실행 46275220999:
+# adb-state.log 15:00:22 offline → 15:00:24 복귀, 게스트 adbd는 재시작되지
+# 않음, 같은 실행의 2차 시도는 2/2 통과. 같은 커밋의 재실행만으로 통과한 사례도
+# 있다: 9660ded·fc3725c). 1차 증거는 attempt-1/로 보존되므로 가려지지 않는다
+# — 두 번 다 같은 단계에서 실패하면 결함, 재시도만 통과하면 플레이크다.
 if [ "$maestro_rc" != "0" ]; then
   echo "::warning::Maestro 1차 시도 실패 — 증거를 e2e-evidence/attempt-1/로 보존하고 한 번 재시도한다"
   mkdir -p e2e-evidence/attempt-1
