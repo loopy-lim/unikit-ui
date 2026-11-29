@@ -122,10 +122,17 @@ jobs:
       # .maestro/run-smoke.sh에 두고 한 줄 호출로 실행한다.
       - name: 에뮬레이터 부팅 + Maestro 스모크
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # 실험(exp/e2e-adb-trace): 호스트 adb 서버에 전체 추적. 서버는 이 단계의 첫 adb
+          # 클라이언트가 띄우므로 여기서만 켜도 서버 전 구간에 적용된다
+          # (클라이언트 쪽 출력은 run-smoke.sh가 unset한다).
+          ADB_TRACE: all
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
+          # 실험: 에뮬레이터 자체의 adb 디버그 태그(기본값은 입력을 덮어쓰므로 그대로 적는다).
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -debug adbserver,adbclient,adb
           script: sh .maestro/run-smoke.sh
 
       # upload-artifact v4는 점 디렉터리(.maestro)를 직접 지정해도 못 찾는다(실행

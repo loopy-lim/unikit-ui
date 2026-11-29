@@ -20,6 +20,11 @@ fi
 
 adb install -r apps/expo/android/app/build/outputs/apk/debug/app-debug.apk
 adb reverse tcp:8081 tcp:8081
+# 실험(exp/e2e-adb-trace): 게스트 로그 버퍼 확대. 이 러너는 분당 약 4~5MB 찍어 기본
+# 버퍼(에뮬레이터가 부팅 시 logcat -G 2M로 설정)에는 약 10초치만 남는다 — 실행
+# 46321384628의 logcat.txt가 9.5초치였다. Maestro는 흐름마다 logcat -c로 비우므로
+# 흐름 시작 이전의 adbd 접속 이력(host-N 연결·해제)은 스위트 직전 덤프에만 남는다.
+adb logcat -G 64M
 
 # 증거는 점이 아닌 디렉터리(e2e-evidence/)에 — upload-artifact v4는 점
 # 디렉터리(.maestro)를 직접 지정해도 못 찾는다(실행 45855459563). Maestro가
@@ -45,10 +50,10 @@ METRO_PID=$!
 adb_state_log=e2e-evidence/adb-state.log
 (
   last=""
-  while sleep 2; do
+  while sleep 0.25; do
     state=$(adb get-state 2>&1 | tr -d '\r' | head -1)
     if [ "$state" != "$last" ]; then
-      echo "$(date -u +%H:%M:%S) $state"
+      echo "$(date -u +%H:%M:%S.%3N) $state"
       last="$state"
     fi
   done
@@ -152,6 +157,8 @@ fi
 # Maestro 산출물 — 흐름별 commands.json(명령·상태·오류 메시지)·logs/maestro.log
 # (호스트 로그)·logs/device-logcat.txt·단계 스크린샷·계층, 그리고 JUnit 리포트.
 run_suite() {
+  adb logcat -d -v threadtime > "e2e-evidence/logcat-pre-suite-$1.txt" 2>/dev/null || true
+  echo "maestro $1 시작 $(date -u +%H:%M:%S.%3N)"
   maestro test $maestro_device_args .maestro/ \
     --test-output-dir e2e-evidence/maestro-run \
     --format junit --output e2e-evidence/maestro-junit.xml
@@ -173,7 +180,7 @@ capture_device_state() {
 }
 
 maestro_rc=0
-run_suite || maestro_rc=$?
+run_suite attempt-1 || maestro_rc=$?
 
 if [ "$maestro_rc" != "0" ]; then
   capture_device_state
@@ -203,7 +210,7 @@ if [ "$maestro_rc" != "0" ]; then
     sleep 2
   done
   maestro_rc=0
-  run_suite || maestro_rc=$?
+  run_suite attempt-2 || maestro_rc=$?
   if [ "$maestro_rc" != "0" ]; then
     capture_device_state
     echo "=== Maestro 2차 시도 — 흐름별 결과(JUnit) ==="
