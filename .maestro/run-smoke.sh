@@ -90,7 +90,8 @@ fi
 # 1단계(curl)는 빌드 실패를 여기서 끝내는 역할. Metro는 번들 빌드 실패를
 # 터미널 로그에 남기지 않는다 — 오류는 HTTP 응답 본문에만 실린다(2026-11-29 로컬
 # 재현: 문법 오류 주입 시 metro.log에 기록 0건). 본문을 증거로 남긴다.
-# URL은 앱이 실제로 보내는 요청 그대로(2026-11-29 로컬 캡처). 핵심은 가상 엔트리
+# URL은 앱이 실제로 보내는 요청 그대로(2026-11-29 로컬 캡처 — 다시 받으려면
+# .maestro/capture-bundle-url.js). 핵심은 가상 엔트리
 # 경로 /.expo/.virtual-metro-entry.bundle로 요청하는 것이다 — Metro가 앱의 요청에
 # 하는 재작성(엔트리 해석·transform.routerRoot·transform.reactCompiler 등 보정)을
 # 예열도 똑같이 받는다. 워크스페이스 호이스팅으로 /index.bundle은 루트 ./index를
@@ -135,7 +136,7 @@ adb shell am force-stop "$app"
 app_build_ms=$(grep 'Android Bundled' "$metro_log" | tail -1 | sed -E 's/^Android Bundled ([0-9]+)ms.*/\1/')
 echo "앱 번들 빌드: ${app_build_ms}ms"
 if [ "$app_build_ms" -gt 10000 ]; then
-  echo "::warning::번들 예열 캐시 미스 — 앱 요청 빌드 ${app_build_ms}ms. 1단계의 예열 URL이 앱의 실제 요청과 어긋났다(Metro 로그 앞에서 요청 줄을 캡처해 갱신). 플로우는 2단계 덕에 영향이 없다."
+  echo "::warning::번들 예열 캐시 미스 — 앱 요청 빌드 ${app_build_ms}ms. 1단계의 예열 URL이 앱의 실제 요청과 어긋났다(.maestro/capture-bundle-url.js로 요청 줄을 받아 prewarm_url을 갱신). 플로우는 2단계 덕에 영향이 없다."
 fi
 
 # Maestro 산출물 — 흐름별 commands.json(명령·상태·오류 메시지)·logs/maestro.log
