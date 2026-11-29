@@ -1,0 +1,294 @@
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+
+import type {
+  AnimateLayoutFn,
+  ApplyColorScheme,
+  BridgeColorScheme,
+  BridgeDimensions,
+  BridgeDragEvent,
+  BridgePlatformStatic,
+  BridgeShare,
+  GetViewport,
+  LoopPulseProps,
+  LoopRotateProps,
+  MeasureInWindow,
+  UseColorScheme,
+  UseDismiss,
+  UseDragOptions,
+  UseDragResult,
+  UseOverlayFocus,
+  UseReposition,
+  UseScrollLock,
+} from "./types";
+
+const Platform: BridgePlatformStatic = {
+  OS: "web",
+  select: (spec) => spec.web ?? spec.default,
+};
+
+const windowSnapshot = () => ({
+  width: window.innerWidth,
+  height: window.innerHeight,
+  scale: window.devicePixelRatio || 1,
+  fontScale: 1,
+});
+
+const screenSnapshot = () => ({
+  width: window.screen.width,
+  height: window.screen.height,
+  scale: window.devicePixelRatio || 1,
+  fontScale: 1,
+});
+
+const Dimensions: BridgeDimensions = {
+  get: (dim) => (dim === "screen" ? screenSnapshot() : windowSnapshot()),
+  addEventListener: (type, handler) => {
+    if (type !== "change") return { remove: () => {} };
+    const listener = () => handler({ window: windowSnapshot(), screen: screenSnapshot() });
+    window.addEventListener("resize", listener);
+    return { remove: () => window.removeEventListener("resize", listener) };
+  },
+};
+
+const Share: BridgeShare = {
+  share: async (content) => {
+    if (typeof navigator !== "undefined" && navigator.share) {
+      await navigator.share({
+        text: content.message,
+        url: content.url,
+        title: content.title,
+      });
+      return { action: "shared" };
+    }
+    return { action: "dismissed" };
+  },
+};
+
+const measureInWindow: MeasureInWindow = (ref, callback) => {
+  if (typeof window === "undefined") return;
+  const el = ref as HTMLElement | null;
+  if (!el || typeof el.getBoundingClientRect !== "function") return;
+  const rect = el.getBoundingClientRect();
+  callback(rect.x, rect.y, rect.width, rect.height, rect.x, rect.y);
+};
+
+const useDrag = (options: UseDragOptions): UseDragResult => {
+  const [dragging, setDragging] = useState(false);
+  const draggingRef = useRef(false);
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  const originRef = useRef({ x: 0, y: 0 });
+  const sampleRef = useRef({ x: 0, y: 0, t: 0, vx: 0, vy: 0 });
+  const lastEventRef = useRef<BridgeDragEvent>({ x: 0, y: 0, dx: 0, dy: 0, vx: 0, vy: 0 });
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    originRef.current = { x: event.clientX, y: event.clientY };
+    sampleRef.current = { x: event.clientX, y: event.clientY, t: now, vx: 0, vy: 0 };
+    lastEventRef.current = { x: event.clientX, y: event.clientY, dx: 0, dy: 0, vx: 0, vy: 0 };
+    draggingRef.current = true;
+    setDragging(true);
+    optionsRef.current.onBegin?.();
+  };
+  const onPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    if (!draggingRef.current) return;
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const dt = now - sampleRef.current.t;
+    const vx = dt > 0 ? (event.clientX - sampleRef.current.x) / dt : sampleRef.current.vx;
+    const vy = dt > 0 ? (event.clientY - sampleRef.current.y) / dt : sampleRef.current.vy;
+    if (dt > 0) {
+      sampleRef.current = { x: event.clientX, y: event.clientY, t: now, vx, vy };
+    }
+    const payload: BridgeDragEvent = {
+      x: event.clientX,
+      y: event.clientY,
+      dx: event.clientX - originRef.current.x,
+      dy: event.clientY - originRef.current.y,
+      vx,
+      vy,
+    };
+    lastEventRef.current = payload;
+    optionsRef.current.onMove?.(payload);
+  };
+  const onPointerEnd = () => {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    setDragging(false);
+    optionsRef.current.onEnd?.(lastEventRef.current);
+  };
+
+  return {
+    dragHandlers: {
+      onPointerDown,
+      onPointerMove,
+      onPointerUp: onPointerEnd,
+      onPointerCancel: onPointerEnd,
+    },
+    dragging,
+  };
+};
+
+function toElement(target: unknown): HTMLElement | null {
+  if (!target || typeof window === "undefined") return null;
+  if (typeof target === "object" && "current" in (target as Record<string, unknown>)) {
+    return (target as RefObject<HTMLElement | null>).current ?? null;
+  }
+  return target as HTMLElement | null;
+}
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const useOverlayFocus: UseOverlayFocus = (target, active, returnTo) => {
+  const prevActiveRef = useRef(false);
+  useEffect(() => {
+    const node = toElement(target);
+    if (active) {
+      const first = node?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ?? null;
+      (first ?? node)?.focus({ preventScroll: true });
+    } else if (prevActiveRef.current) {
+      toElement(returnTo)?.focus({ preventScroll: true });
+    }
+    prevActiveRef.current = active;
+  }, [active, target, returnTo]);
+
+  useEffect(() => {
+    if (!active) return;
+    const node = toElement(target);
+    if (!node) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const items = Array.from(
+        node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      ).filter((el) => el.offsetParent !== null);
+      if (items.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      const current = document.activeElement as HTMLElement | null;
+      if (event.shiftKey && (current === first || !node.contains(current))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (current === last || !node.contains(current))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    node.addEventListener("keydown", onKeyDown);
+    return () => node.removeEventListener("keydown", onKeyDown);
+  }, [active, target]);
+};
+
+const dismissStack: unknown[] = [];
+
+const useDismiss: UseDismiss = (onDismiss, active) => {
+  const callbackRef = useRef(onDismiss);
+  callbackRef.current = onDismiss;
+  useEffect(() => {
+    if (!active || typeof document === "undefined") return;
+    const entry = {};
+    dismissStack.push(entry);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (dismissStack[dismissStack.length - 1] !== entry) return;
+      callbackRef.current();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      const index = dismissStack.indexOf(entry);
+      if (index >= 0) dismissStack.splice(index, 1);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [active]);
+};
+
+const useReposition: UseReposition = (listener, active) => {
+  const callbackRef = useRef(listener);
+  callbackRef.current = listener;
+  useEffect(() => {
+    if (!active || typeof window === "undefined") return;
+
+    let frame = 0;
+    const onEvent = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        callbackRef.current();
+      });
+    };
+    window.addEventListener("scroll", onEvent, true);
+    window.addEventListener("resize", onEvent);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onEvent, true);
+      window.removeEventListener("resize", onEvent);
+    };
+  }, [active]);
+};
+
+const useScrollLock: UseScrollLock = (active) => {
+  useEffect(() => {
+    if (!active || typeof document === "undefined") return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [active]);
+};
+
+let activeColorScheme: BridgeColorScheme = "light";
+const colorSchemeListeners = new Set<() => void>();
+const subscribeColorScheme = (listener: () => void) => {
+  colorSchemeListeners.add(listener);
+  return () => {
+    colorSchemeListeners.delete(listener);
+  };
+};
+const getColorSchemeSnapshot = (): BridgeColorScheme => activeColorScheme;
+const getServerColorScheme = (): BridgeColorScheme => "light";
+
+const applyColorScheme: ApplyColorScheme = (colorScheme) => {
+  activeColorScheme = colorScheme;
+  if (typeof document !== "undefined") {
+    document.documentElement.classList.toggle("dark", colorScheme === "dark");
+  }
+  colorSchemeListeners.forEach((listener) => listener());
+};
+
+const useColorScheme: UseColorScheme = () =>
+  useSyncExternalStore(
+    subscribeColorScheme,
+    getColorSchemeSnapshot,
+    getServerColorScheme,
+  );
+
+const getViewport: GetViewport = () =>
+  typeof window === "undefined"
+    ? { width: 0, height: 0 }
+    : { width: window.innerWidth, height: window.innerHeight };
+
+const LoopRotate = ({ children }: LoopRotateProps) => <>{children}</>;
+const LoopPulse = ({ children }: LoopPulseProps) => <>{children}</>;
+const animateLayout: AnimateLayoutFn = () => {};
+
+export {
+  Platform,
+  Dimensions,
+  Share,
+  LoopRotate,
+  LoopPulse,
+  animateLayout,
+  measureInWindow,
+  useDrag,
+  useOverlayFocus,
+  useDismiss,
+  useReposition,
+  useScrollLock,
+  getViewport,
+  applyColorScheme,
+  useColorScheme,
+};

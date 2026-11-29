@@ -6,6 +6,12 @@ Two options: **Option 1 (npm)** is simplest; **Option 2 (source copy)** brings c
 
 Props and variants: [components.md](components.md) (Korean). npm package overview: [packages/unikit/README.md](../packages/unikit/README.md).
 
+## Supported versions
+
+- **Declared (peerDependencies)** — React `^18 \|\| ^19` · RN `>=0.81` · uniwind `>=1.13` · lucide `^1.71`; optional — react-hook-form `^7` · react-native-svg `>=15` · @tiptap/* `^3` · react-native-webview `^14` · reanimated `>=4` (falls back to RN Animated) · @ui-sdk/core `0.1.0-beta.6`
+- **CI-verified combo** — React 19.3 · RN 0.88.1 (Expo SDK 58 · Hermes · Android emulator E2E + iOS Simulator) · Tailwind v4 · Chromium screenshot regression over 63 component pages (Safari/Firefox manual; real devices via the [Expo Go guide](expo-go.md), Korean)
+- **0.x note** — minor updates may break compatibility: [CHANGELOG](../packages/unikit/CHANGELOG.md)
+
 ## Option 1 — install from npm
 
 ```bash

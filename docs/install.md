@@ -6,6 +6,12 @@
 
 컴포넌트별 Props·변형은 [components.md](components.md), npm 패키지 개요(영어)는 [packages/unikit/README.md](../packages/unikit/README.md)를 보세요.
 
+## 지원 범위
+
+- **선언(peerDependencies)** — React `^18 \|\| ^19` · RN `>=0.81` · uniwind `>=1.13` · lucide `^1.71`, 선택 — react-hook-form `^7` · react-native-svg `>=15` · @tiptap/* `^3` · react-native-webview `^14` · reanimated `>=4`(미설치 시 RN Animated) · @ui-sdk/core `0.1.0-beta.6`
+- **CI 검증 조합** — React 19.3 · RN 0.88.1(Expo SDK 58 · Hermes · 안드로이드 에뮬레이터 E2E + iOS Simulator) · Tailwind v4 · Chromium 스크린샷 회귀 63종(Safari·Firefox는 수동, 실기기는 [expo-go.md](expo-go.md))
+- **0.x 고지** — 마이너 업데이트가 하위 호환을 깰 수 있어요: [CHANGELOG](../packages/unikit/CHANGELOG.md)
+
 ## 방법 1 — npm 패키지로 설치
 
 ```bash

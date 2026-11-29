@@ -9,67 +9,16 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  ArrowUp,
-  ChevronLeft,
-  MoreHorizontal,
-  Paperclip,
-  Plus,
-  RefreshCw,
-  Share2,
-  SlidersHorizontal,
-  Sparkles,
-} from "lucide-react-native";
-import {
-  Attachment,
-  AttachmentAction,
-  AttachmentActions,
-  AttachmentContent,
-  AttachmentDescription,
-  AttachmentGroup,
-  AttachmentTitle,
-  Avatar,
-  AvatarFallback,
-  Badge,
-  Bubble,
-  BubbleContent,
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   Field,
   FieldContent,
   FieldDescription,
   FieldLabel,
-  Message,
-  MessageAvatar,
-  MessageContent,
-  MessageFooter,
-  MessageScroller,
-  MessageScrollerButton,
-  MessageScrollerContent,
-  MessageScrollerItem,
-  MessageScrollerProvider,
-  MessageScrollerViewport,
-  Progress,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Separator,
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   Slider,
-  Spinner,
   Switch,
   Textarea,
   toast,
@@ -77,9 +26,7 @@ import {
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   Share,
-  Text,
   View,
 } from "@unikit-bridge/ui/primitives";
 
@@ -92,28 +39,16 @@ import {
 } from "../../components/demo/script";
 import { useIconColors } from "../../lib/token-colors";
 
-type Phase = "thinking" | "streaming" | "done";
+import {
+  CLOCK,
+  ChatBody,
+  ChatComposer,
+  ChatHeader,
+  type ChatMessage,
+  type PendingFile,
+} from "./chat-parts";
 
-type PendingFile = {
-  uid: string;
-  name: string;
-  kind: "image" | "file";
-  size: string;
-  state: "uploading" | "done";
-};
 
-type ChatMessage = {
-  id: number;
-  role: "user" | "assistant";
-  phase?: Phase;
-  text: string;
-  /** 사용자 메시지 전송 시각(전송 시점에 고정 — 렌더마다 다시 계산하지 않는다) */
-  sentAt?: string;
-  attachments?: PendingFile[];
-};
-
-const CLOCK = () =>
-  new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
 
 export default function DemoChat() {
   const params = useLocalSearchParams<{ q?: string }>();
@@ -300,273 +235,36 @@ export default function DemoChat() {
         behavior={Platform.select({ ios: "padding", default: undefined })}
       >
         <View className="flex-1 bg-background">
-          {/** 헤더 — 뒤로 · 제목 · 모델 선택 · ⋯ 오버플로우(새 대화·설정) */}
-          <View className="flex-row items-center gap-1 border-b border-border px-4 py-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              accessibilityLabel="데모 홈으로"
-              onPress={() => router.back()}
-            >
-              <ChevronLeft size={20} color={icons.fg} />
-            </Button>
-            <Avatar className="size-8">
-              <AvatarFallback>무</AvatarFallback>
-            </Avatar>
-            <View className="min-w-0 flex-1 flex-row items-center gap-2 px-1">
-              <Text
-                className="font-sans text-base font-semibold text-foreground"
-                numberOfLines={1}
-              >
-                UniKit UI 도우미
-              </Text>
-              <Badge variant="secondary" className="px-1.5 py-0">
-                데모
-              </Badge>
-            </View>
-            <Select
-              value={model.id}
-              onValueChange={(id) => {
-                const next = DEMO_MODELS.find((m) => m.id === id);
-                if (next) setModel(next);
-              }}
-            >
-              <SelectTrigger className="h-9 w-28">
-                <SelectValue placeholder="모델" />
-              </SelectTrigger>
-              <SelectContent>
-                {DEMO_MODELS.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {/** ⋯ 오버플로우 — 아이콘 버튼 2개를 메뉴로 묶어 헤더 밀도를 줄인다 */}
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                accessibilityLabel="더 보기"
-                className="flex h-9 w-9 items-center justify-center rounded-md active:bg-accent"
-              >
-                <MoreHorizontal size={20} color={icons.fg} />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={newChat}
-                  accessibilityLabel="새 대화 시작"
-                  className="gap-2"
-                >
-                  <Plus size={16} color={icons.muted} /> 새 대화
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => setSettingsOpen(true)}
-                  accessibilityLabel="어시스턴트 설정"
-                  className="gap-2"
-                >
-                  <SlidersHorizontal size={16} color={icons.muted} /> 설정
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </View>
-
-          {/** 본문 — 대화가 없으면 추천 질문, 있으면 스트리밍 목록 */}
-          {messages.length === 0 ? (
-            <View className="flex-1 items-center justify-center px-6 pb-10">
-              <Empty className="w-full max-w-sm">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <Sparkles size={20} color={icons.muted} />
-                  </EmptyMedia>
-                  <EmptyTitle>무엇이 궁금하세요?</EmptyTitle>
-                  <EmptyDescription>
-                    UniKit UI에 대해 물어보세요. 답변은 미리 쓴 대본을 흘려 보내요.
-                  </EmptyDescription>
-                </EmptyHeader>
-                <EmptyContent className="w-full gap-2">
-                  {DEMO_SUGGESTIONS.map((s) => (
-                    // Button은 children을 내부 Text로 감싸 한 줄로 흐르므로, 제목·설명
-                    // 두 줄 버튼은 Pressable에 직접 쌓아 만든다(웹 사본과 같은 구성).
-                    <Pressable
-                      key={s.title}
-                      accessibilityLabel={s.title}
-                      onPress={() => respond(s.prompt, [])}
-                      className="flex w-full flex-col items-start gap-0.5 rounded-md border border-border bg-background px-4 py-3 active:opacity-70"
-                    >
-                      <Text className="font-sans text-sm font-medium text-foreground">
-                        {s.title}
-                      </Text>
-                      <Text className="font-sans text-xs text-muted-foreground">
-                        {s.description}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </EmptyContent>
-              </Empty>
-            </View>
-          ) : (
-            <MessageScrollerProvider>
-              <MessageScroller className="w-full flex-1">
-                <MessageScrollerViewport>
-                  <MessageScrollerContent className="w-full px-4 py-6">
-                    {messages.map((m) => (
-                      <MessageScrollerItem key={m.id}>
-                        <Message align={m.role === "user" ? "end" : "start"}>
-                          {m.role === "assistant" ? (
-                            <MessageAvatar>
-                              <Avatar>
-                                <AvatarFallback>무</AvatarFallback>
-                              </Avatar>
-                            </MessageAvatar>
-                          ) : null}
-                          <MessageContent>
-                            {m.attachments && m.attachments.length > 0 ? (
-                              <AttachmentGroup className="mb-2 max-w-full">
-                                {m.attachments.map((f) => (
-                                  <Attachment
-                                    key={f.uid}
-                                    size="sm"
-                                    state="done"
-                                    className="max-w-56"
-                                  >
-                                    <AttachmentContent>
-                                      <AttachmentTitle>
-                                        {f.kind === "image" ? "▣ " : "▤ "}
-                                        {f.name}
-                                      </AttachmentTitle>
-                                      <AttachmentDescription>
-                                        {f.size}
-                                      </AttachmentDescription>
-                                    </AttachmentContent>
-                                  </Attachment>
-                                ))}
-                              </AttachmentGroup>
-                            ) : null}
-                            <Bubble
-                              variant={m.role === "user" ? "default" : "outline"}
-                            >
-                              <BubbleContent>
-                                {m.phase === "thinking" ? (
-                                  <View className="flex-row items-center gap-2">
-                                    <Spinner className="size-4" />
-                                    <Text className="font-sans text-sm text-muted-foreground">
-                                      생각 중…
-                                    </Text>
-                                  </View>
-                                ) : (
-                                  m.text
-                                )}
-                              </BubbleContent>
-                            </Bubble>
-                            {m.role === "user" ? (
-                              <MessageFooter>{m.sentAt}</MessageFooter>
-                            ) : m.phase === "done" ? (
-                              <MessageFooter>
-                                <View className="flex-row items-center gap-1">
-                                  <Badge variant="secondary" className="px-1.5">
-                                    {model.label}
-                                  </Badge>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon-xs"
-                                    accessibilityLabel="답변 공유"
-                                    onPress={() => void shareAnswer(m.text)}
-                                  >
-                                    <Share2 size={14} color={icons.muted} />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon-xs"
-                                    accessibilityLabel="답변 다시 생성"
-                                    onPress={retry}
-                                    disabled={busy}
-                                  >
-                                    <RefreshCw size={14} color={icons.muted} />
-                                  </Button>
-                                </View>
-                              </MessageFooter>
-                            ) : null}
-                          </MessageContent>
-                        </Message>
-                      </MessageScrollerItem>
-                    ))}
-                  </MessageScrollerContent>
-                </MessageScrollerViewport>
-                <MessageScrollerButton direction="end" />
-              </MessageScroller>
-            </MessageScrollerProvider>
-          )}
-
-          {/** 작성 줄 — 첨부 미리보기 + 통합 입력 상자 */}
-          <View className="border-t border-border px-4 py-2.5">
-            {pendingFiles.length > 0 ? (
-              <AttachmentGroup className="mb-2">
-                {pendingFiles.map((f) => (
-                  <Attachment
-                    key={f.uid}
-                    size="sm"
-                    state={f.state}
-                    className="max-w-60"
-                  >
-                    <AttachmentContent>
-                      <AttachmentTitle>
-                        {f.kind === "image" ? "▣ " : "▤ "}
-                        {f.name}
-                      </AttachmentTitle>
-                      <AttachmentDescription>
-                        {f.state === "uploading" ? "올리는 중…" : f.size}
-                      </AttachmentDescription>
-                    </AttachmentContent>
-                    <AttachmentActions>
-                      <AttachmentAction
-                        accessibilityLabel={`${f.name} 첨부 취소`}
-                        onPress={() =>
-                          setPendingFiles((prev) =>
-                            prev.filter((p) => p.uid !== f.uid),
-                          )
-                        }
-                      >
-                        ✕
-                      </AttachmentAction>
-                    </AttachmentActions>
-                  </Attachment>
-                ))}
-              </AttachmentGroup>
-            ) : null}
-            {uploadPct != null ? (
-              <Progress
-                value={uploadPct}
-                accessibilityLabel="첨부 업로드 진행"
-                className="mb-2 h-1.5"
-              />
-            ) : null}
-            <View className="flex-row items-end gap-1 rounded-xl border border-border bg-card p-1.5">
-              <Button
-                variant="ghost"
-                size="icon"
-                accessibilityLabel="파일 첨부"
-                onPress={attachFile}
-                className="shrink-0"
-              >
-                <Paperclip size={18} color={icons.fg} />
-              </Button>
-              <Textarea
-                value={input}
-                onChangeText={setInput}
-                placeholder="UniKit UI에 대해 물어보세요"
-                className="min-h-9 flex-1 border-0 bg-transparent px-1"
-              />
-              <Button
-                size="icon"
-                accessibilityLabel="보내기"
-                onPress={send}
-                disabled={!input.trim() || busy}
-                className="shrink-0 rounded-full"
-              >
-                <ArrowUp size={18} color={icons.onPrimary} />
-              </Button>
-            </View>
-          </View>
-
+          <ChatHeader
+            onBack={() => router.back()}
+            model={model}
+            onModelChange={setModel}
+            onNewChat={newChat}
+            onOpenSettings={() => setSettingsOpen(true)}
+            icons={icons}
+          />
+          <ChatBody
+            messages={messages}
+            model={model}
+            busy={busy}
+            onSuggestion={(prompt) => respond(prompt, [])}
+            onShare={(text) => void shareAnswer(text)}
+            onRetry={retry}
+            icons={icons}
+          />
+          <ChatComposer
+            pendingFiles={pendingFiles}
+            onRemoveFile={(uid) =>
+              setPendingFiles((prev) => prev.filter((p) => p.uid !== uid))
+            }
+            uploadPct={uploadPct}
+            input={input}
+            onInputChange={setInput}
+            onAttach={attachFile}
+            onSend={send}
+            busy={busy}
+            icons={icons}
+          />
           {/** 설정 시트 — Field 족으로 항목을 잡고 Separator로 구분한다 */}
           <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
             <SheetContent side="bottom" className="gap-4">

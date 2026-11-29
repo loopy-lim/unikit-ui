@@ -78,8 +78,6 @@ jobs:
   # apps/web의 bun run test:visual:update(같은 이미지로 재생성)만 인정한다.
   visual:
     runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
     permissions:
       contents: read
     steps:
@@ -87,16 +85,12 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
 
-      - name: 의존성 설치
-        run: bun install --frozen-lockfile
-
-      - name: 웹 빌드 (정적 export)
-        working-directory: apps/web
-        run: bun run build
-
-      - name: 시각 회귀 (Playwright 스크린샷 비교)
-        working-directory: apps/web
-        run: bun x playwright test
+      # 로컬 게이트와 같은 절차(apps/web/scripts/visual.sh)를 그대로 돈다 — 호스트 bun이
+      # 의존성 설치·빌드·정적 서버를 맡고 스크린샷 촬영만 Playwright 컨테이너에서 한다.
+      # job container로 돌리면 setup-bun이 bun zip을 풀 unzip이 이미지에 없어 실패하므로
+      # 컨테이너 안에 bun을 설치하지 않는다.
+      - name: 시각 회귀 + 렌더링 DOM 감사 (Playwright 컨테이너)
+        run: bun run test:visual
 
       - name: 실패 시 diff 아티팩트 업로드
         if: failure()

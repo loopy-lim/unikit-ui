@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 시각 회귀 실행 — CI 관문과 같은 Playwright 컨테이너 이미지(mcr.microsoft.com/playwright)
+# 시각 회귀 + 렌더링 DOM 감사 실행 — CI 관문과 같은 Playwright 컨테이너 이미지(mcr.microsoft.com/playwright)
 # 에서 렌더링해야 로컬과 CI의 픽셀이 일치한다. 사용법:
 #   cd apps/web && bun run test:visual            비교 모드
 #   cd apps/web && bun run test:visual:update     베이스라인 재생성(--update-snapshots)
