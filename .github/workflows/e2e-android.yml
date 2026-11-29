@@ -131,7 +131,7 @@ jobs:
       # upload-artifact v4는 점 디렉터리(.maestro)를 직접 지정해도 못 찾는다(실행
       # 45855459563 — "No files were found") — 증거는 점이 아닌 e2e-evidence/에
       # 기록되고 여기서는 그 경로만 올린다.
-      - name: 증거 업로드 (스크린샷·계층·기기 로그·Metro 로그)
+      - name: 증거 업로드 (스크린샷·계층·기기 로그·Metro·Maestro 로그·JUnit)
         uses: actions/upload-artifact@v4
         if: always()
         with:
