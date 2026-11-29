@@ -41,9 +41,9 @@ import {
 } from "@unikit-bridge/ui/behaviors/ui-sdk-renderer";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable, ScrollView, Text, View } from "@unikit-bridge/ui/primitives";
-import { HwDialogDemo } from "./uisdk-hwkeys-dialog";
-import { HwRadioDemo, HwTabsDemo } from "./uisdk-hwkeys-tabs";
-import { HwSliderDemo } from "./uisdk-hwkeys-dialog";
+import { HwDialogDemo } from "../parts/uisdk-hwkeys-dialog";
+import { HwRadioDemo, HwTabsDemo } from "../parts/uisdk-hwkeys-tabs";
+import { HwSliderDemo } from "../parts/uisdk-hwkeys-dialog";
 export default function UisdkHwkeys() {
   const insets = useSafeAreaInsets();
   const [log, setLog] = React.useState<string[]>([]);

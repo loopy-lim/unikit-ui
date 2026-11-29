@@ -24,7 +24,7 @@ import {
   type Placed,
   type Side,
   type StopHandle,
-} from "./uisdk-popup-shared";
+} from "../parts/uisdk-popup-shared";
 
 export default function UisdkPopup() {
   const insets = useSafeAreaInsets();

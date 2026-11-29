@@ -49,7 +49,7 @@ import {
   INDEXED_CATALOG,
   SAFE_AREA_STYLE,
   brandMark,
-} from "./index-parts";
+} from "../parts/index-parts";
 
 export default function Index() {
   const icons = useIconColors();
