@@ -56,6 +56,16 @@ adb_state_log=e2e-evidence/adb-state.log
 ADB_WATCH_PID=$!
 
 cleanup() {
+  # 호스트 adb 서버 자체 로그 — 전송이 끊긴 이유(read/write failed의 errno)가
+  # 호스트 쪽에서는 여기에만 남는다(실행 46321384628: 게스트 adbd는 "host-17:
+  # connection terminated: write failed"를 남겼지만 에뮬레이터가 닫은 이유는
+  # 호스트 로그에 있다). 서버는 첫 adb 클라이언트가 띄우며 $TMPDIR/adb.<uid>.log에
+  # 쓴다.
+  for adb_log in "${TMPDIR:-/tmp}"/adb.*.log; do
+    if [ -f "$adb_log" ]; then
+      cp "$adb_log" e2e-evidence/adb-server.log 2>/dev/null || true
+    fi
+  done
   kill "$METRO_PID" "$ADB_WATCH_PID" 2>/dev/null || true
   i=0
   while kill -0 "$METRO_PID" 2>/dev/null && [ "$i" -lt 25 ]; do i=$((i + 1)); sleep 0.2; done
