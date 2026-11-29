@@ -6,9 +6,13 @@ const read = (path: string) => readFileSync(new URL(`../src/a2ui/${path}`, impor
 const viewSources: Array<[string, string]> = [
   ["views", read("views.tsx")],
   ["catalog-basic", read("catalog-basic.tsx")],
+  ["catalog-basic-controls", read("catalog-basic-controls.tsx")],
   ["unikit-a", read("unikit-a.tsx")],
+  ["unikit-a-parts", read("unikit-a-parts.tsx")],
   ["unikit-b", read("unikit-b.tsx")],
+  ["unikit-b-controls", read("unikit-b-controls.tsx")],
   ["unikit-c", read("unikit-c.tsx")],
+  ["unikit-c-parts", read("unikit-c-parts.tsx")],
   ["views-optional", read("views-optional.tsx")],
 ];
 
@@ -58,8 +62,10 @@ describe("a2ui 전경색 계약", () => {
   });
 
   test("Tooltip 뷰가 컴포넌트 전경 변형을 사용한다", () => {
-    const source = read("unikit-c.tsx");
-    expect(source).not.toContain("text-popover-foreground");
+    for (const path of ["unikit-c.tsx", "unikit-c-parts.tsx"]) {
+      expect(read(path)).not.toContain("text-popover-foreground");
+    }
+    const source = read("unikit-c-parts.tsx");
     const tooltipBlocks = jsxBlocks(source, "TooltipContent");
     const view = tooltipBlocks.find((block) => block.includes("context.text("));
     expect(view).toBeDefined();
