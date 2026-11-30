@@ -179,7 +179,8 @@ adb shell "kill -STOP $fpid"
 adb shell input keyevent KEYCODE_APP_SWITCH
 adb shell input keyevent KEYCODE_BACK
 sleep 9
-( sleep 50; adb shell "kill -CONT $fpid" >/dev/null 2>&1 ) &
+adb shell "kill -CONT $fpid"
+sleep 3
 adb shell uiautomator dump /sdcard/forced.xml >/dev/null 2>&1 || true
 adb shell cat /sdcard/forced.xml > e2e-evidence/forced-dialog.xml 2>/dev/null || true
 echo "forced dialog: $(grep -o -E 'text="[^"]{3,60}"' e2e-evidence/forced-dialog.xml | head -4 | tr '\n' ' ')"
