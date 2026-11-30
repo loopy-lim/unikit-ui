@@ -10,7 +10,36 @@ tags:
 ---
 # Metro 차가운 번들 로딩이 30~60초 — 첫 화면(브랜드 "UniKit UI")까지 여유 대기.
 # 여기가 크래시·white screen 가드다.
-- launchApp
+#
+# permissions를 빈 맵으로 명시한다. Maestro 2.12.1은 launchApp에 지정이 없으면
+# "모든 권한 허용"을 기본값으로 시도하는데(Orchestra.launchAppCommand), 그러려고
+# AndroidAppFiles.getApkFile이 base.apk 전체(약 94MB)를 adb sync로 기기에서 끌어온다.
+# 이 대량 전송도 게스트 커널의 vsock 송신 ENOMEM 단절(워크플로 emulator-options
+# 주석)에 노출된다(실행 46325112425: 흐름 4건의 pull 중 3건이 큰 WRTE의 헤더만
+# 도착한 뒤 끊김). 단절의 원인을 없애는 쪽은 RAM이고, 이 지정만으로는 흐름이 살지
+# 않는다(실행 46368219203·46368232353 — APK pull 없이도 viewHierarchy 응답 중 같은
+# 단절). 이 앱은 흐름에 런타임 권한이 필요 없어 권한 부여를 생략해도 손실이 없다.
+# component-interactions.yaml도 같다.
+- launchApp:
+    permissions: {}
+# 시스템 앱 ANR·크래시 대화상자 가드. 부팅 직후 과부하로 Pixel Launcher·GMS 설정 앱이
+# ANR하면 시스템 대화상자가 모든 앱 위에 떠서 바로 밑의 "UniKit UI" 가시 어설션이
+# 실패한다. Android 15는 셸로 이 대화상자를 끄는 설정이 없어서(hide_error_dialogs는
+# 삭제, ANR_SHOW_BACKGROUND는 배경 앱용) 흐름 머리에서 직접 닫는다. 실험 40회 중 3회
+# (실행 46368283155 googlesdksetup, 46408400754·46408591085 Pixel Launcher — 대화상자가
+# 몇 분씩 남아 1차·2차 시도 모두 사망). 대상을 시스템 앱으로 한정해 이 앱이 실제로
+# 죽었을 때는 대화상자가 증거에 그대로 남게 한다. 흐름 도중 새로 뜨는 대화상자는
+# 못 닫는다.
+- runFlow:
+    when:
+      visible: "(Pixel Launcher|Launcher3|com\\.google\\.android\\.[a-z0-9.]+) isn't responding"
+    commands:
+      - tapOn: "Wait"
+- runFlow:
+    when:
+      visible: "(Pixel Launcher|Launcher3|com\\.google\\.android\\.[a-z0-9.]+) keeps stopping"
+    commands:
+      - tapOn: "Close app"
 - extendedWaitUntil:
     visible: "UniKit UI"
     timeout: 120000
