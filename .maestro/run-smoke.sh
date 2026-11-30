@@ -174,6 +174,8 @@ capture_device_state() {
 
 adb root >/dev/null 2>&1 || true
 adb wait-for-device
+adb shell input keyevent KEYCODE_HOME
+sleep 4
 adb shell am crash com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
 sleep 6
 adb shell uiautomator dump /sdcard/forced.xml >/dev/null 2>&1 || true
