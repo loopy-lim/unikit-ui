@@ -198,12 +198,14 @@ guest_probe_dir() {
 }
 
 guest_probe_setup() {
-  adb root >/dev/null 2>&1
-  adb wait-for-device
-  adb shell setprop persist.adb.trace_mask auth
-  adb logcat -G 64M
-  adb shell setprop ctl.restart adbd
-  adb wait-for-device
+  adb root >/dev/null 2>&1 || true
+  adb wait-for-device || true
+  adb logcat -G 64M >/dev/null 2>&1 || true
+  # adbd를 자기 세션 안에서 재시작하면 클라이언트가 단절(adb 종료 코드 255)을
+  # 받는다 — set -e 아래서는 스크립트가 함께 죽으므로 재시작을 뒤로 미룬다.
+  adb shell '(sleep 1; setprop persist.adb.trace_mask auth; setprop ctl.restart adbd) >/dev/null 2>&1 &' >/dev/null 2>&1 || true
+  sleep 6
+  adb wait-for-device || true
   adb shell 'for d in /sys/kernel/tracing /sys/kernel/debug/tracing; do
     [ -d "$d/events/vsock" ] && echo $d > /data/local/tmp/tracing_dir && break
   done
@@ -216,7 +218,7 @@ guest_probe_setup() {
   echo > "$t/trace"
   echo 1 > "$t/tracing_on"
   echo "tracing dir: $t"' || echo "::warning::커널 vsock 트레이스포인트를 켜지 못했다"
-  echo "adbd trace_mask=$(adb shell getprop persist.adb.trace_mask | tr -d '\r') adbd=$(adb shell getprop service.adb.root | tr -d '\r')"
+  echo "adbd trace_mask=$(adb shell getprop persist.adb.trace_mask 2>/dev/null | tr -d '\r') adbd=$(adb shell getprop service.adb.root 2>/dev/null | tr -d '\r')"
 }
 
 guest_probe_capture() {
