@@ -10,7 +10,18 @@ tags:
 ---
 # Metro 차가운 번들 로딩이 30~60초 — 첫 화면(브랜드 "UniKit UI")까지 여유 대기.
 # 여기가 크래시·white screen 가드다.
-- launchApp
+#
+# permissions를 빈 맵으로 명시한다. Maestro 2.12.1은 launchApp에 지정이 없으면
+# "모든 권한 허용"을 기본값으로 시도하는데(Orchestra.launchAppCommand), 그러려고
+# AndroidAppFiles.getApkFile이 base.apk 전체(약 94MB)를 adb sync로 기기에서 끌어온다.
+# 이 대량 전송 중에 에뮬레이터가 adb 중계 연결을 끊는다 — 호스트 adb 서버 추적
+# (실행 46325112425): 큰 WRTE의 헤더만 도착한 뒤 EOF, 직후 am force-stop이
+# "device offline"으로 거부되고 Maestro 기기 서버 연결(UNAVAILABLE)도 함께 죽는다.
+# 흐름 4건의 pull 중 3건이 그렇게 끝났다. 이 앱은 흐름에 런타임 권한이 필요 없어
+# 권한 부여를 생략해도 손실이 없다. component-interactions.yaml도 같다.
+- launchApp:
+    appId: com.anonymous.unikitexpo
+    permissions: {}
 - extendedWaitUntil:
     visible: "UniKit UI"
     timeout: 120000

@@ -16,7 +16,10 @@ tags:
 ---
 # 첫 진입 — Metro 차가운 번들 대기(이 플로우가 디렉터리에서 알파벳순 처음이라
 # 초기 번들 비용을 여기서 지불한다). 여기가 크래시·white screen 가드.
-- launchApp
+# permissions: {}는 smoke.yaml 주석의 APK pull 단절 회피와 같은 이유다.
+- launchApp:
+    appId: com.anonymous.unikitexpo
+    permissions: {}
 - extendedWaitUntil:
     visible: "UniKit UI"
     timeout: 120000
