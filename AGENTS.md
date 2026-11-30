@@ -14,7 +14,7 @@ unikit-ui/  (bun 워크스페이스: apps/*, packages/*, packages/unikit/editor-
 │   ├── src/bridge/             # 브리지 — web.tsx(default 조건)·native.tsx(react-native 조건)·types.ts(공통 계약)
 │   ├── src/components/         # 컴포넌트 62종(배럴 진입 대상 61종 + chart; shadcn 이식 61 + 자작 editor-toolbar)
 │   ├── src/chart/              # 차트 렌더러(web.tsx·native.tsx·types.ts) — @unikit-bridge/ui/chart 진입점
-│   ├── src/editor/             # 마크다운 에디터 엔진(web.tsx·native.tsx·types.ts·colors.ts) — @unikit-bridge/ui/editor 진입점(npm 전용, 배럴·registry 미등록)
+│   ├── src/editor/             # 마크다운 에디터 엔진(web.tsx·native.tsx·types.ts·colors.ts·recovery.ts 복구 정책) — @unikit-bridge/ui/editor 진입점(npm 전용, 배럴·registry 미등록)
 │   ├── src/behaviors/          # 행동 훈 재노출(index.ts) + ui-sdk 계열 4종(ui-sdk.ts 순수 헬퍼·ui-sdk-dom.ts position() 어댑터·ui-sdk-renderer.ts 파트 렌더러 코어·ui-sdk-agent.ts 에이전트 브리지 가상 DOM) — @unikit-bridge/ui/behaviors* 진입점(npm 전용, 배럴·registry 미등록)
 │   ├── src/lib/overlay.tsx     # 통합 오버레이 훈(포털·백드롭·포커스 관리·앵커 위치 계산)
 │   ├── src/lib/utils.ts        # cn(clsx + tailwind-merge)
@@ -47,9 +47,9 @@ bun run test:visual                # 시각 회귀 + 렌더링 DOM 감사 — �
 
 - 도그푸딩 앱(UniKit Markdown): 웹 UI 확인은 `cd apps/desktop && bun x vite preview` 후 브라우저. 데스크톱 패키징은 `cd apps/desktop && bun run tauri build`(Rust 필요).
 - 에디터 번들 재생성: `packages/unikit`의 `bun run build:editor`(editor-web-view 빌드 → dist/index.html을 src/editor/editor-html.ts로 인라인 — 생성물이므로 직접 편집 금지). apps/mobile의 `build:editor`는 이 명령의 alias예요.
-- 모바일 에뮬레이터 실행: `cd packages/unikit && bun run build:editor` 후 `cd apps/mobile`의 `cd android && ./gradlew assembleDebug -PreactNativeArchitectures=x86_64` → `adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk` → Metro `bun x expo start --dev-client` + `adb -s emulator-5554 reverse tcp:8081 tcp:8081`. 주의: 폰 등 여러 기기가 붙어 있으면 `expo run:android`의 ANDROID_SERIAL 지정이 gradle 설치를 못 막아 실제 기기에 설치될 수 있다(2026-11-14 학습) — 빌드와 설치를 분리해 실행한다.
+- 모바일 에뮬레이터 실행: `cd packages/unikit && bun run build:editor` 후 `cd apps/mobile`의 `cd android && ./gradlew assembleDebug -PreactNativeArchitectures=x86_64` → `adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk` → Metro `bun x expo start --dev-client` + `adb -s emulator-5554 reverse tcp:8081 tcp:8081`. 주의: 폰 등 여러 기기가 붙어 있으면 `expo run:android`의 ANDROID_SERIAL 지정이 gradle 설치를 못 막아 실제 기기에 설치될 수 있다(2026-11-14 학습) — 빌드와 설치를 분리해 실행한다. WebView(에디터) 영역 증거는 `adb -s emulator-5554 exec-out screencap -p`(정지)·`adb -s emulator-5554 shell screenrecord --time-limit N`(초당 프레임 — 첫 페인트·깜빡임 판정)로 찍는다 — 둘 다 WebView 서피스를 담는다(2026-11-30 검증, docs/sdd/102-implementation-evidence.md §3; `agent-device screenshot`은 담지 않았다). gradle은 `ANDROID_HOME`(또는 `apps/mobile/android/local.properties`의 `sdk.dir`)이 없으면 «SDK location not found»로 실패한다 — 환경변수로 준다.
 
-- `audit:design`은 위반 1건이면 exit 1로 실패해요. 검사 (j)가 `src`·`registry`·`test`의 ts/tsx 주석 0건을 강제해요(생성물 editor-html.ts 제외 — 2026-11-28 주석 전면 소거).
+- `audit:design`은 위반 1건이면 exit 1로 실패해요. 검사 (j)가 `packages/unikit`의 `src`·`editor-web-view/src`·`registry`·`test`에 있는 ts/tsx와 `editor-web-view/vite.config.ts`의 주석 0건을 강제해요. 생성물 `editor-html.ts`는 제외해요.
 - 릴리스: 소비자 눈에 보이는 변경은 `packages/unikit/CHANGELOG.md`에 쌓아요(Keep a Changelog·한국어). 게시는 packages/unikit/package.json 버전 올리고 + CHANGELOG `[미게시]` 섹션을 버전·날짜로 확정해 커밋 → GitHub Release 태그(vX.Y.Z) 게시(publish.yml 참조).
 - 웹 데모 빌드 확인: `cd apps/web && bun run build`(prebuild가 `public/r/*.json` 정적 생성 + `output: "export"`). 레지스트리 확인: `bun x next dev -p 3000` 후 `/r/registry.json`. Cloudflare Pages 배포는 `apps/web/DEPLOY.md`.
 
@@ -70,7 +70,7 @@ shadcn 컴포넌트를 이식·수정할 때 지키는 공통 규칙이에요. �
 보조 규칙(같은 맥락에서 확립):
 
 - **임의값 클래스 금지** — `w-[340px]`·`max-w-[calc(...)]` 등 `[...]` 값은 audit (c) 실패. 동적 값은 `style` prop(동적 style 계약)으로.
-- **주석 금지** — `src`·`registry`·`test`의 ts/tsx에는 어떤 주석도 쓰지 않아요(2026-11-28 전면 소거). 코드의 의미는 이름·타입·구조로 표현하고, 설계 근거는 docs/sdd와 커밋 메시지로 남겨요. audit (j)가 강제해요.
+- **주석 금지** — 위 검사 (j) 대상 파일과 `editor-web-view/index.html`에는 주석을 쓰지 않아요. 코드의 의미는 이름·타입·구조로 표현하고, 설계 근거는 docs/sdd와 커밋 메시지로 남겨요.
 - **`dark:` 변형 금지** — 다크 모드는 토큰 값 전환으로만(사이클 40 이식분부터 전면 제거 관행).
 - **아이콘은 lucide（브리지 경유）** — 컴포넌트는 `@unikit-bridge/ui/primitives`의 `*Icon`만 써요. 웹은 `lucide-react`, 네이티브는 `lucide-react-native`를 브리지가 감싸요. 컴포넌트·registry에서 lucide를 직접 import하지 않아요.
 - **새 의존·peer는 최소화** — registry `dependencies`는 실제 import하는 것만, 선택 연동은 `peerDependencies`(form→react-hook-form, chart→react-native-svg, 아이콘→lucide-react / lucide-react-native).

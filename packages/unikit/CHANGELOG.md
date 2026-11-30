@@ -19,15 +19,19 @@
 - **브리지 Slot** — `asChild` 조합 지원을 순수 훈(`useComposedRefs` 기반 `src/bridge/slot.ts`)으로 자체 구현하고, 오버레이 계열·기초 컴포넌트에 이식했어요. 외부 slot 의존은 없어요. 높이 접힘 전이(accordion·collapsible·tabs·calendar)는 측정 높이 전이·언마운트 유예·RTL 대응으로 정비됐고, `CardAction` 스킨 변형이 추가됐어요(dae8574, 80f8c5c).
 - **차트 신규 시리즈** — 원형(파이·도넛)·레이더 시리즈와 스택 바·다중 y축·브러시 줌(04831bf).
 - **네이티브 모션 선택 드라이버** — `@unikit-bridge/ui/motion` 진입점의 `installReanimatedMotion`로 Reanimated 4 드라이버를 끼울 수 있어요. 기본은 RN `Animated` 코어 구동이고 설치형 의존은 없어요(8bf6c6e).
+- **네이티브 에디터 장애 복구 감시** — 렌더러 종료(`onRenderProcessGone`·`onContentProcessDidTerminate`)·로드 오류·`ready` 미도착(10초)을 한 사고로 묶어 WebView 인스턴스를 새로 마운트해요. 첫 실패는 즉시, 이어지는 실패는 1·2·4·8초 백오프로 4회 더 시도하고 포기한 뒤 앱이 전면으로 돌아오면 다시 시도해요(백그라운드 동안은 타임아웃을 걸지 않아요). 문서는 마지막 `change` 마크다운으로 복원되고 실행 취소 이력은 비워져요. 기존 `reload()` 재사용 방식을 대체해요 — 안드로이드 공식 문서는 렌더러가 죽은 WebView의 재사용을 금지하고, 10tap은 iOS에서 reload가 HTML 문서를 되살리지 않는다고 기록해요(안드로이드 WebView 124 실측에서는 `reload()`도 되살리지만 문서가 보장하는 경로가 아니에요).
+- **네이티브 에디터 키보드 가림 보정** — 키보드가 WebView를 덮는 레이아웃(엣지투엣지 — 안드로이드 15+·Expo 기본)에서 입력 줄이 키보드 밑에 가려지던 것을 고쳤어요. 라이브러리가 키보드 상단과 에디터 바닥의 겹침을 실측해 그 높이만큼 바닥 여백을 넣고(소비자가 `KeyboardAvoidingView` 등으로 이미 피하면 0이 되어 겹치지 않아요), 입력이나 뷰포트 축소로 캐럿이 화면 아래에 가까워지면 번들이 약 24px의 여유를 확보해요.
 
 ### 수정
 
 - resizable의 리사이즈 가드, select 네이티브 미러 잔여, slider 역할 결함 수리(80f8c5c).
+- **네이티브 에디터 런타임 테마 전환이 WebView를 재로드하던 결함** — 첫 페인트용 다크 클래스 주입(0.4.0)이 `colorScheme` 메모에 묶여 있어 편집 중 다크·라이트를 바꾸면 WebView가 통째로 다시 로드되고 실행 취소 이력·캐럿·키보드가 사라졌어요(플레이스홀더도 한 번 깜빡). 이제 번들 HTML의 테마는 마운트·재로드 시점에만 정해지고, 그 다음 전환은 `theme` 메시지(라이브 문서의 클래스 토글)로 처리해요.
 
 ### 내부
 
 - CI 관문 확장 — 생성물 드리프트 검사(`generate:design` → `git diff --exit-code`), 에디터 WebView 번들 빌드 관문, Maestro E2E 스모크(안드로이드), iOS export 컴파일, 단위 테스트·ui-sdk 계약 프로브(f7d2bdc, a845995, 4310b2b 외).
 - 소스 주석 전면 소거 — 의미는 이름·타입으로 인코딩하고 설계 근거는 docs/sdd로 이동(5a6e9c5), `audit:design` 검사 (j)로 상시 강제(d9eca02).
+- 네이티브 에디터 복구 정책을 `src/editor/recovery.ts`로 분리하고, 이전 WebView의 이벤트 무시와 준비 타임아웃·백오프를 단위 테스트로 검증해요. 에뮬레이터 실측(테마 전환·렌더러 종료·키보드·`ready` 미도착 백오프)은 docs/sdd/102-implementation-evidence.md에 남겼어요.
 
 ## [0.5.0] - 2026-11-24
 

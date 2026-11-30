@@ -3,11 +3,19 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type Ref,
 } from "react";
-import type { ComponentProps, FunctionComponent, Ref } from "react";
+import type { ComponentProps, FunctionComponent } from "react";
+import {
+  AppState,
+  Keyboard,
+  type KeyboardEvent,
+  type ViewInstance,
+} from "react-native";
 import WebViewDefault from "react-native-webview";
 import type { WebViewMessageEvent } from "react-native-webview";
 import { View } from "@unikit-bridge/ui/primitives";
@@ -21,8 +29,10 @@ import {
   type WebViewToRnMessage,
 } from "../components/editor-toolbar";
 import { useUnikitTheme } from "../theme";
+import type { UnikitColorScheme } from "../theme/tokens";
 import { cn } from "../lib/utils";
 import { editorBackground } from "./colors";
+import { createEditorRecovery, type EditorRecovery } from "./recovery";
 import type {
   MarkdownEditorHandle,
   MarkdownEditorProps,
@@ -34,13 +44,18 @@ export type * from "./types";
 
 type WebViewHandle = {
   injectJavaScript: (javaScript: string) => void;
-  reload?: () => void;
 };
 const WebView = WebViewDefault as unknown as FunctionComponent<
   ComponentProps<typeof WebViewDefault> & { ref?: Ref<WebViewHandle> }
 >;
 
 const DEFAULT_PLACEHOLDER = "여기에 마크다운으로 적어 봐";
+const KEYBOARD_SETTLE_MS = 120;
+
+const themedEditorHtml = (colorScheme: UnikitColorScheme): string =>
+  colorScheme === "dark"
+    ? EDITOR_HTML.replace("<html ", '<html class="dark" ')
+    : EDITOR_HTML;
 
 const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
   function MarkdownEditor(
@@ -66,7 +81,12 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
     const placeholderRef = useRef(placeholder);
     placeholderRef.current = placeholder;
 
+    const colorSchemeRef = useRef(colorScheme);
+    colorSchemeRef.current = colorScheme;
+
     const webRef = useRef<WebViewHandle | null>(null);
+    const shellRef = useRef<ViewInstance | null>(null);
+    const recoveryRef = useRef<EditorRecovery | null>(null);
 
     const stateRef = useRef<MarkdownEditorState>({
       ready: false,
@@ -81,6 +101,13 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
     const [formats, setFormats] = useState<string[]>([]);
     const [canUndo, setCanUndo] = useState(false);
     const [canRedo, setCanRedo] = useState(false);
+
+    const [page, setPage] = useState(() => ({
+      key: 0,
+      html: themedEditorHtml(colorScheme),
+    }));
+    const pageKeyRef = useRef(page.key);
+    const source = useMemo(() => ({ html: page.html }), [page.html]);
 
     const emitState = useCallback(() => {
       const s = stateRef.current;
@@ -132,6 +159,8 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
 
     const onMessage = useCallback(
       (event: WebViewMessageEvent) => {
+        const recovery = recoveryRef.current;
+        if (!recovery) return;
         let parsed: unknown;
         try {
           parsed = JSON.parse(event.nativeEvent.data);
@@ -142,23 +171,26 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
         const msg = parsed as Partial<WebViewToRnMessage>;
 
         if (msg.type === "ready") {
-
+          if (!webRef.current || !recovery.onPageReady(page.key)) return;
           send({
             type: "init",
             markdown: markdownRef.current,
-            dark: colorScheme === "dark",
+            dark: colorSchemeRef.current === "dark",
             placeholder: placeholderRef.current,
           });
           patchState({ ready: true });
           return;
         }
+        if (!recovery.isPageReady(page.key) || (msg.type !== "change" && msg.type !== "state")) return;
+        const chars =
+          typeof msg.chars === "number" && Number.isInteger(msg.chars) && msg.chars >= 0
+            ? msg.chars
+            : undefined;
         if (msg.type === "change") {
-          if (typeof msg.markdown !== "string" || typeof msg.chars !== "number") {
-            return;
-          }
+          if (typeof msg.markdown !== "string" || chars === undefined) return;
           markdownRef.current = msg.markdown;
           onChangeRef.current?.(msg.markdown);
-          patchState({ chars: msg.chars });
+          patchState({ chars });
           return;
         }
         if (msg.type === "state") {
@@ -174,12 +206,54 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
             formats: knownFormats,
             ...(typeof msg.canUndo === "boolean" ? { canUndo: msg.canUndo } : {}),
             ...(typeof msg.canRedo === "boolean" ? { canRedo: msg.canRedo } : {}),
-            ...(typeof msg.chars === "number" ? { chars: msg.chars } : {}),
+            chars,
           });
         }
       },
-      [colorScheme, patchState, send],
+      [page.key, patchState, send],
     );
+
+    const replacePage = useCallback(
+      (key: number) => {
+        pageKeyRef.current = key;
+        patchState({ ready: false, formats: [], canUndo: false, canRedo: false });
+        setPage({ key, html: themedEditorHtml(colorSchemeRef.current) });
+      },
+      [patchState],
+    );
+
+    useLayoutEffect(() => {
+      const key = pageKeyRef.current;
+      const appState = AppState.currentState;
+      const recovery = createEditorRecovery(replacePage, {
+        initialPageKey: key,
+        initiallyActive: appState !== "background" && appState !== "inactive",
+      });
+      if (stateRef.current.ready) recovery.onPageReady(key);
+      recoveryRef.current = recovery;
+      const subscription = AppState.addEventListener("change", (state) => {
+        if (state === "active") recovery.onAppActive();
+        else recovery.onAppInactive();
+      });
+      return () => {
+        subscription.remove();
+        recovery.dispose();
+        if (recoveryRef.current === recovery) recoveryRef.current = null;
+      };
+    }, [replacePage]);
+
+    const handleRendererLost = useCallback(() => {
+      if (recoveryRef.current?.onPageLost(page.key)) {
+        patchState({ ready: false, formats: [], canUndo: false, canRedo: false });
+      }
+    }, [page.key, patchState]);
+
+    const handleLoadError = useCallback<
+      NonNullable<ComponentProps<typeof WebViewDefault>["onError"]>
+    >((event) => {
+      event.preventDefault();
+      handleRendererLost();
+    }, [handleRendererLost]);
 
     useEffect(() => {
       if (stateRef.current.ready) {
@@ -211,7 +285,6 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
 
     const setMarkdown = useCallback(
       (markdown: string) => {
-
         markdownRef.current = markdown;
         if (stateRef.current.ready) {
           send({ type: "set", markdown });
@@ -226,23 +299,61 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
       [setMarkdown, runFormat, runCommand],
     );
 
-    const handleWebViewCrash = useCallback(() => {
-      patchState({ ready: false });
-      webRef.current?.reload?.();
-    }, [patchState]);
+    const keyboardTopRef = useRef<number | null>(null);
+    const coverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [keyboardPad, setKeyboardPad] = useState(0);
+
+    const syncKeyboardCover = useCallback(() => {
+      coverTimerRef.current = null;
+      const keyboardTop = keyboardTopRef.current;
+      const shell = shellRef.current;
+      if (keyboardTop === null || shell === null) {
+        setKeyboardPad(0);
+        return;
+      }
+      shell.measureInWindow((_x, y, _width, height) => {
+        if (keyboardTopRef.current !== keyboardTop) return;
+        setKeyboardPad(Math.max(0, Math.round(y + height - keyboardTop)));
+      });
+    }, []);
+
+    const scheduleKeyboardCoverSync = useCallback(() => {
+      if (coverTimerRef.current !== null) clearTimeout(coverTimerRef.current);
+      coverTimerRef.current = setTimeout(syncKeyboardCover, KEYBOARD_SETTLE_MS);
+    }, [syncKeyboardCover]);
+
+    useEffect(() => {
+      const updateKeyboardTop = (top: number | undefined) => {
+        keyboardTopRef.current =
+          typeof top === "number" && Number.isFinite(top) && top > 0 ? top : null;
+        scheduleKeyboardCoverSync();
+      };
+      const onKeyboardShow = (event: KeyboardEvent) => updateKeyboardTop(event.endCoordinates.screenY);
+      const onKeyboardHide = () => updateKeyboardTop(undefined);
+      const subscriptions = [
+        Keyboard.addListener("keyboardWillShow", onKeyboardShow),
+        Keyboard.addListener("keyboardDidShow", onKeyboardShow),
+        Keyboard.addListener("keyboardWillHide", onKeyboardHide),
+        Keyboard.addListener("keyboardDidHide", onKeyboardHide),
+      ];
+      updateKeyboardTop(Keyboard.metrics()?.screenY);
+      return () => {
+        subscriptions.forEach((subscription) => subscription.remove());
+        keyboardTopRef.current = null;
+        if (coverTimerRef.current !== null) clearTimeout(coverTimerRef.current);
+        coverTimerRef.current = null;
+      };
+    }, [scheduleKeyboardCoverSync]);
 
     const backgroundColor = editorBackground(colorScheme);
 
-    const html = useMemo(
-      () =>
-        colorScheme === "dark"
-          ? EDITOR_HTML.replace("<html ", '<html class="dark" ')
-          : EDITOR_HTML,
-      [colorScheme],
-    );
-
     return (
-      <View className={cn("flex flex-col", className)}>
+      <View
+        ref={shellRef}
+        onLayout={scheduleKeyboardCoverSync}
+        className={cn("flex flex-col", className)}
+        style={keyboardPad > 0 ? { paddingBottom: keyboardPad } : undefined}
+      >
         {toolbar ? (
           <EditorToolbar
             formats={formats}
@@ -254,12 +365,13 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
           />
         ) : null}
         <WebView
+          key={page.key}
           ref={webRef}
-          source={{ html }}
+          source={source}
           onMessage={onMessage}
-          onLoadStart={() => patchState({ ready: false })}
-          onContentProcessDidTerminate={handleWebViewCrash}
-          onRenderProcessGone={handleWebViewCrash}
+          onError={handleLoadError}
+          onContentProcessDidTerminate={handleRendererLost}
+          onRenderProcessGone={handleRendererLost}
           className="flex-1"
           style={{ flex: 1, backgroundColor }}
           originWhitelist={["about:blank"]}

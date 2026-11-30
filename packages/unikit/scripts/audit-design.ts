@@ -406,10 +406,11 @@ runRegistryCopyAudit(PKG, report);
   }
 }
 
-// ── (j) 주석 0건 (src + registry + test ts/tsx — 생성물 editor-html.ts 제외) ──
 {
   const files = [
     ...walk(path.join(PKG, "src"), [".ts", ".tsx"]),
+    ...walk(path.join(PKG, "editor-web-view", "src"), [".ts", ".tsx"]),
+    path.join(PKG, "editor-web-view", "vite.config.ts"),
     ...walk(path.join(PKG, "registry"), [".ts", ".tsx"]),
     ...walk(path.join(PKG, "test"), [".ts", ".tsx"]),
   ].filter((f) => !f.endsWith("editor-html.ts"));

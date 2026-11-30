@@ -12,7 +12,6 @@
     />
     <title>editor</title>
     <style>
-      /* UniKit UI 토큰(라이트/다크) — packages/unikit/src/theme/tokens.ts 값과 동일. */
       :root {
         --background: 0 0% 100%;
         --foreground: 240 10% 3.9%;
@@ -45,9 +44,6 @@
         box-sizing: border-box;
         overflow-y: auto;
       }
-      /* 본문 타이포그래피(제목·목록·인용·코드…)는 패키지 editor-prose.css가
-         담당한다(src/main.ts에서 import — 빌드 시 이 HTML로 인라인된다).
-         min-height는 WebView 화면 전체를 편집 영역으로 쓰기 위한 앱 소유 규칙. */
       .tiptap {
         min-height: 100%;
       }

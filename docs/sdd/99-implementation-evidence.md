@@ -81,7 +81,7 @@ kitchen-sink 폐지(정적 export 서빙 실측): `/components/kitchen-sink` 404
 
 ### 채택 — 증거 절차 결함 (F-H, 구현 결함 아님)
 
-- **F-H(P1 — 감사자 발견, 교차 확인 채택) 제출 모바일 스크린샷 5장 무효** — 오케스트레이터 로컬 재측정으로 교차 확인: `emul-bold-crop.png`·`emul-undo-crop.png`는 고유색 1(전면 백색), `emul-bold.png`는 툴바 영역(y=280..680 잉크 0.36%) 아래 전 구간 임계값 미만 잉크 0. 원인 2중: ① agent-device CLI `screenshot`이 이 에뮬레이터에서 WebView 하드웨어 서피스를 담지 않는다(RN 크롬만 캡처) ② 파일 열람(Read→CDN 왕복)이 디스크와 다른 내용을 반환했다 — 작성자가 «본문 텍스트·placeholder 목격»으로 기록한 것은 CDN 캐시의 유령(사이클 94 «같은 CDN 캐시 반화»의 재발이며, 이번엔 같은 바이트를 두 번 읽어 첫 회만 유령을 반환하는 변형까지 확인). 조치: §3의 모바일 스크린샷 근거를 무효로 정정하고, 실증은 ①a11y 스냅샷(실시간 상태 — 텍스트 필드 내용·버튼 활성 상태 기계) ②Metro 로그 ③감사자의 라이브 재검증(픽셀 측정) 3원으로 대체한다. WebView 영역 스크린샷 증거가 필요한 후속 작업은 캡처 경로를 검증한 뒤 사용한다.
+- **F-H(P1 — 감사자 발견, 교차 확인 채택) 제출 모바일 스크린샷 5장 무효** — 오케스트레이터 로컬 재측정으로 교차 확인: `emul-bold-crop.png`·`emul-undo-crop.png`는 고유색 1(전면 백색), `emul-bold.png`는 툴바 영역(y=280..680 잉크 0.36%) 아래 전 구간 임계값 미만 잉크 0. 원인 2중: ① agent-device CLI `screenshot`이 이 에뮬레이터에서 WebView 하드웨어 서피스를 담지 않는다(RN 크롬만 캡처) ② 파일 열람(Read→CDN 왕복)이 디스크와 다른 내용을 반환했다 — 작성자가 «본문 텍스트·placeholder 목격»으로 기록한 것은 CDN 캐시의 유령(사이클 94 «같은 CDN 캐시 반화»의 재발이며, 이번엔 같은 바이트를 두 번 읽어 첫 회만 유령을 반환하는 변형까지 확인). 조치: §3의 모바일 스크린샷 근거를 무효로 정정하고, 실증은 ①a11y 스냅샷(실시간 상태 — 텍스트 필드 내용·버튼 활성 상태 기계) ②Metro 로그 ③감사자의 라이브 재검증(픽셀 측정) 3원으로 대체한다. WebView 영역 스크린샷 증거가 필요한 후속 작업은 캡처 경로를 검증한 뒤 사용한다. → **2026-11-30 캡처 경로 검증**: `adb -s <serial> exec-out screencap -p`·`adb shell screenrecord`는 WebView 서피스를 담는다(AVD `unikit`·swiftshader, 플레이스홀더·본문·캐럿 확인) — [102-implementation-evidence.md](102-implementation-evidence.md) §3.
 
 ### 기각·기록 (감사자 재확인 포함)
 
@@ -94,6 +94,6 @@ kitchen-sink 폐지(정적 export 서빙 실측): `/components/kitchen-sink` 404
 
 ### BLOCKED (관측 도구 없음)
 
-- WebView 초기 로드 화이트 플래시 유무 — 정지 이미지·a11y로 판정 불가(녹화 도구 미운용). → **2026-11-16 해소(이미지 계측)**: 번들 main.ts의 ready 송신에 6초 지연을 임시로 넣어 pre-init 창(첫 페인트~init 왕복)을 관찰 가능하게 만들고 촬영 — 다크 모드에서 WebView 본문 영역이 순백(min=max=255)으로 확정, **화이트 플래시 실재**(번들 :root가 라이트 기본값이고 dark 클래스는 init 왕복 후 applyTheme이야만 붙는 구조). 수정: native.tsx가 마운트 시점(색구성별 메모)에 번들 HTML `<html>`에 dark 클래스를 심어 문서 첫 페인트부터 테마색 — 동일 지연 창에서 재촬영해 본문 평균 RGB 9,9,11(수정 전 255,255,255), 계측 원복 후 프로덕션 번들로 최초 포착 프레임 다크·입력·되돌리기 브리지 정상 확인. 계측은 완전 원복(editor-html.ts byte 동일 재생성, git 무변경).
-- 실기기(폰) 입력 지연·성능, iOS 동작 — 에뮬레이터 Android 1대만 사용.
+- WebView 초기 로드 화이트 플래시 유무 — 정지 이미지·a11y로 판정 불가(녹화 도구 미운용). → **2026-11-16 해소(이미지 계측)**: 번들 main.ts의 ready 송신에 6초 지연을 임시로 넣어 pre-init 창(첫 페인트~init 왕복)을 관찰 가능하게 만들고 촬영 — 다크 모드에서 WebView 본문 영역이 순백(min=max=255)으로 확정, **화이트 플래시 실재**(번들 :root가 라이트 기본값이고 dark 클래스는 init 왕복 후 applyTheme이야만 붙는 구조). 수정: native.tsx가 마운트 시점(색구성별 메모)에 번들 HTML `<html>`에 dark 클래스를 심어 문서 첫 페인트부터 테마색 — 동일 지연 창에서 재촬영해 본문 평균 RGB 9,9,11(수정 전 255,255,255), 계측 원복 후 프로덕션 번들로 최초 포착 프레임 다크·입력·되돌리기 브리지 정상 확인. 계측은 완전 원복(editor-html.ts byte 동일 재생성, git 무변경). → **2026-11-30 재확인·잔여 수리(사이클 102)**: 다크 첫 페인트는 30fps 녹화 99·100프레임에서 흰 프레임 0. 다만 이 수정의 `useMemo(..., [colorScheme])` 때문에 실행 중 테마를 바꿀 때마다 WebView가 재로드돼 실행 취소 이력·캐럿이 사라지는 결함이 있어, 번들 테마를 «적재 시점 1회»로 옮기고 전환은 `theme` 메시지로 처리했다([102-implementation-evidence.md](102-implementation-evidence.md) §3.2).
+- 실기기(폰) 입력 지연·성능, iOS 동작 — 에뮬레이터 Android 1대만 사용. → **2026-11-30 부분 진행(사이클 102)**: 안드로이드 에뮬레이터에서 키보드 가림(엣지투엣지에서 WebView가 키보드 밑에 덮임)·렌더러 종료 복구·`ready` 미도착을 실측·수정. iOS는 이 머신에 Xcode·시뮬레이터가 없어 미실측으로 남는다 — 코드는 플랫폼 대칭으로 두고 `ios-check.yml`의 apps/mobile 확장을 제안([102-implementation-evidence.md](102-implementation-evidence.md) §5).
 
