@@ -182,6 +182,11 @@ adbd_lines() {
 }
 
 adb logcat -G 16M >/dev/null 2>&1 || true
+mem_snap boot
+adb root >/dev/null 2>&1 || true
+adb wait-for-device
+adb unroot >/dev/null 2>&1 || true
+adb wait-for-device
 mem_snap pre
 maestro_rc=0
 run_suite || maestro_rc=$?
