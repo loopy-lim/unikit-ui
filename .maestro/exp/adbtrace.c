@@ -88,7 +88,7 @@ static void init_once(void) {
         if (efd >= 0) {
             dup2(efd, 1);
             dup2(efd, 2);
-            if (efd > 2) close(efd);
+            if (efd > 2) real_close(efd);
         }
     }
 }
