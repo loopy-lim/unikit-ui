@@ -210,28 +210,55 @@ guest_probe_setup() {
   [ -n "$t" ] || { echo "tracing dir with vsock events not found"; exit 1; }
   echo 16384 > "$t/buffer_size_kb"
   echo nop > "$t/current_tracer"
-  echo 'op != 5' > "$t/events/vsock/virtio_transport_recv_pkt/filter"
-  echo 'op != 5' > "$t/events/vsock/virtio_transport_alloc_pkt/filter"
+  echo 0 > "$t/events/vsock/virtio_transport_recv_pkt/filter"
+  echo 0 > "$t/events/vsock/virtio_transport_alloc_pkt/filter"
   echo 1 > "$t/events/vsock/virtio_transport_recv_pkt/enable"
   echo 1 > "$t/events/vsock/virtio_transport_alloc_pkt/enable"
+  echo 0 > "$t/events/kv/enable" 2>/dev/null
+  for e in send_info do_close sendmsg_ret; do echo '!stacktrace' > "$t/events/kv/$e/trigger" 2>/dev/null; done
+  echo > "$t/kprobe_events" 2>/dev/null
   echo "r:kv/sendmsg_ret vsock_connectible_sendmsg ret=\$retval" > "$t/kprobe_events"
-  echo "p:kv/sendmsg_enter vsock_connectible_sendmsg len=%lx" >> "$t/kprobe_events"
+  echo "p:kv/sendmsg_enter vsock_connectible_sendmsg len=%dx" >> "$t/kprobe_events"
   echo "p:kv/do_close virtio_transport_do_close" >> "$t/kprobe_events"
+  echo "p:kv/send_info virtio_transport_send_pkt_info op=+30(%si):u16 len=+24(%si):u32 flags=+32(%si):u32 remote_port=+4(%si):u32" >> "$t/kprobe_events"
   echo 1 > "$t/events/kv/enable"
+  echo "stacktrace if op == 3 || op == 4 || op == 7" > "$t/events/kv/send_info/trigger"
+  echo "stacktrace" > "$t/events/kv/do_close/trigger"
+  echo "stacktrace if ret < 0" > "$t/events/kv/sendmsg_ret/trigger"
+  echo "kv triggers: $(cat $t/events/kv/send_info/trigger $t/events/kv/do_close/trigger $t/events/kv/sendmsg_ret/trigger 2>/dev/null | grep -c stacktrace)/3"
   echo "kv events: $(ls $t/events/kv | tr '\n' ' ')"
   echo > "$t/trace"
   echo 1 > "$t/tracing_on"
   echo "tracing dir: $t"
   cat "$t/kprobe_events"' || echo "::warning::커널 vsock 트레이스포인트를 켜지 못했다"
+  adb shell 'cat > /data/local/tmp/mem-snap.sh' <<'MEMEOF' || true
+tag=$1
+{
+  echo "WALL $(date +%s.%N) UPTIME $(cut -d" " -f1 /proc/uptime)"
+  cat /proc/meminfo
+  echo "--- buddyinfo"
+  cat /proc/buddyinfo
+  echo "--- vmstat"
+  grep -E "^(pgalloc_normal|allocstall_normal|allocstall_movable|compact_stall|compact_success|compact_fail|oom_kill|pgsteal_direct|pgscan_direct|pgscan_kswapd|kswapd_low_wmark_hit_quickly|kswapd_high_wmark_hit_quickly|pswpin|pswpout|balloon_inflate|balloon_deflate) " /proc/vmstat
+  echo "--- stat"
+  grep -E "^(cpu |ctxt|processes)" /proc/stat
+  } > /data/local/tmp/mem-$tag.txt 2>&1
+MEMEOF
   adb unroot >/dev/null 2>&1 || true
   sleep 4
   adb wait-for-device || true
   echo "adbd root=$(adb shell getprop service.adb.root 2>/dev/null | tr -d '\r') trace_mask=[$(adb shell getprop persist.adb.trace_mask 2>/dev/null | tr -d '\r')]"
 }
 
+guest_probe_mem() {
+  timeout 30 adb shell "sh /data/local/tmp/mem-snap.sh $1" >/dev/null 2>&1 || true
+  timeout 30 adb exec-out cat "/data/local/tmp/mem-$1.txt" > "e2e-evidence/guest-probe-$2/mem-$1.txt" 2>/dev/null || true
+}
+
 guest_probe_capture() {
   dir=e2e-evidence/guest-probe-$1
   mkdir -p "$dir"
+  guest_probe_mem pre "$1"
   timeout 60 adb shell -T 'cat "$(ls -t /data/adb/adb-* 2>/dev/null | head -1)"' > "$dir/adbd.log" 2>/dev/null || true
   timeout 90 adb shell 't=$(cat /data/local/tmp/tracing_dir 2>/dev/null); [ -n "$t" ] || exit 1
   echo "WALL $(date +%s.%N) UPTIME $(cut -d" " -f1 /proc/uptime)" > "$t/trace_marker"
@@ -247,10 +274,13 @@ guest_probe_capture() {
   echo "WALL $(date +%s.%N) UPTIME $(cut -d" " -f1 /proc/uptime)" > "$t/trace_marker"
   grep -v "op=RW " "$t/trace" | grep -v "sendmsg_enter" | grep -v -E "sendmsg_ret: .*ret=[0-9]+$" > /data/local/tmp/vsock-post.txt
   tail -n 3000 "$t/trace" > /data/local/tmp/vsock-post-tail.txt
-  logcat -d -b all 2>/dev/null | grep -E "adbd|connection terminated|device offline" | tail -n 80 > /data/local/tmp/vsock-post-logcat.txt' || true
+  logcat -d -b all 2>/dev/null | grep -E "adbd|connection terminated|device offline" | tail -n 80 > /data/local/tmp/vsock-post-logcat.txt
+  logcat -d -b kernel -t 4000 > /data/local/tmp/kernel-post.txt 2>&1' || true
+  guest_probe_mem post "$1"
   timeout 60 adb exec-out cat /data/local/tmp/vsock-post.txt > "$dir/vsock-post.txt" 2>/dev/null || true
   timeout 60 adb exec-out cat /data/local/tmp/vsock-post-tail.txt > "$dir/vsock-post-tail.txt" 2>/dev/null || true
   timeout 60 adb exec-out cat /data/local/tmp/vsock-post-logcat.txt > "$dir/vsock-post-logcat.txt" 2>/dev/null || true
+  timeout 60 adb exec-out cat /data/local/tmp/kernel-post.txt > "$dir/kernel-post.txt" 2>/dev/null || true
 }
 
 guest_probe_repro() {
