@@ -188,11 +188,13 @@ capture_device_state() {
   timeout 30 adb shell cat /sdcard/e2e-dump.xml > e2e-evidence/final-hierarchy.xml 2>/dev/null || true
 }
 
-# 실험(exp/e2e-adb-trace-preload): 게스트 쪽 근거. adbd는 persist.adb.trace_mask가
-# 비어 있지 않으면 D() 로그를 /data/adb/adb-<시각>-<pid>에 남긴다(write errno 포함). 커널
-# vsock 트레이스포인트는 패킷 단위로 op·len·buf_alloc·fwd_cnt를 기록한다 — 어느
-# 쪽이 먼저 RST/SHUTDOWN을 보냈는지와 그 순간의 크레딧을 가린다. 에뮬레이터
-# 프로세스의 stderr은 interposer가 ADBTRACE_OUT.stderr로 돌린다(액션은 모은다).
+# 실험(exp/e2e-adb-trace-preload): 게스트 쪽 근거. 커널 vsock 트레이스포인트는
+# 패킷 단위로 op·len·buf_alloc·fwd_cnt를 기록하고, sendmsg kretprobe는 adbd의
+# write() 반환값(-errno)을 남긴다 — 어느 쪽이 먼저 RST/SHUTDOWN을 보냈는지와
+# 실패의 errno를 가린다. adbd 로그(persist.adb.trace_mask)는 켜지 않는다: 켠
+# 7건(46340041286 외 6건)이 모두 통과해 단절을 가린다. userdebug 이미지라
+# adb root로 켠 뒤 adb unroot로 되돌린다. 에뮬레이터 프로세스의 stderr은
+# interposer가 ADBTRACE_OUT.stderr로 돌린다(액션은 모으지 않는다).
 guest_probe_dir() {
   adb shell cat /data/local/tmp/tracing_dir 2>/dev/null | tr -d '\r'
 }
@@ -201,11 +203,6 @@ guest_probe_setup() {
   adb root >/dev/null 2>&1 || true
   adb wait-for-device || true
   adb logcat -G 64M >/dev/null 2>&1 || true
-  # adbd를 자기 세션 안에서 재시작하면 클라이언트가 단절(adb 종료 코드 255)을
-  # 받는다 — set -e 아래서는 스크립트가 함께 죽으므로 재시작을 뒤로 미룬다.
-  adb shell '(sleep 1; setprop persist.adb.trace_mask auth; setprop ctl.restart adbd) >/dev/null 2>&1 &' >/dev/null 2>&1 || true
-  sleep 6
-  adb wait-for-device || true
   adb shell 'for d in /sys/kernel/tracing /sys/kernel/debug/tracing; do
     [ -d "$d/events/vsock" ] && echo $d > /data/local/tmp/tracing_dir && break
   done
@@ -215,10 +212,19 @@ guest_probe_setup() {
   echo nop > "$t/current_tracer"
   echo 1 > "$t/events/vsock/virtio_transport_recv_pkt/enable"
   echo 1 > "$t/events/vsock/virtio_transport_alloc_pkt/enable"
+  echo "r:kv/sendmsg_ret vsock_connectible_sendmsg ret=\$retval" > "$t/kprobe_events"
+  echo "p:kv/sendmsg_enter vsock_connectible_sendmsg len=%lx" >> "$t/kprobe_events"
+  echo "p:kv/do_close virtio_transport_do_close" >> "$t/kprobe_events"
+  echo 1 > "$t/events/kv/enable"
+  echo "kv events: $(ls $t/events/kv | tr '\n' ' ')"
   echo > "$t/trace"
   echo 1 > "$t/tracing_on"
-  echo "tracing dir: $t"' || echo "::warning::커널 vsock 트레이스포인트를 켜지 못했다"
-  echo "adbd trace_mask=$(adb shell getprop persist.adb.trace_mask 2>/dev/null | tr -d '\r') adbd=$(adb shell getprop service.adb.root 2>/dev/null | tr -d '\r')"
+  echo "tracing dir: $t"
+  cat "$t/kprobe_events"' || echo "::warning::커널 vsock 트레이스포인트를 켜지 못했다"
+  adb unroot >/dev/null 2>&1 || true
+  sleep 4
+  adb wait-for-device || true
+  echo "adbd root=$(adb shell getprop service.adb.root 2>/dev/null | tr -d '\r') trace_mask=[$(adb shell getprop persist.adb.trace_mask 2>/dev/null | tr -d '\r')]"
 }
 
 guest_probe_capture() {
@@ -227,7 +233,7 @@ guest_probe_capture() {
   timeout 60 adb shell -T 'cat "$(ls -t /data/adb/adb-* 2>/dev/null | head -1)"' > "$dir/adbd.log" 2>/dev/null || true
   timeout 90 adb shell 't=$(cat /data/local/tmp/tracing_dir 2>/dev/null); [ -n "$t" ] || exit 1
   echo "WALL $(date +%s.%N) UPTIME $(cut -d" " -f1 /proc/uptime)" > "$t/trace_marker"
-  grep -v "op=RW " "$t/trace" > /data/local/tmp/vsock-norw.txt
+  grep -v "op=RW " "$t/trace" | grep -v "sendmsg_enter" | grep -v -E "sendmsg_ret: .*ret=[0-9]+$" > /data/local/tmp/vsock-norw.txt
   tail -n 6000 "$t/trace" > /data/local/tmp/vsock-tail.txt
   echo > "$t/trace"' || true
   timeout 60 adb exec-out cat /data/local/tmp/vsock-norw.txt > "$dir/vsock-norw.txt" 2>/dev/null || true
