@@ -76,6 +76,9 @@ cleanup() {
       cp "$adb_log" e2e-evidence/adb-server.log 2>/dev/null || true
     fi
   done
+  # 실험: 에뮬레이터 프로세스에 LD_PRELOAD한 interposer(.maestro/exp/adbtrace.c)가 남긴
+  # adb 호스트 소켓의 send/recv/close 기록(errno·백트레이스).
+  cp "${ADBTRACE_OUT:-/nonexistent}" e2e-evidence/adbtrace.log 2>/dev/null || true
   kill "$METRO_PID" "$ADB_WATCH_PID" 2>/dev/null || true
   i=0
   while kill -0 "$METRO_PID" 2>/dev/null && [ "$i" -lt 25 ]; do i=$((i + 1)); sleep 0.2; done

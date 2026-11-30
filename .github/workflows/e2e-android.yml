@@ -117,6 +117,12 @@ jobs:
             exit 1
           fi
 
+      # 실험(exp/e2e-adb-trace-preload): 에뮬레이터 프로세스에 LD_PRELOAD할 interposer.
+      # 에뮬레이터 릴리스 빌드은 adb 게스트 파이프·허브의 D() 로그가 컴파일 제외(DEBUG 0)라,
+      # 호스트 소켓 send/recv/close의 errno와 백트레이스를 직접 가로채 기록한다.
+      - name: adb interposer 빌드 (실험)
+        run: cc -O2 -fPIC -shared -Wall -o "$GITHUB_WORKSPACE/adbtrace.so" .maestro/exp/adbtrace.c
+
       # 액션이 script를 줄 단위로 쪼개 sh -c로 실행하므로(실행 45853306577에서
       # for 루프가 잘려 사망 — script-parser.ts 참고), 제어 흐름 전체를
       # .maestro/run-smoke.sh에 두고 한 줄 호출로 실행한다.
@@ -127,6 +133,11 @@ jobs:
           # 클라이언트가 띄우므로 여기서만 켜도 서버 전 구간에 적용된다
           # (클라이언트 쪽 출력은 run-smoke.sh가 unset한다).
           ADB_TRACE: all
+          # 실험: 에뮬레이터 프로세스에 LD_PRELOAD로 interposer 심기 — adb 호스트 소켓의
+          # send/recv/close errno와 백트레이스를 남긴다(릴리스 빌드엔 adb 로그가 컴파일 제외).
+          LD_PRELOAD: ${{ github.workspace }}/adbtrace.so
+          ADBTRACE_OUT: ${{ github.workspace }}/adbtrace.log
+          ADBTRACE_PORT: '5555'
         with:
           api-level: 35
           arch: x86_64
