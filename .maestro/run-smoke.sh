@@ -182,6 +182,13 @@ adbd_lines() {
 }
 
 adb logcat -G 16M >/dev/null 2>&1 || true
+mem_snap boot
+adb root >/dev/null 2>&1 || true
+adb wait-for-device
+timeout 120 adb shell 'sync; echo 1 > /proc/sys/vm/compact_memory; echo 60 > /proc/sys/vm/compaction_proactiveness; cur=$(cat /proc/sys/vm/min_free_kbytes); echo $((cur * 2)) > /proc/sys/vm/min_free_kbytes; echo "tuned: compaction_proactiveness=$(cat /proc/sys/vm/compaction_proactiveness) min_free_kbytes=$(cat /proc/sys/vm/min_free_kbytes) (was $cur)"' > e2e-evidence/mem-tune.txt 2>&1 || true
+cat e2e-evidence/mem-tune.txt
+adb unroot >/dev/null 2>&1 || true
+adb wait-for-device
 mem_snap pre
 maestro_rc=0
 run_suite || maestro_rc=$?
