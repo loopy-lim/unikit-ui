@@ -79,6 +79,7 @@ cleanup() {
   # 실험: 에뮬레이터 프로세스에 LD_PRELOAD한 interposer(.maestro/exp/adbtrace.c)가 남긴
   # adb 호스트 소켓의 send/recv/close 기록(errno·백트레이스).
   cp "${ADBTRACE_OUT:-/nonexistent}" e2e-evidence/adbtrace.log 2>/dev/null || true
+  cp "${ADBTRACE_OUT:-/nonexistent}.stderr" e2e-evidence/emulator-stderr.log 2>/dev/null || true
   kill "$METRO_PID" "$ADB_WATCH_PID" 2>/dev/null || true
   i=0
   while kill -0 "$METRO_PID" 2>/dev/null && [ "$i" -lt 25 ]; do i=$((i + 1)); sleep 0.2; done
@@ -187,11 +188,57 @@ capture_device_state() {
   timeout 30 adb shell cat /sdcard/e2e-dump.xml > e2e-evidence/final-hierarchy.xml 2>/dev/null || true
 }
 
+# 실험(exp/e2e-adb-trace-preload): 게스트 쪽 근거. adbd는 persist.adb.trace_mask가
+# 비어 있지 않으면 D() 로그를 /data/adb/adb-<시각>-<pid>에 남긴다(write errno 포함). 커널
+# vsock 트레이스포인트는 패킷 단위로 op·len·buf_alloc·fwd_cnt를 기록한다 — 어느
+# 쪽이 먼저 RST/SHUTDOWN을 보냈는지와 그 순간의 크레딧을 가린다. 에뮬레이터
+# 프로세스의 stderr은 interposer가 ADBTRACE_OUT.stderr로 돌린다(액션은 모은다).
+guest_probe_dir() {
+  adb shell cat /data/local/tmp/tracing_dir 2>/dev/null | tr -d '\r'
+}
+
+guest_probe_setup() {
+  adb root >/dev/null 2>&1
+  adb wait-for-device
+  adb shell setprop persist.adb.trace_mask auth
+  adb logcat -G 64M
+  adb shell setprop ctl.restart adbd
+  adb wait-for-device
+  adb shell 'for d in /sys/kernel/tracing /sys/kernel/debug/tracing; do
+    [ -d "$d/events/vsock" ] && echo $d > /data/local/tmp/tracing_dir && break
+  done
+  t=$(cat /data/local/tmp/tracing_dir 2>/dev/null)
+  [ -n "$t" ] || { echo "tracing dir with vsock events not found"; exit 1; }
+  echo 16384 > "$t/buffer_size_kb"
+  echo nop > "$t/current_tracer"
+  echo 1 > "$t/events/vsock/virtio_transport_recv_pkt/enable"
+  echo 1 > "$t/events/vsock/virtio_transport_alloc_pkt/enable"
+  echo > "$t/trace"
+  echo 1 > "$t/tracing_on"
+  echo "tracing dir: $t"' || echo "::warning::커널 vsock 트레이스포인트를 켜지 못했다"
+  echo "adbd trace_mask=$(adb shell getprop persist.adb.trace_mask | tr -d '\r') adbd=$(adb shell getprop service.adb.root | tr -d '\r')"
+}
+
+guest_probe_capture() {
+  dir=e2e-evidence/guest-probe-$1
+  mkdir -p "$dir"
+  timeout 60 adb shell -T 'cat "$(ls -t /data/adb/adb-* 2>/dev/null | head -1)"' > "$dir/adbd.log" 2>/dev/null || true
+  timeout 90 adb shell 't=$(cat /data/local/tmp/tracing_dir 2>/dev/null); [ -n "$t" ] || exit 1
+  echo "WALL $(date +%s.%N) UPTIME $(cut -d" " -f1 /proc/uptime)" > "$t/trace_marker"
+  grep -v "op=RW " "$t/trace" > /data/local/tmp/vsock-norw.txt
+  tail -n 6000 "$t/trace" > /data/local/tmp/vsock-tail.txt
+  echo > "$t/trace"' || true
+  timeout 60 adb exec-out cat /data/local/tmp/vsock-norw.txt > "$dir/vsock-norw.txt" 2>/dev/null || true
+  timeout 60 adb exec-out cat /data/local/tmp/vsock-tail.txt > "$dir/vsock-tail.txt" 2>/dev/null || true
+}
+
+guest_probe_setup
 maestro_rc=0
 run_suite attempt-1 || maestro_rc=$?
 
 if [ "$maestro_rc" != "0" ]; then
   capture_device_state
+  guest_probe_capture attempt-1
   echo "=== Maestro 1차 시도 — 흐름별 결과(JUnit) ==="
   print_failures
 fi
@@ -221,6 +268,7 @@ if [ "$maestro_rc" != "0" ]; then
   run_suite attempt-2 || maestro_rc=$?
   if [ "$maestro_rc" != "0" ]; then
     capture_device_state
+    guest_probe_capture attempt-2
     echo "=== Maestro 2차 시도 — 흐름별 결과(JUnit) ==="
     print_failures
   fi

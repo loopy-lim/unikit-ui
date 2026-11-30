@@ -80,7 +80,17 @@ static void init_once(void) {
     const char *p = getenv("ADBTRACE_PORT");
     if (p) listen_port = atoi(p);
     const char *o = getenv("ADBTRACE_OUT");
-    if (o) out_fd = open(o, O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if (o) {
+        out_fd = open(o, O_WRONLY | O_CREAT | O_APPEND, 0644);
+        char errpath[4200];
+        snprintf(errpath, sizeof errpath, "%s.stderr", o);
+        int efd = open(errpath, O_WRONLY | O_CREAT | O_APPEND, 0644);
+        if (efd >= 0) {
+            dup2(efd, 1);
+            dup2(efd, 2);
+            if (efd > 2) close(efd);
+        }
+    }
 }
 
 static void init(void) {
