@@ -22,6 +22,24 @@ tags:
 # component-interactions.yaml도 같다.
 - launchApp:
     permissions: {}
+# 시스템 앱 ANR·크래시 대화상자 가드. 부팅 직후 과부하로 Pixel Launcher·GMS 설정 앱이
+# ANR하면 시스템 대화상자가 모든 앱 위에 떠서 바로 밑의 "UniKit UI" 가시 어설션이
+# 실패한다. Android 15는 셸로 이 대화상자를 끄는 설정이 없어서(hide_error_dialogs는
+# 삭제, ANR_SHOW_BACKGROUND는 배경 앱용) 흐름 머리에서 직접 닫는다. 실험 40회 중 3회
+# (실행 46368283155 googlesdksetup, 46408400754·46408591085 Pixel Launcher — 대화상자가
+# 몇 분씩 남아 1차·2차 시도 모두 사망). 대상을 시스템 앱으로 한정해 이 앱이 실제로
+# 죽었을 때는 대화상자가 증거에 그대로 남게 한다. 흐름 도중 새로 뜨는 대화상자는
+# 못 닫는다.
+- runFlow:
+    when:
+      visible: "(Pixel Launcher|Launcher3|com\\.google\\.android\\.[a-z0-9.]+) isn't responding"
+    commands:
+      - tapOn: "Wait"
+- runFlow:
+    when:
+      visible: "(Pixel Launcher|Launcher3|com\\.google\\.android\\.[a-z0-9.]+) keeps stopping"
+    commands:
+      - tapOn: "Close app"
 - extendedWaitUntil:
     visible: "UniKit UI"
     timeout: 120000

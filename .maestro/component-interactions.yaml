@@ -19,6 +19,17 @@ tags:
 # permissions: {}는 smoke.yaml 주석(APK pull 회피)와 같은 이유다.
 - launchApp:
     permissions: {}
+# 시스템 앱 ANR·크래시 대화상자 가드 — smoke.yaml 주석 참조.
+- runFlow:
+    when:
+      visible: "(Pixel Launcher|Launcher3|com\\.google\\.android\\.[a-z0-9.]+) isn't responding"
+    commands:
+      - tapOn: "Wait"
+- runFlow:
+    when:
+      visible: "(Pixel Launcher|Launcher3|com\\.google\\.android\\.[a-z0-9.]+) keeps stopping"
+    commands:
+      - tapOn: "Close app"
 - extendedWaitUntil:
     visible: "UniKit UI"
     timeout: 120000
