@@ -186,7 +186,9 @@ fi
 # "device offline"으로 거부되고 기기 서버 연결도 함께 죽는다(실행 46275220999:
 # adb-state.log 15:00:22 offline → 15:00:24 복귀, 게스트 adbd는 재시작되지
 # 않음, 같은 실행의 2차 시도는 2/2 통과. 같은 커밋의 재실행만으로 통과한 사례도
-# 있다: 9660ded·fc3725c). 1차 증거는 attempt-1/로 보존되므로 가려지지 않는다
+# 있다: 9660ded·fc3725c). 원인은 게스트 커널의 vsock 송신 SKB ENOMEM이다(워크플로의
+# emulator-options 주석 참고) — RAM을 올려 재발 조건을 없앴고, 재시도는 남는 우연의
+# 마지노선이다. 1차 증거는 attempt-1/로 보존되므로 가려지지 않는다
 # — 두 번 다 같은 단계에서 실패하면 결함, 재시도만 통과하면 플레이크다.
 if [ "$maestro_rc" != "0" ]; then
   echo "::warning::Maestro 1차 시도 실패 — 증거를 e2e-evidence/attempt-1/로 보존하고 한 번 재시도한다"

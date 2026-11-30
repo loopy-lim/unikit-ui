@@ -126,6 +126,19 @@ jobs:
           api-level: 35
           arch: x86_64
           target: google_apis
+          # 게스트 RAM을 4GB로 올린다(액션 기본 약 2.4GB). 기본 크기에서는 스위트 도중
+          # 기기가 수 초간 offline으로 빠지고 그 순간 명령이 걸린 흐름이 죽는다
+          # ("device offline"·DeviceServerDiedException). 원인은 에뮬레이터가 아니라 게스트
+          # 커널(android15-6.6)이다 — vsock 송신 SKB(최대 약 28KiB = 32KiB 연속 페이지)의
+          # GFP_KERNEL 할당이 메모리 압력·파편화 속에서 direct reclaim·compaction 뒤에도
+          # 실패해 sendmsg가 -ENOMEM을 돌려주고(실행 46364749164 게스트 kprobe: adbd의
+          # 102,400바이트 쓰기가 10ms 만에 ret=-12, 같은 창에 allocstall +1·compact_fail
+          # +2, MemFree 약 80MB), write 실패를 치명으로 보는 adbd가 전송을 닫는다.
+          # 4GB에서는 direct reclaim stall이 스위트 구간·94MB pull 20회 구간 모두에서
+          # 0회다(5회 합계 — 스위트/pull: 기본 크기 499/22회, 3GB 36/9회, 4GB 0/0회;
+          # pull 완료는 기본 98/100·3GB 100/100·4GB 100/100). 앞의 다섯 개 옵션은
+          # 액션 기본값 그대로다.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
           script: sh .maestro/run-smoke.sh
 
       # upload-artifact v4는 점 디렉터리(.maestro)를 직접 지정해도 못 찾는다(실행
