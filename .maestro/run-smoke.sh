@@ -172,6 +172,13 @@ capture_device_state() {
   timeout 30 adb shell cat /sdcard/e2e-dump.xml > e2e-evidence/final-hierarchy.xml 2>/dev/null || true
 }
 
+adb root >/dev/null 2>&1 || true
+adb wait-for-device
+adb shell am crash com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
+sleep 6
+adb shell uiautomator dump /sdcard/forced.xml >/dev/null 2>&1 || true
+adb shell cat /sdcard/forced.xml > e2e-evidence/forced-dialog.xml 2>/dev/null || true
+echo "forced dialog: $(grep -o -E 'text="[^"]{3,60}"' e2e-evidence/forced-dialog.xml | head -4 | tr '\n' ' ')"
 maestro_rc=0
 run_suite || maestro_rc=$?
 
