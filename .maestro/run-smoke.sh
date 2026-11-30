@@ -274,5 +274,7 @@ if [ "$maestro_rc" != "0" ]; then
     echo "=== Maestro 2차 시도 — 흐름별 결과(JUnit) ==="
     print_failures
   fi
+else
+  guest_probe_capture control
 fi
 exit "$maestro_rc"
