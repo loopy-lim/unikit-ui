@@ -10,7 +10,14 @@ tags:
 ---
 # Metro 차가운 번들 로딩이 30~60초 — 첫 화면(브랜드 "UniKit UI")까지 여유 대기.
 # 여기가 크래시·white screen 가드다.
-- launchApp
+# permissions를 빈 맵으로 명시 — launchApp은 지정이 없으면 "모든 권한 허용"을 기본값으로
+# 시도하고(Maestro Orchestra.launchAppCommand), 그러려고 base.apk 전체를 adb sync로
+# 기기에서 끌어온다(AndroidAppFiles.getApkFile). 이 94MB 전송이 에뮬레이터의 adb
+# 중계를 죽인다 — 호스트 adb 서버 추적(실험 실행 46325112425): 524KB WRTE 5개를 받던
+# 중 "connection terminated: read failed" → 다음 명령 am force-stop이 "device offline".
+- launchApp:
+    appId: com.anonymous.unikitexpo
+    permissions: {}
 - extendedWaitUntil:
     visible: "UniKit UI"
     timeout: 120000

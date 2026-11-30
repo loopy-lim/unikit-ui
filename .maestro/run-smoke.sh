@@ -12,6 +12,11 @@
 # 시리얼을 넣는다. CI 러너에는 기기가 한 대뿐이라 둘 다 비어 있다.
 set -e
 
+# 실험(exp/e2e-adb-trace): ADB_TRACE는 에뮬레이터 단계 env로 adb 서버에만 켠다. 이
+# 스크립트가 띄우는 adb 클라이언트까지 켜면 추적이 stderr로 흘러 잡 로그를 채우고
+# adb-state 감시(2>&1)가 상태 대신 추적 머리글을 잡는다.
+unset ADB_TRACE
+
 app=com.anonymous.unikitexpo
 maestro_device_args=""
 if [ -n "${MAESTRO_DEVICE:-}" ]; then
@@ -51,7 +56,7 @@ adb_state_log=e2e-evidence/adb-state.log
 (
   last=""
   while sleep 0.25; do
-    state=$(adb get-state 2>&1 | tr -d '\r' | head -1)
+    state=$(adb get-state 2>&1 | tr -d '\r' | grep -v ' adb ' | head -1)
     if [ "$state" != "$last" ]; then
       echo "$(date -u +%H:%M:%S.%3N) $state"
       last="$state"
