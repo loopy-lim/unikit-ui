@@ -172,8 +172,22 @@ capture_device_state() {
   timeout 30 adb shell cat /sdcard/e2e-dump.xml > e2e-evidence/final-hierarchy.xml 2>/dev/null || true
 }
 
+mem_snap() {
+  timeout 30 adb shell 'cat /proc/meminfo; echo "--- vmstat"; grep -E "^(allocstall|compact_|pgscan_direct|pgsteal_direct|oom_kill|pswp|kswapd)" /proc/vmstat; echo "--- sysctl"; for f in min_free_kbytes watermark_scale_factor watermark_boost_factor compaction_proactiveness extfrag_threshold; do echo "$f $(cat /proc/sys/vm/$f 2>/dev/null)"; done; echo "MemTotal $(grep MemTotal /proc/meminfo)"' > "e2e-evidence/mem-$1.txt" 2>/dev/null || true
+  echo "mem $1: $(grep -E '^(MemFree|MemAvailable)' e2e-evidence/mem-$1.txt 2>/dev/null | tr -s ' \n' ' ')"
+}
+
+adbd_lines() {
+  timeout 30 adb logcat -d -b main -b system -s adbd:I > "e2e-evidence/adbd-$1.txt" 2>/dev/null || true
+}
+
+adb logcat -G 16M >/dev/null 2>&1 || true
+mem_snap pre
 maestro_rc=0
 run_suite || maestro_rc=$?
+mem_snap post
+adbd_lines post
+echo "adbd terminations: $(grep -c 'connection terminated' e2e-evidence/adbd-post.txt 2>/dev/null || true) (write failed: $(grep -c 'write failed' e2e-evidence/adbd-post.txt 2>/dev/null || true))"
 
 if [ "$maestro_rc" != "0" ]; then
   capture_device_state
