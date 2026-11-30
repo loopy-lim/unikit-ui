@@ -210,6 +210,8 @@ guest_probe_setup() {
   [ -n "$t" ] || { echo "tracing dir with vsock events not found"; exit 1; }
   echo 16384 > "$t/buffer_size_kb"
   echo nop > "$t/current_tracer"
+  echo 'op != 5' > "$t/events/vsock/virtio_transport_recv_pkt/filter"
+  echo 'op != 5' > "$t/events/vsock/virtio_transport_alloc_pkt/filter"
   echo 1 > "$t/events/vsock/virtio_transport_recv_pkt/enable"
   echo 1 > "$t/events/vsock/virtio_transport_alloc_pkt/enable"
   echo "r:kv/sendmsg_ret vsock_connectible_sendmsg ret=\$retval" > "$t/kprobe_events"
@@ -238,6 +240,35 @@ guest_probe_capture() {
   echo > "$t/trace"' || true
   timeout 60 adb exec-out cat /data/local/tmp/vsock-norw.txt > "$dir/vsock-norw.txt" 2>/dev/null || true
   timeout 60 adb exec-out cat /data/local/tmp/vsock-tail.txt > "$dir/vsock-tail.txt" 2>/dev/null || true
+  adb wait-for-device || true
+  sleep 3
+  adb wait-for-device || true
+  timeout 90 adb shell 't=$(cat /data/local/tmp/tracing_dir 2>/dev/null); [ -n "$t" ] || exit 1
+  echo "WALL $(date +%s.%N) UPTIME $(cut -d" " -f1 /proc/uptime)" > "$t/trace_marker"
+  grep -v "op=RW " "$t/trace" | grep -v "sendmsg_enter" | grep -v -E "sendmsg_ret: .*ret=[0-9]+$" > /data/local/tmp/vsock-post.txt
+  tail -n 3000 "$t/trace" > /data/local/tmp/vsock-post-tail.txt
+  logcat -d -b all 2>/dev/null | grep -E "adbd|connection terminated|device offline" | tail -n 80 > /data/local/tmp/vsock-post-logcat.txt' || true
+  timeout 60 adb exec-out cat /data/local/tmp/vsock-post.txt > "$dir/vsock-post.txt" 2>/dev/null || true
+  timeout 60 adb exec-out cat /data/local/tmp/vsock-post-tail.txt > "$dir/vsock-post-tail.txt" 2>/dev/null || true
+  timeout 60 adb exec-out cat /data/local/tmp/vsock-post-logcat.txt > "$dir/vsock-post-logcat.txt" 2>/dev/null || true
+}
+
+guest_probe_repro() {
+  apk=$(adb shell pm path com.anonymous.unikitexpo 2>/dev/null | head -1 | tr -d '\r' | cut -d: -f2)
+  [ -n "$apk" ] || { echo "repro: apk not found"; return 0; }
+  ok=0
+  for i in 1 2 3; do
+    tmp=$(mktemp)
+    timeout 120 adb exec-out cat "$apk" > "$tmp" 2>/dev/null
+    rc=$?
+    bytes=$(wc -c < "$tmp")
+    rm -f "$tmp"
+    if [ "$rc" = "0" ] && [ "$bytes" -gt 1000000 ]; then ok=$((ok + 1)); fi
+    echo "repro pull $i: adb_rc=$rc bytes=$bytes"
+    adb wait-for-device >/dev/null 2>&1 || true
+    sleep 2
+  done
+  echo "repro ok=$ok/3"
 }
 
 guest_probe_setup
@@ -282,5 +313,7 @@ if [ "$maestro_rc" != "0" ]; then
   fi
 else
   guest_probe_capture control
+  guest_probe_repro
+  guest_probe_capture repro
 fi
 exit "$maestro_rc"
