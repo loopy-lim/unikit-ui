@@ -224,4 +224,37 @@ if [ "$maestro_rc" != "0" ]; then
     print_failures
   fi
 fi
+
+stress_tail() {
+  apk=$(adb shell pm path "$app" 2>/dev/null | head -1 | tr -d '\r' | sed 's/^package://')
+  size=$(adb shell stat -c %s "$apk" 2>/dev/null | tr -d '\r')
+  if [ -z "$apk" ] || [ -z "$size" ]; then
+    echo "::warning::stress: APK 경로/크기를 못 읽었다(apk='$apk' size='$size')"
+    return 0
+  fi
+  adb shell am start -n "$launcher" >/dev/null 2>&1 || true
+  mem_snap stress-pre
+  adbd_lines stress-pre
+  full=0
+  i=0
+  while [ "$i" -lt 20 ]; do
+    i=$((i + 1))
+    rm -f pull.bin
+    rc=0
+    timeout 60 adb exec-out cat "$apk" > pull.bin 2>/dev/null || rc=$?
+    bytes=$(wc -c < pull.bin 2>/dev/null | tr -d ' ' || true)
+    bytes=${bytes:-0}
+    if [ "$rc" = "0" ] && [ "$bytes" = "$size" ]; then full=$((full + 1)); fi
+    echo "pull $i rc=$rc bytes=$bytes/$size"
+    adb wait-for-device >/dev/null 2>&1 || true
+    sleep 1
+  done
+  rm -f pull.bin
+  mem_snap stress-post
+  adbd_lines stress-post
+  before=$(grep -c 'write failed' e2e-evidence/adbd-stress-pre.txt 2>/dev/null || true)
+  after=$(grep -c 'write failed' e2e-evidence/adbd-stress-post.txt 2>/dev/null || true)
+  echo "stress: full=$full/$i size=$size adbd-write-failed=$((after - before))"
+}
+stress_tail
 exit "$maestro_rc"
