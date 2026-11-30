@@ -126,6 +126,7 @@ jobs:
           api-level: 35
           arch: x86_64
           target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 3072
           script: sh .maestro/run-smoke.sh
 
       # upload-artifact v4는 점 디렉터리(.maestro)를 직접 지정해도 못 찾는다(실행
