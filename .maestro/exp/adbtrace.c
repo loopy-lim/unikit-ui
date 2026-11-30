@@ -59,14 +59,6 @@ static int (*real_shutdown)(int, int);
 static bool disabled;
 
 static void init_once(void) {
-    ssize_t n = readlink("/proc/self/exe", exe_path, sizeof exe_path - 1);
-    if (n > 0) {
-        exe_path[n] = 0;
-        const char *base = strrchr(exe_path, '/');
-        base = base ? base + 1 : exe_path;
-        disabled = strncmp(base, "qemu-system", 11) != 0;
-    }
-    if (disabled) return;
     real_send = dlsym(RTLD_NEXT, "send");
     real_sendto = dlsym(RTLD_NEXT, "sendto");
     real_sendmsg = dlsym(RTLD_NEXT, "sendmsg");
@@ -77,6 +69,14 @@ static void init_once(void) {
     real_accept4 = dlsym(RTLD_NEXT, "accept4");
     real_close = dlsym(RTLD_NEXT, "close");
     real_shutdown = dlsym(RTLD_NEXT, "shutdown");
+    ssize_t n = readlink("/proc/self/exe", exe_path, sizeof exe_path - 1);
+    if (n > 0) {
+        exe_path[n] = 0;
+        const char *base = strrchr(exe_path, '/');
+        base = base ? base + 1 : exe_path;
+        disabled = strncmp(base, "qemu-system", 11) != 0;
+    }
+    if (disabled) return;
     const char *p = getenv("ADBTRACE_PORT");
     if (p) listen_port = atoi(p);
     const char *o = getenv("ADBTRACE_OUT");
