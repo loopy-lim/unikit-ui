@@ -12,7 +12,9 @@ on:
   pull_request:
     paths:
       - "packages/unikit/src/**"
+      - "packages/unikit/package.json"
       - "apps/expo/**"
+      - "fixtures/parity/**"
       - "scripts/with-preferred-refresh-rate.cjs"
       - ".maestro/**"
       - ".github/workflows/e2e-android.yml"
@@ -22,7 +24,9 @@ on:
     branches: [main]
     paths:
       - "packages/unikit/src/**"
+      - "packages/unikit/package.json"
       - "apps/expo/**"
+      - "fixtures/parity/**"
       - "scripts/with-preferred-refresh-rate.cjs"
       - ".maestro/**"
       - ".github/workflows/e2e-android.yml"

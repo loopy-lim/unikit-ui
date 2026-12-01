@@ -29,7 +29,8 @@
       "react-native": "./src/bridge/native.tsx",
       "default": "./src/bridge/web.tsx"
     },
-    "./chart": {
+    "./chart": "./src/chart/index.ts",
+    "./chart/primitives": {
       "react-native": "./src/chart/native.tsx",
       "default": "./src/chart/web.tsx"
     },

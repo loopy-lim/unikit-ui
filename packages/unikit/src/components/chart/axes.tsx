@@ -1,4 +1,4 @@
-import { ChartLine, ChartRect, ChartText } from "@unikit-bridge/ui/chart";
+import { ChartLine, ChartRect, ChartText } from "@unikit-bridge/ui/chart/primitives";
 
 import { cn } from "../../lib/utils";
 

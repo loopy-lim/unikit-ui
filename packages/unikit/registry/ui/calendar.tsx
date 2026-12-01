@@ -221,7 +221,7 @@ const Calendar = forwardRef<BridgeViewRef, CalendarProps>(
         ref={ref}
         accessibilityRole="grid"
         aria-labelledby={captionId}
-        className={cn("native:self-start bg-background p-3 web:w-fit", className)}
+        className={cn("native:w-full native:max-w-64 native:self-start bg-background p-3 web:w-fit", className)}
         {...props}
       >
 
@@ -333,7 +333,7 @@ const Calendar = forwardRef<BridgeViewRef, CalendarProps>(
                       onPress={() => handleSelect(cell)}
                       className={cn(
 
-                        "relative size-8 flex-row items-center justify-center rounded-md active:bg-accent web:select-none web:focus-visible:border-ring web:focus-visible:ring-3 web:focus-visible:ring-ring/50",
+                        "relative size-8 native:max-w-full flex-row items-center justify-center rounded-md active:bg-accent web:select-none web:focus-visible:border-ring web:focus-visible:ring-3 web:focus-visible:ring-ring/50",
                         isInRange ? "bg-accent" : "web:hover:bg-accent",
                         !isSelected && !isInRange && isToday && "bg-accent",
                         isDisabled && "opacity-50",

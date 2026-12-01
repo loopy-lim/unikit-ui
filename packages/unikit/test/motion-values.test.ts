@@ -91,13 +91,18 @@ describe("useDrag track (web pointer events)", () => {
     }
     renderToStaticMarkup(createElement(Probe));
     const handlers = result!.dragHandlers as Record<(event: unknown) => void>;
-    const pointer = (x: number, y: number) => ({
+    const pointer = (x: number, y: number, button = 0) => ({
+      button,
       pointerId: 1,
       clientX: x,
       clientY: y,
       currentTarget: { setPointerCapture: () => {} },
     });
     expect(result!.offset?.get()).toBe(0);
+    handlers.onPointerDown(pointer(10, 100, 2));
+    handlers.onPointerMove(pointer(10, 150, 2));
+    handlers.onPointerUp(pointer(10, 150, 2));
+    expect(ends).toHaveLength(0);
     handlers.onPointerDown(pointer(10, 100));
     handlers.onPointerMove(pointer(10, 150));
     expect(result!.offset?.get()).toBe(50);

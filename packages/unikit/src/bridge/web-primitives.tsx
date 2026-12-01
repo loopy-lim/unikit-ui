@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  isValidElement,
   useCallback,
   useEffect,
   useMemo,
@@ -8,6 +9,7 @@ import {
 } from "react";
 
 import { cn } from "../lib/utils";
+import { Slot } from "./slot";
 import { extractUniversalTransform, type UniversalTransformValue } from "./motion-registry";
 import { subscribeMotionValues, type WebMotionValue } from "./motion-web";
 import { isBridgeMotionValue, type BridgeMotionValue, type
@@ -105,6 +107,7 @@ const View = forwardRef<BridgeViewRef, ViewProps>(
       testID,
       accessibilityLabel,
       accessibilityRole,
+      onAccessibilityAdjust: _onAccessibilityAdjust,
       pointerEvents,
       onLayout,
       focusable,
@@ -223,6 +226,9 @@ const Pressable = forwardRef<BridgePressableRef, PressableProps>(
       style,
       children,
       onPress,
+      onClick,
+      asChild,
+      type,
       disabled,
       accessibilityLabel,
       accessibilityRole,
@@ -266,10 +272,43 @@ const Pressable = forwardRef<BridgePressableRef, PressableProps>(
       },
       [ref],
     );
+    const activate = (event: React.MouseEvent<HTMLElement>) => {
+      if (disabled || event.defaultPrevented) return;
+      onPress?.();
+      onClick?.(event);
+    };
+    if (asChild) {
+      const childType = isValidElement(children) ? children.type : null;
+      return (
+        <Slot
+          {...rest}
+          type={childType === "button" ? type ?? "button" : typeof childType !== "string" ? type : undefined}
+          disabled={childType === "button" || typeof childType !== "string" ? disabled : undefined}
+          ref={setRef}
+          id={nativeID}
+          data-testid={testID}
+          className={className}
+          style={resolveWebStyle(style)}
+          aria-label={accessibilityLabel}
+          role={accessibilityRole}
+          aria-disabled={disabled || rest["aria-disabled"]}
+          tabIndex={disabled || focusable === false ? -1 : focusable ? 0 : undefined}
+          onClick={disabled ? undefined : activate}
+          onClickCapture={disabled ? (event: React.MouseEvent) => {
+            event.preventDefault();
+            event.stopPropagation();
+          } : undefined}
+          onMouseEnter={onHoverIn}
+          onMouseLeave={onHoverOut}
+        >
+          {children}
+        </Slot>
+      );
+    }
     return (
       <button
         ref={setRef}
-        type="button"
+        type={type ?? "button"}
         id={nativeID}
         data-testid={testID}
         className={className ? cn(PRESSABLE_BASE_CLASS, className) : PRESSABLE_BASE_CLASS}
@@ -288,7 +327,7 @@ const Pressable = forwardRef<BridgePressableRef, PressableProps>(
             : baseStyle;
         })()}
         tabIndex={focusable === true ? 0 : focusable === false ? -1 : undefined}
-        onClick={onPress}
+        onClick={activate}
         disabled={disabled}
         aria-label={accessibilityLabel}
         role={accessibilityRole}

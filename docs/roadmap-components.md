@@ -11,7 +11,8 @@ shadcn/ui(new-york-v4)의 `registry:ui` 61종을 UniKit UI 유니버설(한 벌 
 | 2차 배치 (사이클 40) | 33 | 아래 티어 표 전체 | **완료 (2026-11-10)** |
 
 - shadcn 카탈로그 이식 61종(61/61 완료)에 자작 editor-toolbar가 더해져 `packages/unikit/src/components/` 62종 · `packages/unikit/registry/ui/` 62종 · `registry.json` 71 아이템(UI 62 + lib 3(utils·overlay·menu-nav) + theme 4 + style 2(animations·editor-prose)).
-- `chart`는 index.ts 배럴에서 제외되고 `@unikit-bridge/ui/chart` 단독 진입점이에요(react-native-svg 선택 peer — 웹 번들 오염 방지). `form`은 react-hook-form 선택 peer. 아이콘은 브리지 primitives가 lucide(`lucide-react` / `lucide-react-native`)를 감싸요.
+- `chart`는 npm 루트에서 제외돼요. `@unikit-bridge/ui/chart`가 선언형 컴포넌트와 그리기 프리미티브를, `/chart/primitives`가 그리기 프리미티브만 제공해요. `react-native-svg`와 `react-hook-form`은 선택 peer예요. 아이콘은 브리지 프리미티브가 lucide(`lucide-react` / `lucide-react-native`)를 감싸요.
+- 이 표의 완료는 **기준본에 대응하는 컴포넌트의 구현**을 뜻해요. 원본 API·동작·픽셀 호환을 뜻하지 않아요. 현재 검증 범위와 미검증 항목은 [호환 범위](parity.md)를 참고하세요.
 
 ## 완료 이력 — 티어별 구현 방식
 

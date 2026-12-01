@@ -183,6 +183,7 @@ export type SliderProps = Omit<
   defaultValue?: number[];
 
   onValueChange?: (value: number[]) => void;
+  onValueCommit?: (value: number[]) => void;
 
   min?: number;
 
@@ -206,6 +207,7 @@ const Slider = forwardRef<BridgeViewRef, SliderProps>(
       value,
       defaultValue,
       onValueChange,
+      onValueCommit,
       min = 0,
       max = 100,
       step = 1,
@@ -237,6 +239,7 @@ const Slider = forwardRef<BridgeViewRef, SliderProps>(
       return Number((Math.min(max, Math.max(min, stepped))).toFixed(stepPrecision));
     };
 
+    const gestureRef = useRef<{ initial: number[]; next: number[] } | null>(null);
     const activeRef = useRef<number>(0);
     const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
@@ -249,35 +252,45 @@ const Slider = forwardRef<BridgeViewRef, SliderProps>(
     };
     useEffect(measureTrack, [orientation]);
 
-    const commit = (index: number, next: number) => {
-      const arr = values.slice();
-      arr[index] = next;
-      if (!isControlled) setInternal(arr);
-      onValueChange?.(arr);
-    };
-
-    const updateValue = (index: number, raw: number) => {
+    const updateValue = (index: number, raw: number, gesture = gestureRef.current) => {
+      const previous = gesture?.next ?? values;
+      if (index < 0 || index >= previous.length) return;
       const snapped = snap(raw);
-      const lower = index > 0 ? values[index - 1]! : min;
-      const upper = index < values.length - 1 ? values[index + 1]! : max;
+      const lower = index > 0 ? previous[index - 1]! : min;
+      const upper = index < previous.length - 1 ? previous[index + 1]! : max;
       const next = Math.min(Math.max(snapped, lower), upper);
       activeRef.current = index;
       setActiveIndex(index);
-      if (next !== values[index]) commit(index, next);
+      if (next === previous[index]) return;
+      const updated = previous.slice();
+      updated[index] = next;
+      if (gesture) gesture.next = updated;
+      if (!isControlled) setInternal(updated);
+      onValueChange?.(updated);
+      if (!gesture) onValueCommit?.(updated);
     };
 
     const { dragHandlers, dragTargetHandlers, dragging, offset } = useDrag({
       track: { axis: isVertical ? "y" : "x" },
       onBegin: () => {
+        gestureRef.current = { initial: values, next: values };
         setActiveIndex(null);
         measureTrack();
         track.gains.forEach((gain) => gain.set(0));
       },
       onMove: handleMove,
-      onEnd: () => {
+      onEnd: (event, canceled) => {
+        const gesture = gestureRef.current;
+        if (!disabled && !canceled && event && event.dx === 0 && event.dy === 0 && gesture?.next === gesture?.initial) {
+          handleMove(event);
+        }
+        gestureRef.current = null;
         setActiveIndex(null);
         track.sync();
         track.gains.forEach((gain) => gain.set(0));
+        if (!disabled && !canceled && gesture && gesture.next.some((value, index) => value !== gesture.initial[index])) {
+          onValueCommit?.(gesture.next);
+        }
       },
     });
 
@@ -333,7 +346,7 @@ const Slider = forwardRef<BridgeViewRef, SliderProps>(
       const current = values[target] ?? values[0] ?? min;
       const next = nextThumbValue(event.key, current, min, max, safeStep);
       if (next === null) return false;
-      updateValue(target, next);
+      updateValue(target, next, null);
       return true;
     };
 
@@ -426,6 +439,9 @@ const Slider = forwardRef<BridgeViewRef, SliderProps>(
             focusable={!disabled}
             accessibilityRole="slider"
             accessibilityLabel={accessibilityLabel}
+            onAccessibilityAdjust={disabled ? undefined : (direction) => {
+              updateValue(index, v + (direction === "increment" ? safeStep : -safeStep), null);
+            }}
             aria-valuenow={v}
             aria-valuemin={min}
             aria-valuemax={max}

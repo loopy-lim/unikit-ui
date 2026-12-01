@@ -33,6 +33,11 @@ jobs:
       - name: 디자인 일관성 감사 (audit:design)
         run: bun run audit:design
 
+      - name: shadcn 계약과 소비자 설치 검증
+        run: |
+          bun scripts/check-parity.ts
+          bun scripts/verify-parity-consumers.ts
+
       # 에디터 WebView 번들 — 네이티브 에디터가 삼키는 단일 HTML 번들(vite
       # singlefile) 컴파일 + src/editor/editor-html.ts 인라인 동기화까지 관문에
       # 넣는다(AGENTS.md 수동 절차의 무인 버전).
@@ -48,7 +53,7 @@ jobs:
         working-directory: packages/unikit
         run: |
           bun run generate:design
-          git diff --exit-code -- ../../apps/web/app/globals.css docs/tokens.md registry.json src/editor/editor-html.ts
+          git diff --exit-code -- ../../apps/web/app/globals.css ../../apps/expo/global.css docs/tokens.md registry.json src/editor/editor-html.ts
 
       - name: UI SDK 계약 프로브 (probe:ui-sdk)
         working-directory: packages/unikit

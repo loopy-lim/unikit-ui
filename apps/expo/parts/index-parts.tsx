@@ -87,11 +87,6 @@ export const CatalogRow = memo(function CatalogRow({
           <Text className="font-sans text-xs text-muted-foreground">
             {entry.subtitle}
           </Text>
-          {entry.webOnly ? (
-            <Badge variant="outline" className="px-1.5 py-0 text-xs">
-              웹 전용
-            </Badge>
-          ) : null}
         </View>
         <ChevronRight size={15} color={chevronColor} />
       </Pressable>

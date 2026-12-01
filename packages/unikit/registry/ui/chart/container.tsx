@@ -13,7 +13,7 @@ import {
   type BridgeViewRef,
   type ViewProps,
 } from "@unikit-bridge/ui/primitives";
-import { ChartPath, ChartRect, ChartSurface, ChartText, ChartLine } from "@unikit-bridge/ui/chart";
+import { ChartPath, ChartRect, ChartSurface, ChartText, ChartLine } from "@unikit-bridge/ui/chart/primitives";
 
 import { cn } from "@/lib/utils";
 

@@ -2,6 +2,7 @@ import {
   Fragment,
   forwardRef,
   isValidElement,
+  useEffect,
   useImperativeHandle,
   useRef,
   type ComponentType,
@@ -49,14 +50,26 @@ const ScrollView = forwardRef<BridgeScrollViewRef, ScrollViewProps>(
     ref,
   ) => {
     const elRef = useRef<HTMLDivElement | null>(null);
+    const reportSize = useRef(onContentSizeChange);
+    reportSize.current = onContentSizeChange;
+    const observeSize = onContentSizeChange !== undefined;
+    useEffect(() => {
+      const content = elRef.current?.firstElementChild;
+      if (!observeSize || !content || typeof ResizeObserver !== "function") return;
+      const report = () => reportSize.current?.(content.scrollWidth, content.scrollHeight);
+      const observer = new ResizeObserver(report);
+      observer.observe(content);
+      return () => observer.disconnect();
+    }, [observeSize]);
     useImperativeHandle(
       ref,
       () => ({
-        scrollTo: ({ x = 0, y = 0 }: { x?: number; y?: number; animated?: boolean }) => {
+        scrollTo: ({ x = 0, y = 0, animated = true }: { x?: number; y?: number; animated?: boolean }) => {
           const el = elRef.current;
           if (!el) return;
-          if (horizontal) el.scrollTo({ left: x, behavior: "smooth" });
-          else el.scrollTo({ top: y, behavior: "smooth" });
+          const behavior = animated ? "smooth" : "instant";
+          if (horizontal) el.scrollTo({ left: x, behavior });
+          else el.scrollTo({ top: y, behavior });
         },
       }),
       [horizontal],

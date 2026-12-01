@@ -9,12 +9,12 @@
 > "HeroUI처럼 한개의 import로 react, react-native에서 두개 같이 보이게 만들고 싶어.
 > 형태는 shad/cn 처럼 이루어지게 하면 좋을꺼 같아." — 이 프로젝트의 원 요청
 
-**import 하나**로 React(웹)와 React Native에서 같은 모습의 UI를 쓰는 컴포넌트 모음이에요. shadcn/ui(new-york-v4) 카탈로그 **61종**을 유니버설로 이식했고, 여기에 자작 **EditorToolbar**를 더해 **62종**이에요. 패키지명은 `@unikit-bridge/ui`예요.
+`@unikit-bridge/ui`는 React(웹)와 React Native에서 API와 디자인 토큰을 공유해요. 저장소의 shadcn/ui `new-york-v4` 기준본 **61종**에 대응하고, 자체 **EditorToolbar**를 포함해 **62종**이에요. 원본의 모든 props나 화면이 1:1로 일치하지는 않아요. [호환 범위와 플랫폼별 검증](docs/parity.md)을 확인하세요.
 
 | | |
 |---|---|
 | 한 벌 소스 | 컴포넌트는 브리지 프리미티브(`View`·`Text`·`Pressable`…) + `className`만 사용. 플랫폼 분기는 패키지 exports가 담당 |
-| 같은 디자인 | zinc 계열 CSS 변수 토큰(라이트/다크)으로 웹·네이티브 동일 룩 |
+| 디자인 토큰 공유 | 웹·네이티브에서 zinc 라이트·다크의 의미 토큰을 공유하고 플랫폼별 입력과 렌더링을 사용해요 |
 | 두 가지 소비 | npm 설치, 또는 shadcn CLI로 소스 복사 |
 
 안내·명령은 한글로 적었고, 루트에서 실행해 확인한 것만 적어요.
@@ -157,5 +157,5 @@ unikit-ui/
 ## 알려진 한계
 
 - **실물 네이티브** — CI는 웹·번들 빌드까지. 기기 화면은 [docs/expo-go.md](docs/expo-go.md)로 확인하세요.
-- **미지원 기능** — 오버레이 퇴장 애니메이션(진입 애니메이션만 웹 지원), 네이티브 hover 개방, chart 반응형·다크 등. 목록은 [docs/roadmap-components.md](docs/roadmap-components.md).
+- **호환 범위와 미지원 기능** — [docs/parity.md](docs/parity.md)에서 대체 동작과 미검증 범위를, [docs/roadmap-components.md](docs/roadmap-components.md)에서 이식 이력을 확인할 수 있어요.
 - **아이콘 peer** — 웹 `lucide-react`, 네이티브 `lucide-react-native`(브리지가 감쌈). 컴포넌트는 lucide를 직접 import하지 않아요.

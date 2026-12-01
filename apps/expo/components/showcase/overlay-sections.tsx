@@ -1,7 +1,3 @@
-// 사이클 40 신규(엑스포) — 오버레이·팝업 티어: Dialog·AlertDialog·Sheet·
-// Drawer·Popover·Tooltip·DropdownMenu·ContextMenu(길게 누르기). HoverCard는
-// 웹 전용 표시. 카탈로그 재구성: 컴포넌트별 CatalogEntry로 분리(데모 JSX는
-// 사이클 40 것을 유지 — 트리거 문자열은 Text로 감싼 2026-11-10 수정 포함).
 import { cn } from "@unikit-bridge/ui";
 import { Text, View } from "@unikit-bridge/ui/primitives";
 import {
@@ -47,6 +43,9 @@ import {
   DrawerHeader,
   DrawerTitle,
   DrawerTrigger,
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
   Popover,
   PopoverContent,
   PopoverDescription,
@@ -73,7 +72,7 @@ import {
 } from "@unikit-bridge/ui";
 
 import type { CatalogEntry } from "./catalog";
-import { DemoLabel, Hint, outlineTriggerClass, WebOnlyNotice } from "./section";
+import { DemoLabel, Hint, outlineTriggerClass } from "./section";
 
 /** Dialog — 열림·닫힘·바깥 눌림·(웹)ESC 닫힘 */
 function DialogDemo() {
@@ -91,7 +90,7 @@ function DialogDemo() {
         </DialogHeader>
         <Text className="font-sans text-sm text-foreground">
           열리는 순간 &quot;열림&quot;, 닫히는 순간 &quot;닫힘&quot; 상태로
-          전환돼요. 닫힌 뒤 포커스는 트리거로 돌아가요.
+          전환돼요. 웹에서는 닫힌 뒤 포커스가 트리거로 돌아가요.
         </Text>
         <DialogFooter>
           <DialogClose className={outlineTriggerClass}>닫기</DialogClose>
@@ -365,15 +364,18 @@ export const OVERLAY_ENTRIES: CatalogEntry[] = [
     title: "HoverCard",
     subtitle: "호버 카드",
     category: "팝업",
-    description: "마우스 호버 진입이 필요한 웹 전용 컴포넌트예요.",
-    webOnly: true,
-    slides: [
-      {
-        name: "웹 전용",
-        element: (
-          <WebOnlyNotice reason="마우스 호버 진입이 없는 네이티브에서는 쓰기 어려워요. 웹 쇼케이스에서 확인할 수 있어요." />
-        ),
-      },
-    ],
+    description: "터치 화면에서는 눌러서 미리보기를 열어요.",
+    slides: [{
+      name: "프로필 미리보기",
+      element: (
+        <HoverCard>
+          <HoverCardTrigger className={outlineTriggerClass}><DemoLabel>디자인 팀 미리보기</DemoLabel></HoverCardTrigger>
+          <HoverCardContent className="gap-1">
+            <Text className="text-sm font-semibold text-popover-foreground">디자인 팀</Text>
+            <Text className="text-sm text-muted-foreground">공통 컴포넌트와 예제를 관리해요.</Text>
+          </HoverCardContent>
+        </HoverCard>
+      ),
+    }],
   },
 ];

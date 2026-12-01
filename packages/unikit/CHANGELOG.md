@@ -20,6 +20,9 @@
 
 ### 추가
 
+- **차트 공개 진입점** — `@unikit-bridge/ui/chart`에서 `ChartContainer`, 시리즈·축·범례를 가져올 수 있어요. 기존 저수준 export는 유지하며 `/chart/primitives`에서도 제공해요.
+- **Button·Dialog·Slider·Sidebar** — Button과 Dialog 트리거·닫기 버튼이 단일 자식 `asChild`를 지원해요. 웹 Button은 `type="submit"`·`"reset"`을 받고, Slider는 값 변경과 별도로 `onValueCommit`을 호출해요. Sidebar의 `useSidebar`를 루트에서 내보내요.
+- **토스트 안전 영역** — 앱에서 `Toaster.insets`로 시스템 상태 표시줄과 홈 인디케이터의 여백을 전달할 수 있어요.
 - **브리지 Slot** — `asChild` 조합 지원을 순수 훈(`useComposedRefs` 기반 `src/bridge/slot.ts`)으로 자체 구현하고, 오버레이 계열·기초 컴포넌트에 이식했어요. 외부 slot 의존은 없어요. 높이 접힘 전이(accordion·collapsible·tabs·calendar)는 측정 높이 전이·언마운트 유예·RTL 대응으로 정비됐고, `CardAction` 스킨 변형이 추가됐어요(dae8574, 80f8c5c).
 - **차트 신규 시리즈** — 원형(파이·도넛)·레이더 시리즈와 스택 바·다중 y축·브러시 줌(04831bf).
 - **네이티브 모션 선택 드라이버** — `@unikit-bridge/ui/motion` 진입점의 `installReanimatedMotion`로 Reanimated 4 드라이버를 끼울 수 있어요. 기본은 RN `Animated` 코어 구동이고 설치형 의존은 없어요(8bf6c6e).
@@ -31,7 +34,8 @@
 
 ### 수정
 
-- **좁은 네이티브 화면 레이아웃** — 에디터 툴바의 블록 서식 버튼이 넘치기 전에 줄을 바꾸고, 탭 콘텐츠와 인라인 명령 목록이 스크롤 화면 안에서 필요 이상으로 높아지지 않아요.
+- **Select·Sidebar·Dialog** — Select의 다크 트리거 표면, 한 페이지씩 이동하는 스크롤 버튼, 웹 폼 초기화를 연결했어요. `item-aligned`는 앵커를 유지하고 선택 행을 목록 가운데로 가져와요. Sidebar 액션은 웹 hover·키보드 초점에서 보이고 터치에서는 유지돼요. Dialog 설명을 다이얼로그 접근성 노드에 연결했어요.
+- **좁은 네이티브 화면 레이아웃** — Calendar 날짜 칸과 선택 배경이 옆 열을 덮지 않도록 달력 폭과 날짜 버튼의 최대 너비를 지정했어요. 에디터 툴바의 블록 서식 버튼이 넘치기 전에 줄을 바꾸고, 탭 콘텐츠와 인라인 명령 목록이 스크롤 화면 안에서 필요 이상으로 높아지지 않아요.
 - resizable의 리사이즈 가드, select 네이티브 미러 잔여, slider 역할 결함 수리(80f8c5c).
 - **네이티브 에디터 런타임 테마 전환이 WebView를 재로드하던 결함** — 첫 페인트용 다크 클래스 주입(0.4.0)이 `colorScheme` 메모에 묶여 있어 편집 중 다크·라이트를 바꾸면 WebView가 통째로 다시 로드되고 실행 취소 이력·캐럿·키보드가 사라졌어요(플레이스홀더도 한 번 깜빡). 이제 번들 HTML의 테마는 마운트·재로드 시점에만 정해지고, 그 다음 전환은 `theme` 메시지(라이브 문서의 클래스 토글)로 처리해요.
 

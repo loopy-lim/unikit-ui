@@ -1,0 +1,29 @@
+appId: com.anonymous.unikitexpo
+name: 공통 설정 화면
+---
+- openLink: unikitexpo:///parity
+- extendedWaitUntil:
+    visible: "표시 설정"
+    timeout: 60000
+- takeScreenshot: parity-settings-light
+- tapOn: "목록 간격"
+- tapOn: "좁게"
+- assertVisible: "선택: 좁게"
+- assertNotVisible: "넓게"
+- swipe:
+    from:
+      id: parity-slider
+    direction: RIGHT
+- assertVisible: "볼륨: (60|70|80|90|100), 확정: 1회"
+- tapOn: "변경 사항 확인"
+- assertVisible: "변경 사항"
+- assertVisible: "간격: 좁게, 볼륨: (60|70|80|90|100)"
+- takeScreenshot: parity-settings-dialog
+- tapOn: "편집으로 돌아가기"
+- extendedWaitUntil:
+    notVisible: "변경 사항"
+    timeout: 10000
+- tapOn: "테마 전환"
+- assertVisible: "선택: 좁게"
+- takeScreenshot: parity-settings-dark
+- tapOn: "테마 전환"

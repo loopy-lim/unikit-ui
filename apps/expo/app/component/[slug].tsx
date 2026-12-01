@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
-import { Badge, Button } from "@unikit-bridge/ui";
+import { Button } from "@unikit-bridge/ui";
 import { Pressable, ScrollView, Text, View } from "@unikit-bridge/ui/primitives";
 
 import { CATALOG, findEntry } from "../../components/showcase/catalog";
@@ -73,11 +73,6 @@ export default function ComponentScreen() {
               <Text className="font-sans text-2xl font-bold tracking-tight text-foreground">
                 {entry.title}
               </Text>
-              {entry.webOnly ? (
-                <Badge variant="outline" className="px-1.5 py-0 text-xs">
-                  웹 전용
-                </Badge>
-              ) : null}
             </View>
             <Text className="mt-1 font-sans text-sm text-muted-foreground">
               {entry.subtitle}
@@ -90,7 +85,7 @@ export default function ComponentScreen() {
           {/* 대표 미리보기 (Preview) — 주 무대 */}
           {primarySlide ? (
             <View className="mb-7">
-              {entry.webOnly || ["card", "table", "sidebar"].includes(entry.slug) ? (
+              {["card", "table", "sidebar"].includes(entry.slug) ? (
                 <View className="py-2 items-center justify-center">
                   {primarySlide.element}
                 </View>

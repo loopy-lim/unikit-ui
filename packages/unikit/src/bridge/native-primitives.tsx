@@ -28,6 +28,7 @@ import {
   toNativeRole,
 } from "./native-roles";
 import { resolveNativeStyle } from "./native-style";
+import { Slot } from "./slot";
 import type {
   BridgeImageRef,
   BridgePressableRef,
@@ -51,6 +52,7 @@ const View = forwardRef<BridgeViewRef, ViewProps>(
       testID,
       accessibilityRole,
       accessibilityLabel,
+      onAccessibilityAdjust,
       "aria-hidden": ariaHidden,
       "aria-modal": ariaModal,
       "aria-describedby": _ariaDescribedBy,
@@ -59,7 +61,7 @@ const View = forwardRef<BridgeViewRef, ViewProps>(
       "aria-valuemax": ariaValueMax,
       "aria-expanded": _ariaExpanded,
       "aria-controls": _ariaControls,
-      "aria-labelledby": _ariaLabelledBy,
+      "aria-labelledby": ariaLabelledBy,
       pointerEvents,
 
       onLayout,
@@ -90,6 +92,13 @@ const View = forwardRef<BridgeViewRef, ViewProps>(
         : undefined,
       accessibilityRole: toNativeRole(accessibilityRole),
       accessibilityLabel,
+      accessibilityLabelledBy: ariaLabelledBy,
+      accessible: onAccessibilityAdjust ? true : undefined,
+      accessibilityActions: onAccessibilityAdjust ? [{ name: "increment" }, { name: "decrement" }] : undefined,
+      onAccessibilityAction: onAccessibilityAdjust ? (event: { nativeEvent: { actionName: string } }) => {
+        const direction = event.nativeEvent.actionName;
+        if (direction === "increment" || direction === "decrement") onAccessibilityAdjust(direction);
+      } : undefined,
       accessibilityLiveRegion: liveRegion,
       "aria-hidden": ariaHidden,
       accessibilityElementsHidden: ariaHidden,
@@ -191,6 +200,9 @@ const Pressable = forwardRef<BridgePressableRef, PressableProps>(
       style,
       children,
       onPress,
+      onClick: _onClick,
+      asChild,
+      type: _buttonType,
       disabled,
       accessibilityLabel,
       accessibilityRole,
@@ -222,6 +234,39 @@ const Pressable = forwardRef<BridgePressableRef, PressableProps>(
   ) => {
 
     const longPress = onLongPress ?? onContextMenu;
+    if (asChild) {
+      return (
+        <Slot
+          {...rest}
+          ref={ref}
+          nativeID={nativeID}
+          testID={testID}
+          className={className}
+          style={resolveNativeStyle(style).resolvedStyle}
+          accessibilityLabel={accessibilityLabel}
+          accessibilityRole={accessibilityRole}
+          accessibilityState={toAccessibilityState({
+            disabled,
+            "aria-checked": ariaChecked,
+            "aria-selected": ariaSelected,
+            "aria-pressed": ariaPressed,
+            "aria-current": ariaCurrent,
+            "aria-expanded": ariaExpanded,
+          })}
+          aria-disabled={ariaDisabled}
+          aria-expanded={ariaExpanded}
+          aria-controls={ariaControls}
+          disabled={disabled}
+          focusable={focusable}
+          hitSlop={hitSlop}
+          onPress={disabled ? undefined : onPress}
+          onLongPress={disabled ? undefined : longPress}
+          onKeyDown={androidKeyDown(onKeyDown)}
+        >
+          {children}
+        </Slot>
+      );
+    }
     return (
       <RNPressable
 

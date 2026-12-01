@@ -1,4 +1,4 @@
-import { ChartCircle, ChartPath, ChartRect, ChartText } from "@unikit-bridge/ui/chart";
+import { ChartCircle, ChartPath, ChartRect, ChartText } from "@unikit-bridge/ui/chart/primitives";
 import type { BridgeColorScheme } from "@unikit-bridge/ui/primitives";
 
 import { cn } from "@/lib/utils";

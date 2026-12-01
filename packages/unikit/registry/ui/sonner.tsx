@@ -163,6 +163,7 @@ toast.promise = <T,>(
 export { toast };
 
 export type ToasterProps = ViewProps & {
+  insets?: Partial<Record<"top" | "right" | "bottom" | "left", number>>;
   position?:
     | "top-left"
     | "top-center"
@@ -413,6 +414,8 @@ const Toaster = forwardRef<BridgeViewRef, ToasterProps>(
       closeButton = false,
       duration = 4000,
       className,
+      style,
+      insets,
       children,
       ...props
     },
@@ -437,7 +440,7 @@ const Toaster = forwardRef<BridgeViewRef, ToasterProps>(
             POSITION_CLASSES[position],
             className,
           )}
-          style={FIXED_WRAPPER_STYLE}
+          style={{ ...FIXED_WRAPPER_STYLE, ...insets, ...style }}
           {...props}
         >
           {currentToasts.map((toastItem) => (

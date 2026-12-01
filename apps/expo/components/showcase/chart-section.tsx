@@ -24,7 +24,7 @@ import {
   ChartYAxis,
   ChartZoom,
   type ChartDatum,
-} from "../ui/chart";
+} from "@unikit-bridge/ui/chart";
 import { chartPalette, useUnikitTheme, type ChartPalette } from "@unikit-bridge/ui";
 
 import type { CatalogEntry } from "./catalog";

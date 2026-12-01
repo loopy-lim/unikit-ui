@@ -2,6 +2,22 @@ name: iOS Simulator Check
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "packages/unikit/src/**"
+      - "packages/unikit/package.json"
+      - "apps/expo/**"
+      - "fixtures/parity/**"
+      - ".maestro/z-parity.yaml"
+      - ".github/workflows/ios-check.yml"
+      - "bun.lock"
+
+concurrency:
+  group: ios-parity-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   ios-simulator:
@@ -103,6 +119,29 @@ jobs:
             echo "Crash report detected for com.anonymous.unikitexpo"
             exit 1
           fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Maestro
+        env:
+          MAESTRO_VERSION: "2.12.1"
+          MAESTRO_SHA256: "54dbb0716425626604973cbb374c585ca30272375d9ce15177a1152765ddd9d7"
+        run: |
+          curl -fsSL -o /tmp/maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          echo "${MAESTRO_SHA256}  /tmp/maestro.zip" | shasum -a 256 -c -
+          unzip -q /tmp/maestro.zip -d /tmp/maestro-dist
+          /tmp/maestro-dist/maestro/bin/maestro --version
+          echo /tmp/maestro-dist/maestro/bin >> "$GITHUB_PATH"
+
+      - name: Common interaction flow on iOS
+        run: |
+          mkdir -p apps/expo/ios-artifacts
+          maestro --device "$SIM_UDID" test .maestro/z-parity.yaml \
+            --test-output-dir apps/expo/ios-artifacts/parity \
+            --format junit --output apps/expo/ios-artifacts/parity.xml
 
       - name: Upload iOS artifacts
         if: always()

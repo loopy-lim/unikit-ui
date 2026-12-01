@@ -1,4 +1,4 @@
-import type { ComponentType, ReactElement, ReactNode } from "react";
+import type { ComponentType, MouseEventHandler, ReactElement, ReactNode } from "react";
 import type { BridgeMotionValue, DragTrack } from "./types-motion";
 
 export { BRIDGE_MOTION, isBridgeMotionValue } from "./types-motion";
@@ -86,6 +86,7 @@ export type ViewProps = {
   testID?: string;
   accessibilityRole?: BridgeRole;
   accessibilityLabel?: string;
+  onAccessibilityAdjust?: (direction: "increment" | "decrement") => void;
 
   "aria-hidden"?: boolean;
 
@@ -124,6 +125,9 @@ export type TextProps = {
 
 export type PressableProps = {
   className?: string;
+  asChild?: boolean;
+  type?: "button" | "submit" | "reset";
+  onClick?: MouseEventHandler<HTMLElement>;
 
   style?: BridgeStyle;
   children?: ReactNode;
@@ -381,7 +385,7 @@ export type BridgeDragEvent = {
 export type UseDragOptions = {
   onBegin?: () => void;
   onMove?: (event: BridgeDragEvent) => void;
-  onEnd?: (event?: BridgeDragEvent) => void;
+  onEnd?: (event?: BridgeDragEvent, canceled?: boolean) => void;
   track?: DragTrack;
 };
 

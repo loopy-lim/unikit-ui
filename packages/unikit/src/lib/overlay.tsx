@@ -52,6 +52,7 @@ export type ModalOverlayProps = {
   accessibilityLabel?: string;
 
   "aria-labelledby"?: string;
+  "aria-describedby"?: string;
 
   dismissOnBackdrop?: boolean;
 
@@ -71,6 +72,7 @@ export function ModalOverlay({
   accessibilityRole,
   accessibilityLabel,
   "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
   dismissOnBackdrop = true,
   dismissOnEscape = true,
 }: ModalOverlayProps) {
@@ -91,10 +93,12 @@ export function ModalOverlay({
     >
       <View
         ref={contentRef}
+        focusable={false}
         aria-modal
         accessibilityRole={accessibilityRole}
         accessibilityLabel={accessibilityLabel}
         aria-labelledby={ariaLabelledBy}
+        aria-describedby={ariaDescribedBy}
         pointerEvents="box-none"
 
         style={MODAL_WRAPPER_STYLE}

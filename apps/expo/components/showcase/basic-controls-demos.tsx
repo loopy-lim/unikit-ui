@@ -229,19 +229,16 @@ export function SwitchDemo() {
 }
 
 export function ToggleDemo() {
+  return <Toggle defaultPressed accessibilityLabel="즐겨찾기">즐겨찾기</Toggle>;
+}
+
+export function ToggleGroupDemo() {
   return (
-    <Stack>
-      <View className="flex flex-row flex-wrap items-center gap-3">
-        <Toggle defaultPressed accessibilityLabel="즐겨찾기">
-          즐겨찾기
-        </Toggle>
-        <ToggleGroup type="single" defaultValue="list">
-          <ToggleGroupItem value="list">목록</ToggleGroupItem>
-          <ToggleGroupItem value="gallery">갤러리</ToggleGroupItem>
-          <ToggleGroupItem value="map">지도</ToggleGroupItem>
-        </ToggleGroup>
-      </View>
-    </Stack>
+    <ToggleGroup type="single" defaultValue="list">
+      <ToggleGroupItem value="list">목록</ToggleGroupItem>
+      <ToggleGroupItem value="gallery">갤러리</ToggleGroupItem>
+      <ToggleGroupItem value="map">지도</ToggleGroupItem>
+    </ToggleGroup>
   );
 }
 

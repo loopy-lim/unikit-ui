@@ -15,17 +15,16 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  Platform,
+  measureInWindow,
   Pressable,
   ScrollView,
-  Select as BridgeSelect,
-  SelectOption,
   Text,
   View,
+  useColorScheme,
   type BridgeKeyEvent,
   type BridgePressableRef,
   type BridgeTextRef,
-  type BridgeSelectRef,
+  type BridgeScrollViewRef,
   type BridgeViewRef,
   type PressableProps,
   type TextProps,
@@ -33,7 +32,7 @@ import {
 } from "@unikit-bridge/ui/primitives";
 import { cva } from "class-variance-authority";
 
-import { Popover, PopoverContent, PopoverTrigger } from "../popover";
+import { PopoverContent, PopoverTrigger } from "../popover";
 import type { OverlayAlign, OverlayPlacement } from "@/lib/overlay";
 import {
   composeMenuItemFocus,
@@ -44,8 +43,8 @@ import {
   useMenuNav,
   useMenuNavContext,
 } from "@/lib/menu-nav";
-import { cn } from "@/lib/utils";import {
-  SelectContext,
+import { cn } from "@/lib/utils";
+import {
   textOfChildren,
   useSelectContext,
   wrapTextChildren,
@@ -73,7 +72,7 @@ export function collectItemLabels(
 }
 
 export const selectTriggerVariants = cva(
-  "flex-row items-center justify-between gap-2 native:self-start web:w-fit rounded-md border border-input bg-transparent px-3 py-2 web:whitespace-nowrap web:transition-all web:outline-none web:focus-visible:border-ring web:focus-visible:ring-3 web:focus-visible:ring-ring/50 web:aria-invalid:border-destructive web:aria-invalid:ring-destructive/20",
+  "flex-row items-center justify-between gap-2 native:self-start web:w-fit rounded-md border border-input bg-transparent px-3 py-2 web:whitespace-nowrap web:shadow-xs web:transition-all web:outline-none web:focus-visible:border-ring web:focus-visible:ring-3 web:focus-visible:ring-ring/50 web:aria-invalid:border-destructive web:aria-invalid:ring-destructive/20",
   {
     variants: {
       size: {
@@ -92,8 +91,9 @@ export type SelectTriggerProps = PressableProps & {
 };
 
 export const SelectTrigger = forwardRef<BridgePressableRef, SelectTriggerProps>(
-  ({ className, size = "default", children, disabled, onKeyDown, ...props }, ref) => {
+  ({ className, size = "default", children, disabled, onKeyDown, hitSlop, ...props }, ref) => {
     const select = useSelectContext("SelectTrigger");
+    const scheme = useColorScheme();
 
     const isDisabled = disabled || select.disabled;
     const handleKeyDown = (event: BridgeKeyEvent) => {
@@ -109,8 +109,10 @@ export const SelectTrigger = forwardRef<BridgePressableRef, SelectTriggerProps>(
         accessibilityRole="combobox"
         disabled={isDisabled}
         onKeyDown={handleKeyDown}
+        hitSlop={hitSlop ?? (size === "sm" ? 8 : 6)}
         className={cn(
           selectTriggerVariants({ size }),
+          scheme === "dark" && "bg-input/30",
           isDisabled && "web:cursor-not-allowed opacity-50",
           className,
         )}
@@ -161,12 +163,88 @@ export type SelectContentProps = ViewProps & {
   sideOffset?: number;
 };
 
+const SelectScrollContext = createContext<{
+  step(direction: number): void;
+  canScrollUp: boolean;
+  canScrollDown: boolean;
+  centerItem?: (node: BridgePressableRef) => void;
+} | null>(null);
+
+function SelectViewport({ children, itemAligned }: { children?: ReactNode; itemAligned: boolean }) {
+  const scroll = useRef<BridgeScrollViewRef>(null);
+  const viewport = useRef<BridgeViewRef>(null);
+  const offset = useRef(0);
+  const pageHeight = useRef(0);
+  const listHeight = useRef(0);
+  const [scrollState, setScrollState] = useState(0);
+  const updateScrollState = () => {
+    const canScroll = pageHeight.current > 0 && listHeight.current > pageHeight.current + 1;
+    setScrollState(canScroll
+      ? (offset.current > 1 ? 1 : 0) | (offset.current < listHeight.current - pageHeight.current - 1 ? 2 : 0)
+      : 0);
+  };
+  const centerItem = useCallback((item: BridgePressableRef) => {
+    const frame = viewport.current;
+    if (!frame) return;
+    measureInWindow(frame, (_x, top, _w, height) => {
+      measureInWindow(item, (_itemX, itemTop, _itemW, itemHeight) => {
+        if (viewport.current !== frame || height <= 0 || itemHeight <= 0) return;
+        const y = offset.current + itemTop - top + (itemHeight - height) / 2;
+        scroll.current?.scrollTo({ y: Math.max(0, y), animated: false });
+      });
+    });
+  }, []);
+  const commands = useMemo(() => ({
+    step(direction: number) {
+      scroll.current?.scrollTo({
+        y: Math.max(0, offset.current + direction * pageHeight.current),
+        animated: true,
+      });
+    },
+    canScrollUp: (scrollState & 1) !== 0,
+    canScrollDown: (scrollState & 2) !== 0,
+    centerItem: itemAligned ? centerItem : undefined,
+  }), [centerItem, itemAligned, scrollState]);
+  const up: ReactNode[] = [];
+  const down: ReactNode[] = [];
+  const options = Children.toArray(children).filter((child) => {
+    if (!isValidElement(child)) return true;
+    if (child.type === SelectScrollUpButton) up.push(child);
+    else if (child.type === SelectScrollDownButton) down.push(child);
+    else return true;
+    return false;
+  });
+  return (
+    <SelectScrollContext.Provider value={commands}>
+      {up.length ? up : scrollState !== 0 ? <SelectScrollUpButton /> : null}
+      <View ref={viewport} onLayout={({ height }) => { pageHeight.current = height; updateScrollState(); }}>
+        <ScrollView
+          ref={scroll}
+          className="max-h-96"
+          contentContainerClassName="p-1"
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={(_width, height) => { listHeight.current = height; updateScrollState(); }}
+          onScroll={({ contentOffset, contentSize, layoutMeasurement }) => {
+            offset.current = contentOffset.y;
+            listHeight.current = contentSize.height;
+            pageHeight.current = layoutMeasurement.height;
+            updateScrollState();
+          }}
+        >
+          {options}
+        </ScrollView>
+      </View>
+      {down.length ? down : scrollState !== 0 ? <SelectScrollDownButton /> : null}
+    </SelectScrollContext.Provider>
+  );
+}
+
 export const SelectContent = forwardRef<BridgeViewRef, SelectContentProps>(
   (
     {
       className,
       children,
-      position: _position,
+      position = "popper",
       side,
       align,
       sideOffset,
@@ -193,13 +271,8 @@ export const SelectContent = forwardRef<BridgeViewRef, SelectContentProps>(
         className={cn("w-auto min-w-32 p-0 web:shadow-md", className)}
         {...props}
       >
-        {
-
-                                                     }
         <MenuNavContext.Provider value={nav}>
-          <ScrollView className="max-h-96" contentContainerClassName="p-1">
-            {children}
-          </ScrollView>
+          <SelectViewport itemAligned={position === "item-aligned"}>{children}</SelectViewport>
         </MenuNavContext.Provider>
       </PopoverContent>
     );
@@ -239,11 +312,12 @@ export type SelectItemProps = Omit<
 
 export const SelectItem = forwardRef<BridgePressableRef, SelectItemProps>(
   (
-    { className, value, disabled, onSelect, children, onFocus, onHoverIn, ...props },
+    { className, value, disabled, onSelect, children, onFocus, onHoverIn, onLayout, ...props },
     ref,
   ) => {
     const select = useSelectContext("SelectItem");
     const selected = select.value === value;
+    const centerItem = useContext(SelectScrollContext)?.centerItem;
     const label = textOfChildren(children);
 
     useEffect(() => {
@@ -262,6 +336,10 @@ export const SelectItem = forwardRef<BridgePressableRef, SelectItemProps>(
         ref={attach}
         accessibilityRole="option"
         aria-selected={selected}
+        onLayout={selected && centerItem ? (layout) => {
+          onLayout?.(layout);
+          if (nodeRef.current) centerItem(nodeRef.current);
+        } : onLayout}
         disabled={disabled}
         focusable={!disabled}
 
@@ -311,30 +389,28 @@ SelectSeparator.displayName = "SelectSeparator";
 
 export type SelectScrollButtonProps = ViewProps;
 
-export const SelectScrollUpButton = forwardRef<
-  BridgeViewRef,
-  SelectScrollButtonProps
->(({ className, ...props }, ref) => (
-  <View
-    ref={ref}
-    className={cn("flex-row items-center justify-center py-1", className)}
-    {...props}
-  >
-    <ChevronUpIcon className="size-4 text-muted-foreground" />
-  </View>
-));
+function makeSelectScrollButton(direction: -1 | 1) {
+  const Icon = direction === -1 ? ChevronUpIcon : ChevronDownIcon;
+  return forwardRef<BridgeViewRef, SelectScrollButtonProps>(({ className, ...props }, ref) => {
+    const commands = useContext(SelectScrollContext);
+    return (
+      <Pressable
+        ref={ref}
+        accessibilityRole="button"
+        accessibilityLabel={direction === -1 ? "Scroll up" : "Scroll down"}
+        disabled={!(direction === -1 ? commands?.canScrollUp : commands?.canScrollDown)}
+        onPress={() => commands?.step(direction)}
+        className={cn("flex-row items-center justify-center py-1 web:focus-visible:ring-2 web:focus-visible:ring-ring", className)}
+        {...props}
+      >
+        <Icon className="size-4 text-muted-foreground" />
+      </Pressable>
+    );
+  });
+}
+
+export const SelectScrollUpButton = makeSelectScrollButton(-1);
 SelectScrollUpButton.displayName = "SelectScrollUpButton";
 
-export const SelectScrollDownButton = forwardRef<
-  BridgeViewRef,
-  SelectScrollButtonProps
->(({ className, ...props }, ref) => (
-  <View
-    ref={ref}
-    className={cn("flex-row items-center justify-center py-1", className)}
-    {...props}
-  >
-    <ChevronDownIcon className="size-4 text-muted-foreground" />
-  </View>
-));
+export const SelectScrollDownButton = makeSelectScrollButton(1);
 SelectScrollDownButton.displayName = "SelectScrollDownButton";

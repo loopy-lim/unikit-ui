@@ -9,6 +9,7 @@
  * - 다크 전환: UnikitThemeProvider → Uniwind.setTheme(브리지 applyColorScheme).
  */
 @source '../../packages/unikit/src';
+@source '../../fixtures/parity';
 
 /*
  * 차트 팔레트(--color-chart-1..5)는 2026-11-28 토큰 편입 이후 생성 블록이 소유한다

@@ -9,7 +9,7 @@
 > "I want one import that looks the same on React and React Native, like HeroUI.
 > The shape should be like shad/cn." — original request
 
-**One import** for UI that looks the same on React (web) and React Native. The full shadcn/ui (new-york-v4) catalog — **61 components** — ported universally, plus the original **EditorToolbar** (62 total). Package name: `@unikit-bridge/ui`.
+`@unikit-bridge/ui` shares component APIs and design tokens across React (web) and React Native. It covers all **61 components** in the checked-in shadcn/ui `new-york-v4` snapshot, plus UniKit's **EditorToolbar** (62 total). It is not a drop-in replacement for every shadcn prop, interaction, or rendering detail. See the [compatibility and verification guide](docs/parity.md).
 
 | | |
 |---|---|

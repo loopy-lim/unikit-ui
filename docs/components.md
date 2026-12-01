@@ -385,7 +385,7 @@ shadcn 카탈로그 잔여 33종을 전량 이식해 UniKit UI는 61종 전부�
 - **오버레이 계열은 `src/lib/overlay.tsx`가 떠받쳐요.** 포털(웹 createPortal / 네이티브 Modal), 백드롭, 바깥 눌림·ESC 닫기, 포커스 이동·트랩·복귀, 앵커 위치 계산(measure 기반 side/align 배치 + 뷰포트 클램프)을 통합 오버레이 훈이 담당해요. dialog 계열(중앙 모달)은 포털+백드롭만, popover 계열은 앵커 위치 계산까지 소비해요.
 - **등장/퇴장 애니메이션은 마운트/언마운트 즉시 전환**이에요(`data-[state]` 셀렉터가 없는 네이티브에서 재현 불가 — 로드맵). 웹 전용 효과는 역시 `web:` 접두 클래스예요.
 - **브리지 프리미티브가 확장됐어요.** Select(웹 진짜 `<select>`)·ScrollView(웹 overflow div)·useDrag(웹 PointerEvent / 네이티브 PanResponder)·measure 계약이 추가됐고, BridgeRole에 table·grid·listbox·dialog 등이 포함됐어요.
-- **`chart`는 npm 배럴에서 제외**되고 `@unikit-bridge/ui/chart` 단독 진입점이에요(react-native-svg 선택 peer — 웹 번들 오염 방지). 선언형 컴포넌트(ChartContainer 등)는 레지스트리 복사로 써요.
+- **`chart`는 npm 루트에서 제외**돼요. `@unikit-bridge/ui/chart`는 `ChartContainer` 등 선언형 컴포넌트와 기존 그리기 프리미티브를 제공해요. 그리기 프리미티브만 필요하면 `@unikit-bridge/ui/chart/primitives`를 써요(네이티브에서 `react-native-svg` 선택 peer). 소스를 직접 편집할 때는 레지스트리로 복사할 수 있어요. 원본과의 차이는 [호환 범위](parity.md)를 확인하세요.
 - **`form`은 react-hook-form 선택 peer**예요(설치 시 연동, 미설치 시 타입만 노출).
 
 ### 오버레이·모달 7종

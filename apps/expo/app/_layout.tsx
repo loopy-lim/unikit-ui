@@ -2,7 +2,7 @@ import "../global.css";
 
 import { StatusBar } from "expo-status-bar";
 import { Stack } from "expo-router";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Toaster, UnikitThemeProvider, useUnikitTheme } from "@unikit-bridge/ui";
 import { installReanimatedMotion } from "@unikit-bridge/ui/motion";
 import { installUiSdkOverlayPosition } from "@unikit-bridge/ui/overlay-position";
@@ -26,6 +26,11 @@ const INITIAL_METRICS = {
   },
 };
 
+function ShowcaseToaster() {
+  const insets = useSafeAreaInsets();
+  return <Toaster position="bottom-right" richColors closeButton insets={insets} />;
+}
+
 function RootShell() {
   const { colorScheme } = useUnikitTheme();
   return (
@@ -38,7 +43,7 @@ function RootShell() {
             contentStyle: { backgroundColor: "transparent" },
           }}
         />
-        <Toaster position="bottom-right" richColors closeButton />
+        <ShowcaseToaster />
       </SafeAreaProvider>
     </View>
   );

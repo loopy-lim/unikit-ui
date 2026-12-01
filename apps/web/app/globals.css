@@ -10,6 +10,9 @@
  * - @theme inline: 아래 마커의 시맨틱 토큰(--background 등)을 Tailwind
  *   유틸리티(bg-background 등)로 연결. @source로 패키지 소스를 스캔에 추가.
  */
+@source '../../../fixtures/parity';
+@source '../../../shadcn-ref/ui/{button,dialog,select,slider}.tsx';
+
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant web (&:where(:root, :root *));
 

@@ -243,7 +243,7 @@ const useDrag = (options: UseDragOptions): UseDragResult => {
       },
       onPanResponderTerminate: (_event, gesture) => {
         setDragging(false);
-        optionsRef.current.onEnd?.(dragFinalEvent(lastEventRef.current, gesture));
+        optionsRef.current.onEnd?.(dragFinalEvent(lastEventRef.current, gesture), true);
         settleTrackedOffset(trackedRef.current, originRef.current, gesture);
       },
     }),

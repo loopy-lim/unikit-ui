@@ -294,6 +294,7 @@ export {
   SidebarRail,
   SidebarSeparator,
   SidebarTrigger,
+  useSidebar,
   type SidebarProviderProps,
   type SidebarProps,
   type SidebarTriggerProps,

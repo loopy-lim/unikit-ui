@@ -1,5 +1,6 @@
 import * as React from "react";
 import {
+  Platform,
   Pressable,
   Slot,
   Text,
@@ -149,17 +150,31 @@ export const SidebarMenu = React.forwardRef<BridgeViewRef, SidebarMenuProps>(
 );
 SidebarMenu.displayName = "SidebarMenu";
 
+export const SidebarRowVisible = React.createContext(true);
+
 export type SidebarMenuItemProps = ViewProps;
 
 export const SidebarMenuItem = React.forwardRef<BridgeViewRef, SidebarMenuItemProps>(
-  ({ className, ...props }, ref) => (
-    <View
-      ref={ref}
-      accessibilityRole="listitem"
-      className={cn("relative", className)}
-      {...props}
-    />
-  ),
+  ({ className, onHoverIn, onHoverOut, ...props }, ref) => {
+    const [hovered, setHovered] = React.useState(false);
+    const [focused, setFocused] = React.useState(false);
+    const focusHandlers = Platform.OS === "web"
+      ? { onFocus: () => setFocused(true), onBlur: () => setFocused(false) }
+      : {};
+    return (
+      <SidebarRowVisible.Provider value={hovered || focused}>
+        <View
+          ref={ref}
+          accessibilityRole="listitem"
+          className={cn("relative", className)}
+          onHoverIn={() => { setHovered(true); onHoverIn?.(); }}
+          onHoverOut={() => { setHovered(false); onHoverOut?.(); }}
+          {...focusHandlers}
+          {...props}
+        />
+      </SidebarRowVisible.Provider>
+    );
+  },
 );
 SidebarMenuItem.displayName = "SidebarMenuItem";
 

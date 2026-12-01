@@ -102,6 +102,7 @@ const useDrag = (options: UseDragOptions): UseDragResult => {
   const lastEventRef = useRef<BridgeDragEvent>({ x: 0, y: 0, dx: 0, dy: 0, vx: 0, vy: 0 });
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.isPrimary === false || event.button !== 0) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     const now = typeof performance !== "undefined" ? performance.now() : Date.now();
     originRef.current = { x: event.clientX, y: event.clientY };
@@ -132,11 +133,11 @@ const useDrag = (options: UseDragOptions): UseDragResult => {
     offset?.set(mapOffset(trackRef.current, payload.dx, payload.dy));
     optionsRef.current.onMove?.(payload);
   };
-  const onPointerEnd = () => {
+  const onPointerEnd = (event: ReactPointerEvent<HTMLElement>) => {
     if (!draggingRef.current) return;
     draggingRef.current = false;
     setDragging(false);
-    optionsRef.current.onEnd?.(lastEventRef.current);
+    optionsRef.current.onEnd?.(lastEventRef.current, event.type === "pointercancel");
     offset?.set(0);
   };
 
@@ -163,12 +164,15 @@ function toElement(target: unknown): HTMLElement | null {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const overlayTabStops = (node: HTMLElement) => Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+  .filter((element) => element.tabIndex >= 0 && !element.matches(":disabled") && element.getClientRects().length > 0 && !element.closest('[inert], [aria-disabled="true"], [aria-hidden="true"]'));
+
 const useOverlayFocus: UseOverlayFocus = (target, active, returnTo) => {
   const prevActiveRef = useRef(false);
   useEffect(() => {
     const node = toElement(target);
     if (active) {
-      const first = node?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ?? null;
+      const first = node ? overlayTabStops(node)[0] : undefined;
       (first ?? node)?.focus({ preventScroll: true });
     } else if (prevActiveRef.current) {
       toElement(returnTo)?.focus({ preventScroll: true });
@@ -182,9 +186,7 @@ const useOverlayFocus: UseOverlayFocus = (target, active, returnTo) => {
     if (!node) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
-      const items = Array.from(
-        node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      ).filter((el) => el.offsetParent !== null);
+      const items = overlayTabStops(node);
       if (items.length === 0) {
         event.preventDefault();
         return;

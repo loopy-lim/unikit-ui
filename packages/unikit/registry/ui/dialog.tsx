@@ -103,7 +103,7 @@ export type DialogTriggerProps = PressableProps & {
 };
 
 const DialogTrigger = forwardRef<BridgePressableRef, DialogTriggerProps>(
-  ({ className, children, disabled, onPress, ...props }, forwardedRef) => {
+  ({ className, children, disabled, onPress, asChild, ...props }, forwardedRef) => {
     const dialog = useDialogContext("DialogTrigger");
 
     const setRef = (element: BridgePressableRef | null) => {
@@ -114,7 +114,8 @@ const DialogTrigger = forwardRef<BridgePressableRef, DialogTriggerProps>(
     return (
       <Pressable
         ref={setRef}
-        accessibilityRole="button"
+        asChild={asChild}
+        accessibilityRole={asChild ? undefined : "button"}
         aria-expanded={dialog.open}
         aria-controls={dialog.contentId}
         disabled={disabled}
@@ -129,9 +130,7 @@ const DialogTrigger = forwardRef<BridgePressableRef, DialogTriggerProps>(
           <Text className="font-sans text-sm font-medium text-foreground">
             {children}
           </Text>
-        ) : (
-          children
-        )}
+        ) : children}
       </Pressable>
     );
   },
@@ -144,12 +143,13 @@ export type DialogCloseProps = PressableProps & {
 };
 
 const DialogClose = forwardRef<BridgePressableRef, DialogCloseProps>(
-  ({ className, children, disabled, onPress, ...props }, ref) => {
+  ({ className, children, disabled, onPress, asChild, ...props }, ref) => {
     const dialog = useDialogContext("DialogClose");
     return (
       <Pressable
         ref={ref}
-        accessibilityRole="button"
+        asChild={asChild}
+        accessibilityRole={asChild ? undefined : "button"}
         disabled={disabled}
         onPress={() => {
           dialog.setOpen(false);
@@ -181,6 +181,12 @@ const DialogContent = forwardRef<BridgeViewRef, DialogContentProps>(
     ref,
   ) => {
     const dialog = useDialogContext("DialogContent");
+    const {
+      accessibilityLabel,
+      "aria-labelledby": labelledBy,
+      "aria-describedby": describedBy,
+      ...contentProps
+    } = props;
     return (
       <ModalOverlay
         visible={dialog.open}
@@ -191,18 +197,19 @@ const DialogContent = forwardRef<BridgeViewRef, DialogContentProps>(
         backdropClassName="z-50"
         triggerRef={dialog.triggerRef}
         accessibilityRole="dialog"
-        aria-labelledby={dialog.titleId}
+        accessibilityLabel={accessibilityLabel}
+        aria-labelledby={"aria-labelledby" in props ? labelledBy : accessibilityLabel ? undefined : dialog.titleId}
+        aria-describedby={"aria-describedby" in props ? describedBy : dialog.descriptionId}
       >
         <View
           ref={ref}
           nativeID={nativeID ?? dialog.contentId}
-          aria-describedby={dialog.descriptionId}
           className={cn(
 
-            "pointer-events-auto relative w-full gap-4 rounded-lg border bg-background p-6 shadow-lg sm:max-w-lg unikit-dialog-in web:outline-none",
+            "pointer-events-auto relative w-full gap-4 rounded-lg border border-border bg-background p-6 shadow-lg sm:max-w-lg unikit-dialog-in web:outline-none",
             className,
           )}
-          {...props}
+          {...contentProps}
         >
           {children}
           {showCloseButton && (

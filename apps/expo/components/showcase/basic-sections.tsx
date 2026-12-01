@@ -50,6 +50,7 @@ import {
   SwitchDemo,
   TabsDemo,
   ToggleDemo,
+  ToggleGroupDemo,
 } from "./basic-controls-demos";
 import {
   AlertDemo,
@@ -185,13 +186,20 @@ export const BASIC_ENTRIES: CatalogEntry[] = [
     slides: [{ name: "기본", element: <EmptyDemo /> }],
   },
   {
-    slug: "input-label",
-    title: "Input & Label",
-    subtitle: "입력창, 레이블",
+    slug: "input",
+    title: "Input",
+    subtitle: "입력창",
     category: "폼",
-    description:
-      "레이블과 입력창을 함께 써요. 입력창을 클릭하면 테두리가 강조돼요.",
-    slides: [{ name: "3쌍", element: <InputLabelDemo /> }],
+    description: "텍스트 입력과 비활성 입력을 비교해요.",
+    slides: [{ name: "입력 상태", element: <InputLabelDemo /> }],
+  },
+  {
+    slug: "label",
+    title: "Label",
+    subtitle: "레이블",
+    category: "폼",
+    description: "입력의 목적을 알려 주는 레이블을 입력창과 함께 써요.",
+    slides: [{ name: "레이블 연결", element: <InputLabelDemo /> }],
   },
   {
     slug: "checkbox",
@@ -219,11 +227,19 @@ export const BASIC_ENTRIES: CatalogEntry[] = [
   },
   {
     slug: "toggle",
-    title: "Toggle & ToggleGroup",
+    title: "Toggle",
     subtitle: "토글",
     category: "폼",
-    description: "눌린 상태를 유지하는 버튼과 그룹이에요.",
-    slides: [{ name: "단일과 그룹", element: <ToggleDemo /> }],
+    description: "눌린 상태를 유지하는 버튼이에요.",
+    slides: [{ name: "즐겨찾기", element: <ToggleDemo /> }],
+  },
+  {
+    slug: "toggle-group",
+    title: "ToggleGroup",
+    subtitle: "토글 그룹",
+    category: "폼",
+    description: "현재 보기 방식을 하나 고르는 버튼 그룹이에요.",
+    slides: [{ name: "보기 방식", element: <ToggleGroupDemo /> }],
   },
   {
     slug: "textarea",

@@ -1,0 +1,21 @@
+{
+  "snapshot": {
+    "style": "new-york-v4",
+    "sha256": "9bae8b0b4ba48f79aaa5848d55e2f9088c5e8af23f1cdd7fbeb27ba29e7f7481"
+  },
+  "missingExports": {
+    "alert-dialog": ["AlertDialogOverlay", "AlertDialogPortal"],
+    "calendar": ["CalendarDayButton"],
+    "dialog": ["DialogOverlay", "DialogPortal"],
+    "drawer": ["DrawerOverlay", "DrawerPortal"]
+  },
+  "variantDifferences": {
+    "marker.markerVariants": {
+      "upstream": { "variants": { "variant": ["border", "default", "separator"] } },
+      "unikit": {
+        "variants": { "variant": ["border", "default", "separator"] },
+        "defaultVariants": { "variant": "default" }
+      }
+    }
+  }
+}
