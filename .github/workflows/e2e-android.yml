@@ -13,6 +13,7 @@ on:
     paths:
       - "packages/unikit/src/**"
       - "apps/expo/**"
+      - "scripts/with-preferred-refresh-rate.cjs"
       - ".maestro/**"
       - ".github/workflows/e2e-android.yml"
       - "package.json"
@@ -22,6 +23,7 @@ on:
     paths:
       - "packages/unikit/src/**"
       - "apps/expo/**"
+      - "scripts/with-preferred-refresh-rate.cjs"
       - ".maestro/**"
       - ".github/workflows/e2e-android.yml"
       - "package.json"
