@@ -1,6 +1,6 @@
 # shadcn과 UniKit의 호환 범위
 
-비교 기준은 저장소에 보존한 [`new-york-v4` 소스](../shadcn-ref/ui)예요. 체크섬은 [계약 파일](../fixtures/parity/contract.json)에 고정해요. 최신 shadcn 카탈로그 전체나 Base UI 등 다른 구현을 지원한다는 뜻은 아니에요. npm과 레지스트리 복사는 별개의 배포 경로예요.
+비교 기준은 저장소에 보존한 [`new-york-v4` 소스](../shadcn-ref/ui)예요. 체크섬은 [계약 파일](../fixtures/parity/contract.json)에 고정해요. 최신 shadcn 카탈로그 전체나 Base UI 등 다른 구현을 지원한다는 뜻은 아니에요. 기준본 61종의 값 export 이름을 공개 패키지와 레지스트리 양쪽에서 전수 검사해요. npm과 레지스트리 복사는 별개의 배포 경로예요.
 
 ## 무엇을 같게 만들어요?
 
@@ -23,15 +23,16 @@ UniKit이 가져오는 디자인 언어는 한 가지 색 팔레트가 아니에
 |---|---|---|
 | Button, ButtonGroup, Badge, Card, Alert, Empty, Avatar, Skeleton, Progress, Spinner, Separator, AspectRatio, Item, Kbd | 기본/보조/위험 액션의 서열, 빈 상태의 다음 행동, 로딩 중 레이아웃 유지 | Button 단일 자식 합성 및 웹 제출은 검증했어요. 기타 variants·크기·슬롯의 시각/상호작용 조합은 미검증이에요. |
 | Input, Textarea, Label, Field, Form, InputGroup, InputOTP, Checkbox, RadioGroup, Switch, Toggle, ToggleGroup, Slider, NativeSelect | 입력 레이블, 도움말·오류 연결, 선택·혼합·비활성 상태, 일관된 터치 영역 | Slider 변경과 확정은 검증했어요. 웹 파일 입력과 HTML `FormData`는 RN에서 그대로 지원하지 않아요. RN 폼은 값과 제출 핸들러를 사용하고 `NativeSelect`는 목록으로 대체해요. OTP 자동 채움·IME·스크린리더는 미검증이에요. |
-| Dialog, AlertDialog, Drawer, Sheet, Popover, HoverCard, Tooltip, DropdownMenu, ContextMenu, NavigationMenu, Menubar, Select, Combobox, Command | 포털 계층, 배경/전경, 선택·취소/복귀, 스크롤과 앵커 공간 확보, 조작 가능 상태 | 설정 예제의 Dialog·Select 핵심 흐름은 검사해요. Dialog·AlertDialog·Drawer의 독립 Portal/Overlay 파츠는 공개하지 않아요. iOS 하드웨어 키보드 탐색은 미지원 영역이 있고, 다단 오버레이와 접근성 초점은 미검증이에요. |
+| Dialog, AlertDialog, Drawer, Sheet, Popover, HoverCard, Tooltip, DropdownMenu, ContextMenu, NavigationMenu, Menubar, Select, Combobox, Command | 포털 계층, 배경/전경, 선택·취소/복귀, 스크롤과 앵커 공간 확보, 조작 가능 상태 | 설정 예제의 Dialog·Select 핵심 흐름은 검사해요. Dialog·AlertDialog·Drawer는 단독 Content의 기본 포털과 별도로 `Portal > Overlay + Content` 조합도 제공해요. 포털 대상 변경·강제 마운트와 같은 DOM 옵션은 지원하지 않아요. iOS 하드웨어 키보드 탐색은 미지원 영역이 있고, 다단 오버레이와 스크린리더 초점은 미검증이에요. |
 | Accordion, Collapsible, Tabs, Breadcrumb, Pagination, ScrollArea, Resizable, Sidebar, Carousel, Direction, Table | 현재 위치·선택, 읽기 순서, 좁은 폭에서의 분리와 탐색, 드래그 대체 | Sidebar 액션은 웹 hover/키보드 초점에서 보이고 터치는 항상 보여요. Carousel은 ScrollView/scroll-snap으로 대체하며 Embla의 `opts`·`plugins`는 미지원이에요. 데스크톱의 호버·쿠키·컨테이너 쿼리 동작을 그대로 보장하지 않아요. |
-| Calendar, Chart, Sonner | 날짜 상태, 범주·수치·단위, 토스트 레벨과 비모달 피드백 | Calendar는 DayPicker용 `CalendarDayButton`·확장 API, Chart는 Recharts JSX·`ChartStyle`의 CSS 생성 동작, Sonner는 upstream의 전체 옵션을 보장하지 않아요. 차트는 `@unikit-bridge/ui/chart`에서 선언형 API와 저수준 도형을 모두 제공해요. |
+| Calendar, Chart, Sonner | 날짜 상태, 범주·수치·단위, 토스트 레벨과 비모달 피드백 | Calendar는 같은 날짜 버튼을 `CalendarDayButton`으로 내보내요. DayPicker의 전체 확장 API, Recharts JSX·`ChartStyle`의 CSS 생성 동작, 원본 Sonner의 전체 옵션은 보장하지 않아요. 차트는 `@unikit-bridge/ui/chart`에서 선언형 API와 저수준 도형을 모두 제공해요. |
 | Attachment, Bubble, Marker, Message, MessageScroller | 작성자·상태·메시지 순서와 스크롤 위치, 긴 문장·복수 첨부 처리 | 대화 패턴의 이름과 역할은 대응해요. 확대·긴 첨부명·읽기 순서는 대표 흐름 밖에서 미검증이에요. 별도 Editor 엔진과 EditorToolbar는 이 비교의 upstream 항목이 아니에요. |
 
 ## 검증 방법
 
 - `bun scripts/check-parity.ts`는 기준 스냅샷, 카탈로그, 공개 값 export, 업스트림이 노출한 `cva` variant 및 기본값의 기록되지 않은 차이를 차단해요. TS prop 전체, ref의 호스트 타입, 모든 `cva` 클래스 문자열 또는 CSS 계산 결과를 비교하지는 않아요.
 - `bun scripts/verify-parity-consumers.ts`는 워크스페이스 링크가 없는 임시 소비자에 패키지 tarball을 설치하고, 로컬 생성 레지스트리에 실제 `shadcn add`를 실행해요. npm과 복사본의 Button·Chart 예제 타입 및 렌더를 확인해요. `react-native` 조건은 해석을 검증하고, 기기 실행은 별도 워크플로가 맡아요.
+- 웹 `/parity/overlays`와 Expo `unikitexpo:///parity-overlays`에서는 세 모달의 명시적 Portal·Overlay 조합을 실행해요. 웹은 단일 모달 트리와 스크롤 잠금·초점 복귀를, Android는 일반 Dialog·Drawer의 바깥 닫기와 AlertDialog의 바깥 닫기 차단을 검사해요.
 - 웹 `/parity/reference`는 고정 shadcn 원본을, 웹 `/parity`와 Expo `unikitexpo:///parity`는 공유 UniKit 예제를 실행해요. 웹은 320px 라이트·다크를 각각 [스냅샷](../apps/web/tests/parity.spec.ts-snapshots)으로 보존해요. 웹과 RN의 픽셀을 직접 비교하지 않아요. Android와 iOS 워크플로는 [같은 Maestro 흐름](../.maestro/z-parity.yaml)을 실행하고 결과와 화면을 저장해요. 네이티브 스크린샷 자동 diff, 스크린리더 검사, 전체 변형 재생은 아직 검사에 없어요.
 
 브라우저에서 원본 JSX를 수정 없이 쓰는 호환성이 필요하면 shadcn 설치본을 사용하는 게 안전해요. UniKit은 공통 API로 조립하고 문서에서 정한 네이티브 상호작용을 쓰는 경로예요. 공통 브리지에서 해결할 수 있는 접근성·입력·안전 영역 차이부터 줄이고, 외부 엔진 API까지 같은 것처럼 내보내지 않아요.

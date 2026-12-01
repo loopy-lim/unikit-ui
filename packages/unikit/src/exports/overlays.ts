@@ -1,5 +1,9 @@
 export {
   Dialog,
+  DialogPortal,
+  DialogOverlay,
+  type DialogPortalProps,
+  type DialogOverlayProps,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -19,6 +23,10 @@ export {
 
 export {
   AlertDialog,
+  AlertDialogPortal,
+  AlertDialogOverlay,
+  type AlertDialogPortalProps,
+  type AlertDialogOverlayProps,
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
@@ -65,6 +73,10 @@ export {
 
 export {
   Drawer,
+  DrawerPortal,
+  DrawerOverlay,
+  type DrawerPortalProps,
+  type DrawerOverlayProps,
   DrawerTrigger,
   DrawerClose,
   DrawerContent,

@@ -76,7 +76,6 @@ const readVariants = (symbol: ts.Symbol) => {
     return [];
   }));
 };
-const expectedExports: Record<string, string[]> = contract.missingExports;
 const expectedVariants: Record<string, unknown> = contract.variantDifferences;
 const actualExports: Record<string, string[]> = {};
 const actualVariants: Record<string, unknown> = {};
@@ -91,7 +90,7 @@ for (let index = 0; index < modules.length; index++) {
   const implemented = valueExports(source);
   const copied = valueExports(copy);
   const publicApi = valueExports(name === "chart" ? chartEntry : rootEntry);
-  const missing = [...upstream.keys()].filter((key) => !publicApi.has(key) || !copied.has(key)).sort();
+  const missing = [...upstream.keys()].filter((key) => !publicApi.has(key) || !implemented.has(key) || !copied.has(key)).sort();
   if (missing.length) actualExports[name] = missing;
   for (const [key, symbol] of upstream) {
     const expected = readVariants(symbol);
@@ -101,7 +100,7 @@ for (let index = 0; index < modules.length; index++) {
     if (!same(expected, found)) actualVariants[`${name}.${key}`] = { upstream: expected, unikit: found ?? null };
   }
 }
-if (!same(expectedExports, actualExports)) failures.push(`Update or resolve missing export entries:\n${JSON.stringify(actualExports, null, 2)}`);
+if (Object.keys(actualExports).length) failures.push(`Missing required upstream value exports:\n${JSON.stringify(actualExports, null, 2)}`);
 if (!same(expectedVariants, actualVariants)) failures.push(`Update or resolve variant differences:\n${JSON.stringify(actualVariants, null, 2)}`);
 if (failures.length) throw new Error(failures.join("\n"));
 console.log(`Shadcn ${contract.snapshot.style}: ${names.length} source + registry entries, ${names.length - Object.keys(actualExports).length} with all public value-export names; ${Object.keys(actualVariants).length} recorded variant differences.`);

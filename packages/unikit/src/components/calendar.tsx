@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useId, useMemo, useState } from "react";
+import { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -8,6 +8,7 @@ import {
   View,
   type BridgePressableRef,
   type BridgeViewRef,
+  type PressableProps,
   type ViewProps,
 } from "@unikit-bridge/ui/primitives";
 
@@ -134,6 +135,73 @@ function resolveInitialSelectedDate(props: CalendarProps): Date | undefined {
   if (props.mode === "range") return props.selected?.from ?? props.selected?.to;
   return props.selected;
 }
+
+export type CalendarDayButtonProps = Omit<PressableProps, "asChild"> & {
+  day: { date: Date; outside?: boolean };
+  modifiers?: {
+    selected?: boolean;
+    range_start?: boolean;
+    range_end?: boolean;
+    range_middle?: boolean;
+    focused?: boolean;
+    today?: boolean;
+    outside?: boolean;
+    disabled?: boolean;
+  };
+  reducedMotion?: boolean;
+};
+
+const CalendarDayButton = forwardRef<BridgePressableRef, CalendarDayButtonProps>(
+  ({ day, modifiers = {}, reducedMotion, disabled, className, children, ...props }, ref) => {
+    const buttonRef = useRef<BridgePressableRef>(null);
+    useImperativeHandle(ref, () => buttonRef.current!);
+    useEffect(() => {
+      if (modifiers.focused) buttonRef.current?.focus?.();
+    }, [modifiers.focused]);
+    const inRange = Boolean(modifiers.range_middle);
+    const selected = Boolean(modifiers.range_start || modifiers.range_end || (modifiers.selected && !inRange));
+    const isDisabled = Boolean(disabled || modifiers.disabled);
+    return (
+      <Pressable
+        ref={buttonRef}
+        accessibilityRole="button"
+        aria-selected={selected || inRange}
+        aria-current={modifiers.today ? "date" : undefined}
+        disabled={isDisabled}
+        className={cn(
+          "relative size-8 native:max-w-full flex-row items-center justify-center rounded-md active:bg-accent web:select-none web:focus-visible:border-ring web:focus-visible:ring-3 web:focus-visible:ring-ring/50",
+          inRange ? "bg-accent" : "web:hover:bg-accent",
+          !selected && !inRange && modifiers.today && "bg-accent",
+          isDisabled && "opacity-50",
+          className,
+        )}
+        {...props}
+      >
+        <View
+          aria-hidden
+          pointerEvents="none"
+          className={cn(
+            "absolute inset-0 rounded-md bg-primary",
+            selected && "web:hover:bg-primary/90",
+            !reducedMotion && "transition-all duration-150",
+          )}
+          style={{ scale: selected ? 1 : 0.75, opacity: selected ? 1 : 0 }}
+        />
+        <Text
+          className={cn(
+            "relative font-sans text-sm leading-none",
+            selected ? "text-primary-foreground" : inRange || modifiers.today
+              ? "text-accent-foreground" : day.outside || modifiers.outside || isDisabled
+                ? "text-muted-foreground" : "text-foreground",
+          )}
+        >
+          {children ?? day.date.getDate()}
+        </Text>
+      </Pressable>
+    );
+  },
+);
+CalendarDayButton.displayName = "CalendarDayButton";
 
 const Calendar = forwardRef<BridgeViewRef, CalendarProps>(
   (allProps, ref) => {
@@ -325,56 +393,13 @@ const Calendar = forwardRef<BridgeViewRef, CalendarProps>(
                         "rounded-r-md bg-accent",
                     )}
                   >
-                    <Pressable
-                      accessibilityRole="button"
-                      aria-selected={isSelected || isInRange}
-                      aria-current={isToday ? "date" : undefined}
+                    <CalendarDayButton
+                      day={cell}
+                      modifiers={{ selected: isSelected, range_middle: isInRange, today: isToday }}
                       disabled={isDisabled}
+                      reducedMotion={reducedMotion}
                       onPress={() => handleSelect(cell)}
-                      className={cn(
-
-                        "relative size-8 native:max-w-full flex-row items-center justify-center rounded-md active:bg-accent web:select-none web:focus-visible:border-ring web:focus-visible:ring-3 web:focus-visible:ring-ring/50",
-                        isInRange ? "bg-accent" : "web:hover:bg-accent",
-                        !isSelected && !isInRange && isToday && "bg-accent",
-                        isDisabled && "opacity-50",
-                      )}
-                    >
-                      {
-
-                                                       }
-                      <View
-                        aria-hidden
-                        pointerEvents="none"
-                        className={cn(
-                          "absolute inset-0 rounded-md bg-primary",
-                          isSelected && "web:hover:bg-primary/90",
-                          !reducedMotion && "transition-all duration-150",
-                        )}
-                        style={{
-                          scale: isSelected ? 1 : 0.75,
-                          opacity: isSelected ? 1 : 0,
-                        }}
-                      />
-                      {
-
-                                                          }
-                      <Text
-                        className={cn(
-                          "relative font-sans text-sm leading-none",
-                          isSelected
-                            ? "text-primary-foreground"
-                            : isInRange
-                              ? "text-accent-foreground"
-                              : isToday
-                                ? "text-accent-foreground"
-                                : cell.outside || isDisabled
-                                  ? "text-muted-foreground"
-                                  : "text-foreground",
-                        )}
-                      >
-                        {cell.date.getDate()}
-                      </Text>
-                    </Pressable>
+                    />
                   </View>
                 );
               })}
@@ -387,4 +412,4 @@ const Calendar = forwardRef<BridgeViewRef, CalendarProps>(
 );
 Calendar.displayName = "Calendar";
 
-export { Calendar };
+export { Calendar, CalendarDayButton };

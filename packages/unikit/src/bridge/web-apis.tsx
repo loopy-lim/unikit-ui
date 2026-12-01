@@ -167,25 +167,21 @@ const FOCUSABLE_SELECTOR =
 const overlayTabStops = (node: HTMLElement) => Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
   .filter((element) => element.tabIndex >= 0 && !element.matches(":disabled") && element.getClientRects().length > 0 && !element.closest('[inert], [aria-disabled="true"], [aria-hidden="true"]'));
 
-const useOverlayFocus: UseOverlayFocus = (target, active, returnTo) => {
-  const prevActiveRef = useRef(false);
-  useEffect(() => {
-    const node = toElement(target);
-    if (active) {
-      const first = node ? overlayTabStops(node)[0] : undefined;
-      (first ?? node)?.focus({ preventScroll: true });
-    } else if (prevActiveRef.current) {
-      toElement(returnTo)?.focus({ preventScroll: true });
-    }
-    prevActiveRef.current = active;
-  }, [active, target, returnTo]);
+const focusLayers: HTMLElement[] = [];
+const focusFirstInLayer = (node: HTMLElement) => (overlayTabStops(node)[0] ?? node).focus({ preventScroll: true });
 
+const useOverlayFocus: UseOverlayFocus = (target, active, returnTo) => {
   useEffect(() => {
     if (!active) return;
     const node = toElement(target);
     if (!node) return;
+    focusLayers.push(node);
+    const isTopLayer = () => focusLayers[focusLayers.length - 1] === node;
+    const onFocusIn = (event: FocusEvent) => {
+      if (isTopLayer() && event.target instanceof Node && !node.contains(event.target)) focusFirstInLayer(node);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Tab") return;
+      if (!isTopLayer() || event.key !== "Tab") return;
       const items = overlayTabStops(node);
       if (items.length === 0) {
         event.preventDefault();
@@ -202,9 +198,22 @@ const useOverlayFocus: UseOverlayFocus = (target, active, returnTo) => {
         first.focus();
       }
     };
-    node.addEventListener("keydown", onKeyDown);
-    return () => node.removeEventListener("keydown", onKeyDown);
-  }, [active, target]);
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("focusin", onFocusIn);
+    focusFirstInLayer(node);
+    return () => {
+      const wasTop = isTopLayer();
+      const index = focusLayers.indexOf(node);
+      if (index >= 0) focusLayers.splice(index, 1);
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("focusin", onFocusIn);
+      if (!wasTop) return;
+      const previous = toElement(returnTo);
+      const nextLayer = focusLayers[focusLayers.length - 1];
+      if (previous?.isConnected && (!nextLayer || nextLayer.contains(previous))) previous.focus({ preventScroll: true });
+      else if (nextLayer) focusFirstInLayer(nextLayer);
+    };
+  }, [active, target, returnTo]);
 };
 
 const dismissStack: unknown[] = [];

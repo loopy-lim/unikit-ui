@@ -1,0 +1,36 @@
+appId: com.anonymous.unikitexpo
+name: 명시적 포털과 백드롭
+---
+- openLink: unikitexpo:///parity-overlays
+- extendedWaitUntil:
+    visible: "직접 조합한 오버레이"
+    timeout: 60000
+- tapOn: "안내 열기"
+- assertVisible: "안내 닫기"
+- tapOn:
+    point: "90%, 10%"
+- extendedWaitUntil:
+    notVisible: "안내 닫기"
+    timeout: 10000
+- tapOn: "삭제 확인 열기"
+- assertVisible: "삭제 취소"
+- tapOn:
+    point: "90%, 10%"
+- assertVisible: "삭제 취소"
+- tapOn: "삭제 취소"
+- extendedWaitUntil:
+    notVisible: "삭제 취소"
+    timeout: 10000
+- tapOn: "필터 열기"
+- assertVisible: "필터 닫기"
+- tapOn:
+    point: "90%, 10%"
+- extendedWaitUntil:
+    notVisible: "필터 닫기"
+    timeout: 10000
+- openLink: unikitexpo:///component/calendar
+- extendedWaitUntil:
+    visible: "선택일: 없음 — 날짜를 눌러 보세요"
+    timeout: 60000
+- tapOn: "15"
+- assertVisible: "선택일: [0-9]{4}년 [0-9]{1,2}월 15일"

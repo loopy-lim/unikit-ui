@@ -8,7 +8,7 @@ on:
       - "packages/unikit/package.json"
       - "apps/expo/**"
       - "fixtures/parity/**"
-      - ".maestro/z-parity.yaml"
+      - ".maestro/z-parity*.yaml"
       - ".github/workflows/ios-check.yml"
       - "bun.lock"
 
@@ -139,7 +139,7 @@ jobs:
       - name: Common interaction flow on iOS
         run: |
           mkdir -p apps/expo/ios-artifacts
-          maestro --device "$SIM_UDID" test .maestro/z-parity.yaml \
+          maestro --device "$SIM_UDID" test .maestro/z-parity.yaml .maestro/z-parity-overlays.yaml \
             --test-output-dir apps/expo/ios-artifacts/parity \
             --format junit --output apps/expo/ios-artifacts/parity.xml
 

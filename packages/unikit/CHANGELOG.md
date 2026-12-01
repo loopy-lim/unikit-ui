@@ -20,6 +20,7 @@
 
 ### 추가
 
+- **오버레이와 날짜 버튼 파츠** — Dialog·AlertDialog·Drawer에서 `Portal > Overlay + Content`로 조합할 수 있어요. AlertDialog는 배경을 눌러도 닫히지 않아요. `CalendarDayButton`은 Calendar가 사용하는 날짜 버튼을 공개하며 선택·범위·비활성 상태를 표현해요.
 - **차트 공개 진입점** — `@unikit-bridge/ui/chart`에서 `ChartContainer`, 시리즈·축·범례를 가져올 수 있어요. 기존 저수준 export는 유지하며 `/chart/primitives`에서도 제공해요.
 - **Button·Dialog·Slider·Sidebar** — Button과 Dialog 트리거·닫기 버튼이 단일 자식 `asChild`를 지원해요. 웹 Button은 `type="submit"`·`"reset"`을 받고, Slider는 값 변경과 별도로 `onValueCommit`을 호출해요. Sidebar의 `useSidebar`를 루트에서 내보내요.
 - **토스트 안전 영역** — 앱에서 `Toaster.insets`로 시스템 상태 표시줄과 홈 인디케이터의 여백을 전달할 수 있어요.

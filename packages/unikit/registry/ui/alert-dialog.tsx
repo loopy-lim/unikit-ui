@@ -26,7 +26,7 @@ import {
 import { cva } from "class-variance-authority";
 
 import { Button, type ButtonProps } from "./button";
-import { ModalOverlay } from "@/lib/overlay";
+import { ModalOverlay, ModalPartsBackdrop, ModalPartsPortal, type ModalPartsBackdropProps, type ModalPartsPortalProps } from "@/lib/overlay";
 import { cn } from "@/lib/utils";
 
 type AlertDialogContextValue = {
@@ -145,6 +145,20 @@ const AlertDialog = forwardRef<BridgeViewRef, AlertDialogProps>(
 );
 AlertDialog.displayName = "AlertDialog";
 
+export type AlertDialogPortalProps = ModalPartsPortalProps;
+export type AlertDialogOverlayProps = ModalPartsBackdropProps;
+
+function AlertDialogPortal(props: AlertDialogPortalProps) {
+  const dialog = useAlertDialogContext("AlertDialogPortal");
+  return <ModalPartsPortal {...props} visible={dialog.open} triggerRef={dialog.triggerRef} onClose={() => dialog.setOpen(false)} dismissOnEscape={false} />;
+}
+
+const AlertDialogOverlay = forwardRef<BridgeViewRef, AlertDialogOverlayProps>((props, ref) => {
+  const dialog = useAlertDialogContext("AlertDialogOverlay");
+  return <ModalPartsBackdrop {...props} ref={ref} visible={dialog.open} triggerRef={dialog.triggerRef} />;
+});
+AlertDialogOverlay.displayName = "AlertDialogOverlay";
+
 export type AlertDialogTriggerProps = PressableProps & {
 
   children?: ReactNode;
@@ -205,6 +219,7 @@ const AlertDialogContent = forwardRef<BridgeViewRef, AlertDialogContentProps>(
         triggerRef={dialog.triggerRef}
         accessibilityRole="alertdialog"
         aria-labelledby={dialog.titleId}
+        aria-describedby={dialog.descriptionId}
         dismissOnBackdrop={false}
         dismissOnEscape={false}
       >
@@ -212,7 +227,6 @@ const AlertDialogContent = forwardRef<BridgeViewRef, AlertDialogContentProps>(
           <View
             ref={ref}
             nativeID={nativeID ?? dialog.contentId}
-            aria-describedby={dialog.descriptionId}
             className={cn(alertDialogContentVariants({ size }), className)}
             {...props}
           >
@@ -403,6 +417,8 @@ AlertDialogCancel.displayName = "AlertDialogCancel";
 
 export {
   AlertDialog,
+  AlertDialogPortal,
+  AlertDialogOverlay,
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,

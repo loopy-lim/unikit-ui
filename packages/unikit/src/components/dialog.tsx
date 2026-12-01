@@ -24,7 +24,7 @@ import {
 } from "@unikit-bridge/ui/primitives";
 
 import { Button } from "./button";
-import { ModalOverlay } from "../lib/overlay";
+import { ModalOverlay, ModalPartsBackdrop, ModalPartsPortal, type ModalPartsBackdropProps, type ModalPartsPortalProps } from "../lib/overlay";
 import { cn } from "../lib/utils";
 
 type DialogContextValue = {
@@ -96,6 +96,20 @@ const Dialog = forwardRef<BridgeViewRef, DialogProps>(
   },
 );
 Dialog.displayName = "Dialog";
+
+export type DialogPortalProps = ModalPartsPortalProps;
+export type DialogOverlayProps = ModalPartsBackdropProps;
+
+function DialogPortal(props: DialogPortalProps) {
+  const dialog = useDialogContext("DialogPortal");
+  return <ModalPartsPortal {...props} visible={dialog.open} triggerRef={dialog.triggerRef} onClose={() => dialog.setOpen(false)} />;
+}
+
+const DialogOverlay = forwardRef<BridgeViewRef, DialogOverlayProps>((props, ref) => {
+  const dialog = useDialogContext("DialogOverlay");
+  return <ModalPartsBackdrop {...props} ref={ref} visible={dialog.open} triggerRef={dialog.triggerRef} onDismiss={() => dialog.setOpen(false)} />;
+});
+DialogOverlay.displayName = "DialogOverlay";
 
 export type DialogTriggerProps = PressableProps & {
 
@@ -312,6 +326,8 @@ DialogDescription.displayName = "DialogDescription";
 
 export {
   Dialog,
+  DialogPortal,
+  DialogOverlay,
   DialogClose,
   DialogContent,
   DialogDescription,

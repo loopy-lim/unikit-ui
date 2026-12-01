@@ -28,7 +28,7 @@ import {
 } from "@unikit-bridge/ui/primitives";
 import { cva } from "class-variance-authority";
 
-import { ModalOverlay, type ModalOverlayPosition } from "@/lib/overlay";
+import { ModalOverlay, ModalPartsBackdrop, ModalPartsPortal, type ModalOverlayPosition, type ModalPartsBackdropProps, type ModalPartsPortalProps } from "@/lib/overlay";
 import { cn } from "@/lib/utils";
 
 type DrawerContextValue = {
@@ -121,6 +121,20 @@ const Drawer = forwardRef<BridgeViewRef, DrawerProps>(
   },
 );
 Drawer.displayName = "Drawer";
+
+export type DrawerPortalProps = ModalPartsPortalProps;
+export type DrawerOverlayProps = ModalPartsBackdropProps;
+
+function DrawerPortal(props: DrawerPortalProps) {
+  const drawer = useDrawerContext("DrawerPortal");
+  return <ModalPartsPortal {...props} visible={drawer.open} triggerRef={drawer.triggerRef} onClose={() => drawer.setOpen(false)} />;
+}
+
+const DrawerOverlay = forwardRef<BridgeViewRef, DrawerOverlayProps>((props, ref) => {
+  const drawer = useDrawerContext("DrawerOverlay");
+  return <ModalPartsBackdrop {...props} ref={ref} visible={drawer.open} triggerRef={drawer.triggerRef} onDismiss={() => drawer.setOpen(false)} />;
+});
+DrawerOverlay.displayName = "DrawerOverlay";
 
 export type DrawerTriggerProps = PressableProps & {
 
@@ -323,12 +337,12 @@ const DrawerContent = forwardRef<BridgeViewRef, DrawerContentProps>(
         triggerRef={drawer.triggerRef}
         accessibilityRole="dialog"
         aria-labelledby={drawer.titleId}
+        aria-describedby={drawer.descriptionId}
       >
         <DrawerDirectionContext.Provider value={direction}>
           <View
             ref={ref}
             nativeID={nativeID ?? drawer.contentId}
-            aria-describedby={drawer.descriptionId}
             className={cn(drawerContentVariants({ direction }), className)}
             style={mergedStyle}
             {...props}
@@ -439,6 +453,8 @@ DrawerDescription.displayName = "DrawerDescription";
 
 export {
   Drawer,
+  DrawerPortal,
+  DrawerOverlay,
   DrawerTrigger,
   DrawerClose,
   DrawerContent,

@@ -1,5 +1,6 @@
 import {
   createContext,
+  forwardRef,
   useCallback,
   useContext,
   useEffect,
@@ -11,6 +12,7 @@ import {
 
 import {
   Portal,
+  Pressable,
   View,
   getViewport,
   measureInWindow,
@@ -19,6 +21,8 @@ import {
   useReposition,
   useScrollLock,
   type BridgeRole,
+  type BridgeViewRef,
+  type ViewProps,
 } from "@unikit-bridge/ui/primitives";
 
 import { cn } from "./utils";
@@ -61,6 +65,51 @@ export type ModalOverlayProps = {
 
 const NOOP = () => {};
 
+export type ModalPartsPortalProps = { children?: ReactNode };
+export type ModalPartsBackdropProps = ViewProps;
+
+type ModalPartsScope = { trigger: unknown; surface: React.RefObject<HTMLElement | null> };
+const ModalPartsContext = createContext<ModalPartsScope | null>(null);
+
+export function ModalPartsPortal({
+  visible,
+  onClose,
+  triggerRef,
+  dismissOnEscape = true,
+  children,
+}: ModalPartsPortalProps & Pick<ModalOverlayProps, "visible" | "onClose" | "triggerRef" | "dismissOnEscape">) {
+  const surface = useRef<HTMLElement | null>(null);
+  const scope = useMemo(() => ({ trigger: triggerRef, surface }), [triggerRef]);
+  useOverlayFocus(surface, visible, triggerRef);
+  useDismiss(dismissOnEscape ? onClose : NOOP, visible);
+  useScrollLock(visible);
+  return (
+    <Portal visible={visible} onRequestClose={dismissOnEscape ? onClose : NOOP}>
+      <ModalPartsContext.Provider value={scope}>{children}</ModalPartsContext.Provider>
+    </Portal>
+  );
+}
+
+export const ModalPartsBackdrop = forwardRef<BridgeViewRef, ModalPartsBackdropProps & {
+  onDismiss?: () => void;
+  visible: boolean;
+  triggerRef: unknown;
+}>(({ className, style, children, onDismiss, visible, triggerRef, ...props }, ref) => {
+  const scope = useContext(ModalPartsContext);
+  if (!visible && scope?.trigger !== triggerRef) return null;
+  return <View
+    {...props}
+    ref={ref}
+    aria-hidden
+    style={{ ...MODAL_WRAPPER_STYLE, ...style }}
+    className={cn("z-50 bg-black/50 unikit-backdrop-in", className)}
+  >
+    {children}
+    {visible && onDismiss ? <Pressable focusable={false} className="absolute inset-0" onPress={onDismiss} /> : null}
+  </View>;
+});
+ModalPartsBackdrop.displayName = "ModalPartsBackdrop";
+
 export function ModalOverlay({
   visible,
   onClose,
@@ -76,10 +125,30 @@ export function ModalOverlay({
   dismissOnBackdrop = true,
   dismissOnEscape = true,
 }: ModalOverlayProps) {
+  const parts = useContext(ModalPartsContext);
+  const explicitSurface = parts?.trigger === triggerRef ? parts?.surface : undefined;
   const contentRef = useRef<HTMLElement | null>(null);
-  useOverlayFocus(contentRef, visible, triggerRef);
-  useDismiss(onClose, visible && dismissOnEscape);
-  useScrollLock(visible);
+  const manageLifecycle = visible && !explicitSurface;
+  useOverlayFocus(contentRef, manageLifecycle, triggerRef);
+  useDismiss(dismissOnEscape ? onClose : NOOP, manageLifecycle);
+  useScrollLock(manageLifecycle);
+  const surface = (
+    <View
+      ref={explicitSurface ?? contentRef}
+      focusable={false}
+      aria-modal
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
+      aria-labelledby={ariaLabelledBy}
+      aria-describedby={ariaDescribedBy}
+      pointerEvents="box-none"
+      style={MODAL_WRAPPER_STYLE}
+      className={cn("flex", POSITION_CLASSES[position], className)}
+    >
+      {children}
+    </View>
+  );
+  if (explicitSurface) return surface;
   return (
     <Portal
       visible={visible}
@@ -91,21 +160,7 @@ export function ModalOverlay({
           : "bg-black/50 unikit-backdrop-in"
       }
     >
-      <View
-        ref={contentRef}
-        focusable={false}
-        aria-modal
-        accessibilityRole={accessibilityRole}
-        accessibilityLabel={accessibilityLabel}
-        aria-labelledby={ariaLabelledBy}
-        aria-describedby={ariaDescribedBy}
-        pointerEvents="box-none"
-
-        style={MODAL_WRAPPER_STYLE}
-        className={cn("flex", POSITION_CLASSES[position], className)}
-      >
-        {children}
-      </View>
+      {surface}
     </Portal>
   );
 }
