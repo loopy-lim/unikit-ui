@@ -1,0 +1,9 @@
+appId: com.anonymous.unikitexpo
+---
+- openLink: ${DEMO_URL}
+- runFlow:
+    when:
+      platform: iOS
+      visible: "열기|Open"
+    commands:
+      - tapOn: "열기|Open"

@@ -42,7 +42,9 @@ function RootShell() {
             headerShown: false,
             contentStyle: { backgroundColor: "transparent" },
           }}
-        />
+        >
+          <Stack.Screen name="parity" options={{ fullScreenGestureEnabled: false }} />
+        </Stack>
         <ShowcaseToaster />
       </SafeAreaProvider>
     </View>

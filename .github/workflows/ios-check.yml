@@ -9,6 +9,7 @@ on:
       - "apps/expo/**"
       - "fixtures/parity/**"
       - ".maestro/z-parity*.yaml"
+      - ".maestro/helpers/open-demo-link.yaml"
       - ".github/workflows/ios-check.yml"
       - "bun.lock"
 

@@ -29,7 +29,7 @@ export function ParityScenario({ footer, dialogBeforeActions }: { footer?: React
       <View className="gap-2">
         <Text className="text-sm font-medium text-card-foreground">목록 간격</Text>
         <Select name="density" defaultValue="일반" value={density} onValueChange={setDensity}>
-          <SelectTrigger accessibilityLabel="목록 간격">
+          <SelectTrigger accessibilityLabel="목록 간격" testID="parity-density-trigger">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
