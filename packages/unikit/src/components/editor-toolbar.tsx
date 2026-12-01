@@ -236,6 +236,7 @@ const EditorToolbar = forwardRef<BridgeViewRef, EditorToolbarProps>(
           disabled={disabled}
           value={formats.filter((v) => BLOCK_FORMATS.includes(v as EditorFormat))}
           onValueChange={handleFormatsChange(BLOCK_FORMATS)}
+          className="max-w-full flex-wrap"
           accessibilityLabel="블록 서식"
         >
           <ToggleGroupItem value="h1" accessibilityLabel="제목 1">

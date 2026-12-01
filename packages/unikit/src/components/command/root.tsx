@@ -222,7 +222,7 @@ export const Command = forwardRef<BridgeViewRef, CommandProps>(
         <View
           ref={ref}
           className={cn(
-            "h-full w-full overflow-hidden rounded-md bg-popover text-popover-foreground",
+            "w-full overflow-hidden rounded-md bg-popover text-popover-foreground web:h-full",
             className,
           )}
           {...props}

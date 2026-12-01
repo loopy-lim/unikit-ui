@@ -39,6 +39,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@unikit-bridge/ui";
+import { useIconColors } from "../../lib/token-colors";
 
 export function Stack({ children }: { children: ReactNode }) {
   return <View className="flex flex-col gap-4">{children}</View>;
@@ -74,6 +75,7 @@ export function ButtonDemoVariants() {
 }
 
 export function ButtonDemoSizes() {
+  const icons = useIconColors();
   return (
     <View className="flex flex-row flex-wrap items-center justify-center gap-3">
       <Button variant="default" size="sm">
@@ -86,7 +88,7 @@ export function ButtonDemoSizes() {
         크게
       </Button>
       <Button variant="default" size="icon" accessibilityLabel="추가">
-        <Plus size={16} />
+        <Plus size={16} color={icons.onPrimary} />
       </Button>
     </View>
   );
@@ -245,7 +247,7 @@ export function ToggleDemo() {
 
 export function TabsDemo() {
   return (
-    <Tabs defaultValue="account">
+    <Tabs defaultValue="account" className="w-full">
       <TabsList variant="line">
         <TabsTrigger value="account">계정</TabsTrigger>
         <TabsTrigger value="profile">프로필</TabsTrigger>

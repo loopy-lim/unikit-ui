@@ -64,6 +64,7 @@ import {
   Textarea,
 } from "@unikit-bridge/ui";
 import { Pressable, Text, View } from "@unikit-bridge/ui/primitives";
+import { ScrollView } from "react-native";
 
 import {
   DEMO_MODELS,
@@ -115,10 +116,10 @@ export function ChatHeader({
   return (
           <>
           {/** 헤더 — 뒤로 · 제목 · 모델 선택 · ⋯ 오버플로우(새 대화·설정) */}
-          <View className="flex-row items-center gap-1 border-b border-border px-4 py-2">
+          <View className="flex-row items-center gap-1 border-b border-border px-2 py-2">
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               accessibilityLabel="데모 홈으로"
               onPress={onBack}
             >
@@ -127,17 +128,12 @@ export function ChatHeader({
             <Avatar className="size-8">
               <AvatarFallback>무</AvatarFallback>
             </Avatar>
-            <View className="min-w-0 flex-1 flex-row items-center gap-2 px-1">
-              <Text
-                className="font-sans text-base font-semibold text-foreground"
-                numberOfLines={1}
-              >
-                UniKit UI 도우미
-              </Text>
-              <Badge variant="secondary" className="px-1.5 py-0">
-                데모
-              </Badge>
-            </View>
+            <Text
+              className="min-w-0 flex-1 px-1 font-sans text-sm font-semibold text-foreground"
+              numberOfLines={1}
+            >
+              UniKit UI 도우미
+            </Text>
             <Select
               value={model.id}
               onValueChange={(id) => {
@@ -145,7 +141,7 @@ export function ChatHeader({
                 if (next) onModelChange(next);
               }}
             >
-              <SelectTrigger className="h-9 w-28">
+              <SelectTrigger className="h-9 w-24">
                 <SelectValue placeholder="모델" />
               </SelectTrigger>
               <SelectContent>
@@ -207,8 +203,12 @@ export function ChatBody({
           <>
           {/** 본문 — 대화가 없으면 추천 질문, 있으면 스트리밍 목록 */}
           {messages.length === 0 ? (
-            <View className="flex-1 items-center justify-center px-6 pb-10">
-              <Empty className="w-full max-w-sm">
+            <ScrollView
+              className="flex-1"
+              contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center" }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <Empty className="w-full max-w-sm px-4 py-4">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <Sparkles size={20} color={icons.muted} />
@@ -238,7 +238,7 @@ export function ChatBody({
                   ))}
                 </EmptyContent>
               </Empty>
-            </View>
+            </ScrollView>
           ) : (
             <MessageScrollerProvider>
               <MessageScroller className="w-full flex-1">

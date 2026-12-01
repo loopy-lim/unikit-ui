@@ -69,12 +69,9 @@ export default function ComponentScreen() {
                 컴포넌트
               </Text>
             </Pressable>
-            <View className="mt-2 flex-row items-baseline gap-2">
+            <View className="mt-2 flex-row flex-wrap items-baseline gap-x-2 gap-y-1">
               <Text className="font-sans text-2xl font-bold tracking-tight text-foreground">
                 {entry.title}
-              </Text>
-              <Text className="font-sans text-sm text-muted-foreground">
-                {entry.subtitle}
               </Text>
               {entry.webOnly ? (
                 <Badge variant="outline" className="px-1.5 py-0 text-xs">
@@ -82,6 +79,9 @@ export default function ComponentScreen() {
                 </Badge>
               ) : null}
             </View>
+            <Text className="mt-1 font-sans text-sm text-muted-foreground">
+              {entry.subtitle}
+            </Text>
             <Text className="mt-1 font-sans text-xs leading-relaxed text-muted-foreground">
               {entry.description}
             </Text>
@@ -90,12 +90,12 @@ export default function ComponentScreen() {
           {/* 대표 미리보기 (Preview) — 주 무대 */}
           {primarySlide ? (
             <View className="mb-7">
-              {entry.webOnly || ["card", "table"].includes(entry.slug) ? (
+              {entry.webOnly || ["card", "table", "sidebar"].includes(entry.slug) ? (
                 <View className="py-2 items-center justify-center">
                   {primarySlide.element}
                 </View>
               ) : (
-                <View className="min-h-36 items-center justify-center rounded-2xl border border-border/50 bg-card/60 p-6">
+                <View className="min-h-36 items-center justify-center rounded-2xl border border-border/50 bg-card/60 p-4">
                   {primarySlide.element}
                 </View>
               )}
@@ -130,7 +130,7 @@ export default function ComponentScreen() {
                 onPress={() =>
                   router.replace(`/component/${neighbors.prev!.slug}`)
                 }
-                className="flex-1 rounded-xl border border-border/50 bg-card/60 p-3.5 active:bg-muted/40 active:opacity-85"
+                className="min-w-0 flex-1 rounded-xl border border-border/50 bg-card/60 p-3 active:bg-muted/40 active:opacity-85"
                 accessibilityLabel={`이전 컴포넌트: ${neighbors.prev.title}`}
               >
                 <Text className="font-sans text-xs text-muted-foreground">
@@ -138,7 +138,7 @@ export default function ComponentScreen() {
                 </Text>
                 <View className="mt-0.5 flex-row items-center gap-1">
                   <ChevronLeft size={13} color={icons.fg} />
-                  <Text className="font-sans text-sm font-medium text-foreground">
+                  <Text numberOfLines={1} className="shrink font-sans text-sm font-medium text-foreground">
                     {neighbors.prev.title}
                   </Text>
                 </View>
@@ -149,14 +149,14 @@ export default function ComponentScreen() {
                 onPress={() =>
                   router.replace(`/component/${neighbors.next!.slug}`)
                 }
-                className="flex-1 rounded-xl border border-border/50 bg-card/60 p-3.5 active:bg-muted/40 active:opacity-85"
+                className="min-w-0 flex-1 rounded-xl border border-border/50 bg-card/60 p-3 active:bg-muted/40 active:opacity-85"
                 accessibilityLabel={`다음 컴포넌트: ${neighbors.next.title}`}
               >
                 <Text className="font-sans text-xs text-muted-foreground text-right">
                   다음
                 </Text>
                 <View className="mt-0.5 flex-row items-center justify-end gap-1">
-                  <Text className="font-sans text-sm font-medium text-foreground">
+                  <Text numberOfLines={1} className="shrink text-right font-sans text-sm font-medium text-foreground">
                     {neighbors.next.title}
                   </Text>
                   <ChevronRight size={13} color={icons.fg} />

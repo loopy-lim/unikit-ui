@@ -61,9 +61,9 @@ function ScrollAreaDemo() {
 /** Carousel — 이전/다음 버튼(끝에서 비활성 전환 관찰) */
 function CarouselDemo() {
   return (
-    <View className="px-12">
+    <View className="w-full px-10">
       <Carousel>
-        <CarouselContent>
+        <CarouselContent className="h-24">
           {["하나", "둘", "셋", "넷", "다섯"].map((label, index) => (
             <CarouselItem key={label}>
               <View className="flex h-24 items-center justify-center rounded-lg border bg-muted">
@@ -74,8 +74,8 @@ function CarouselDemo() {
             </CarouselItem>
           ))}
         </CarouselContent>
-        <CarouselPrevious accessibilityLabel="이전 슬라이드" />
-        <CarouselNext accessibilityLabel="다음 슬라이드" />
+        <CarouselPrevious className="-left-10" accessibilityLabel="이전 슬라이드" />
+        <CarouselNext className="-right-10" accessibilityLabel="다음 슬라이드" />
       </Carousel>
       <Hint>
         첫 슬라이드에서는 &quot;이전&quot;, 마지막에서는 &quot;다음&quot; 버튼이
@@ -88,8 +88,8 @@ function CarouselDemo() {
 /** Sidebar — 고정(트리거로 접힘) */
 function SidebarFixedDemo() {
   return (
-    <SidebarProvider className="h-56 rounded-md border web:min-h-0">
-      <Sidebar collapsible="offcanvas">
+    <SidebarProvider className="h-56 overflow-hidden rounded-md border border-border web:min-h-0">
+      <Sidebar className="max-w-32" collapsible="offcanvas">
         <SidebarHeader className="p-3">
           <Badge variant="secondary" className="self-start">
             UniKit UI
@@ -114,10 +114,10 @@ function SidebarFixedDemo() {
           </SidebarGroup>
         </SidebarContent>
       </Sidebar>
-      <SidebarInset className="gap-2 p-3">
+      <SidebarInset className="w-auto min-w-0 gap-2 p-3">
         <View className="flex flex-row items-center gap-2">
           <SidebarTrigger accessibilityLabel="사이드바 접기" />
-          <Text className="font-sans text-sm font-medium text-foreground">
+          <Text className="shrink font-sans text-sm font-medium text-foreground">
             본문 영역
           </Text>
         </View>
@@ -132,7 +132,7 @@ function SidebarFixedDemo() {
 /** Sidebar — isMobile prop: 시트로 전환 */
 function SidebarMobileDemo() {
   return (
-    <SidebarProvider isMobile className="h-24 rounded-md border web:min-h-0">
+    <SidebarProvider isMobile className="min-h-24 rounded-md border border-border web:min-h-0">
       <Sidebar collapsible="offcanvas">
         <SidebarContent>
           <SidebarGroup>
@@ -153,8 +153,8 @@ function SidebarMobileDemo() {
       <SidebarInset className="gap-1 p-3">
         <View className="flex flex-row items-center gap-2">
           <SidebarTrigger accessibilityLabel="사이드바 시트 열기" />
-          <Text className="font-sans text-sm text-foreground">
-            isMobile — 트리거를 누르면 시트가 열려요.
+          <Text className="shrink font-sans text-sm text-foreground">
+            트리거를 누르면 시트가 열려요.
           </Text>
         </View>
       </SidebarInset>

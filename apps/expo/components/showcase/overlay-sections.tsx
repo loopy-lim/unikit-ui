@@ -73,14 +73,14 @@ import {
 } from "@unikit-bridge/ui";
 
 import type { CatalogEntry } from "./catalog";
-import { Hint, outlineTriggerClass, WebOnlyNotice } from "./section";
+import { DemoLabel, Hint, outlineTriggerClass, WebOnlyNotice } from "./section";
 
 /** Dialog — 열림·닫힘·바깥 눌림·(웹)ESC 닫힘 */
 function DialogDemo() {
   return (
     <Dialog>
       <DialogTrigger className={outlineTriggerClass}>
-        <Text>Dialog 열기</Text>
+        <DemoLabel>Dialog 열기</DemoLabel>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -113,7 +113,7 @@ function AlertDialogDemo() {
   return (
     <AlertDialog>
       <AlertDialogTrigger className={outlineTriggerClass}>
-        <Text>AlertDialog 열기</Text>
+        <DemoLabel>AlertDialog 열기</DemoLabel>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -139,7 +139,7 @@ function SheetDemo() {
   return (
     <Sheet>
       <SheetTrigger className={outlineTriggerClass}>
-        <Text>Sheet 열기</Text>
+        <DemoLabel>Sheet 열기</DemoLabel>
       </SheetTrigger>
       <SheetContent side="bottom">
         <SheetHeader>
@@ -166,7 +166,7 @@ function DrawerDemo() {
   return (
     <Drawer>
       <DrawerTrigger className={outlineTriggerClass}>
-        <Text>Drawer 열기</Text>
+        <DemoLabel>Drawer 열기</DemoLabel>
       </DrawerTrigger>
       <DrawerContent>
         <DrawerHeader>
@@ -188,7 +188,7 @@ function PopoverDemo() {
   return (
     <Popover>
       <PopoverTrigger className={outlineTriggerClass}>
-        <Text>알림 보기</Text>
+        <DemoLabel>알림 보기</DemoLabel>
       </PopoverTrigger>
       <PopoverContent>
         <PopoverHeader>
@@ -212,7 +212,7 @@ function TooltipDemo() {
           className={cn(outlineTriggerClass, "h-8 w-8 px-0")}
           accessibilityLabel="툴팁 열기"
         >
-          <Text>?</Text>
+          <DemoLabel>?</DemoLabel>
         </TooltipTrigger>
         <TooltipContent side="top">
           누르면 뜨고 3초 후 자동으로 닫혀요
@@ -242,7 +242,7 @@ function DropdownMenuDemo() {
             <DropdownMenuItem disabled>관리자 콘솔 (비활성)</DropdownMenuItem>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <Text>더 보기</Text>
+                <DemoLabel>더 보기</DemoLabel>
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
                 <DropdownMenuItem>내보내기</DropdownMenuItem>
@@ -280,7 +280,7 @@ function ContextMenuDemo() {
         <ContextMenuItem>붙여넣기</ContextMenuItem>
         <ContextMenuSub>
           <ContextMenuSubTrigger>
-            <Text>공유</Text>
+            <DemoLabel>공유</DemoLabel>
           </ContextMenuSubTrigger>
           <ContextMenuSubContent>
             <ContextMenuItem>링크 복사</ContextMenuItem>
