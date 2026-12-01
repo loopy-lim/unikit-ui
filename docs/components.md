@@ -395,7 +395,7 @@ shadcn 카탈로그 잔여 33종을 전량 이식해 UniKit UI는 61종 전부�
 | `dialog` | `Dialog` 외 7종 | 중앙 모달. 열림 상태는 React state+context, 포털·백드롭·포커스 트랩/복귀·ESC 닫기·배경 스크롤 잠금은 오버레이 훈 담당. role=dialog·aria-modal |
 | `alert-dialog` | `AlertDialog` 외 9종 | 확인 모달(Action/Cancel). 원본 grid 레이아웃은 flex 스택으로 근사, Media·Title 배치 일부 소실 |
 | `sheet` | `Sheet` 외 7종 | 측면 슬라이드 패널(side top/bottom/left/right). ModalOverlay 방향별 배치 |
-| `drawer` | `Drawer` 외 7종 | 바닥 슬라이드 패널. useDrag로 아래 드래그 닫기(다른 방향 드래그는 미지원) |
+| `drawer` | `Drawer` 외 7종 | 4방향 슬라이드 패널. 핸들 드래그로 닫기 — 추적·고무줄 저항·스냅백이 UI 스레드 모션 값으로 도네요(사이클 110, JS 스레드가 바빠도 손가락을 따라가요) |
 | `popover` | `Popover` 외 6종 | 앵커 팝오버(비모달). 앵커 위치 계산(side/align/offset), 열림 중 스크롤·리사이즈 시 재계산(웹) |
 | `hover-card` | `HoverCard` 외 2종 | 호버 카드. 웹 지연 개방(setTimeout), 네이티브는 탭 토글(hover 없음) |
 | `tooltip` | `Tooltip` 외 3종 | 짧은 힌트. 트리거 aria-describedby 연결, delayDuration 지연 |
@@ -420,9 +420,9 @@ shadcn 카탈로그 잔여 33종을 전량 이식해 UniKit UI는 61종 전부�
 | `input-otp` | `InputOTP` 외 3종 | OTP 입력. 숨은 TextInput 하나로 값 분배·자동 포커스 이동·붙여넣기 분배 |
 | `input-group` | `InputGroup` 외 5종 | 입력 묶음(애드온·버튼·텍스트 조립). 기존 input·field 재사용 |
 | `form` | `Form` 외 6종+훅 | react-hook-form 연동(선택 peer). FormField·FormItem 등 shadcn API 유지, 오류 메시지 aria 연결 |
-| `slider` | `Slider` | 브리지 useDrag 기반 슬라이더. 웹 방향키 값 조정, 트랙 전체 드래그 조작(수평 전용) |
+| `slider` | `Slider` | 수평·수직, 다중 썸. 단일 썸은 최솟값부터 채우고 범위는 썸 사이를 채워요. 썸·채움은 UI 스레드 모션 값으로 추적하고(사이클 110) 값 커밋·`onValueChange`는 매 이동마다 JS에서 일어나요. 웹은 방향키 조정 |
 | `resizable` | `ResizablePanelGroup` 외 2종 | 크기 조절 패널. useDrag 드래그 리사이즈(키보드 리사이즈는 미지원) |
-| `scroll-area` | `ScrollArea`·`ScrollBar` | 스크롤 영역. 브리지 ScrollView 프리미티브(웹 overflow div), 커스텀 스크롤바는 미지원 셸 |
+| `scroll-area` | `ScrollArea`·`ScrollBar` | 스크롤 영역. 웹은 커스텀 세로 막대 기본(브라우저 막대 숨김), 네이티브 기본은 OS 인디케이터 — `<ScrollBar />`을 직접 넘기면 네이티브에도 커스텀 막대가 나와요(사이클 110) |
 | `calendar` | `Calendar` | 달력. 월 이동 + 6주 날짜 격자 직접 구현(role=grid/gridcell), 단일 선택(다중·범위는 미지원) |
 
 ### 데이터 시각화·복합 5종
@@ -430,7 +430,7 @@ shadcn 카탈로그 잔여 33종을 전량 이식해 UniKit UI는 61종 전부�
 | 이름 | 컴포넌트 | 요점 |
 |---|---|---|
 | `chart` | `ChartContainer` 외 17종 | 선언형 차트(막대·선·영역·파이/도넛·레이더 시리즈 + 축·그리드·참조선·툴팁·범례·브러시·줌; 막대 스택 `stackId`·다중 y축 `yAxisId` 지원). recharts 제거, 렌더러는 `@unikit-bridge/ui/chart` 진입점, 시리즈 색은 `--chart-1..5` 토큰(소비자 소유) |
-| `carousel` | `Carousel` 외 4종 | 캐러셀. 네이티브 ScrollView paging / 웹 scroll-snap, ArrowLeft/Right 아이콘 버튼 |
+| `carousel` | `Carousel` 외 4종 | 캐러셀. 네이티브 ScrollView paging(항목 폭은 뷰포트 실측 — 사이클 110 수정) / 웹 scroll-snap, ArrowLeft/Right 아이콘 버튼 |
 | `sidebar` | `Sidebar` 외 22종 | 사이드바 블록. sheet+collapsible 조립, 원본의 쿠키·컨테이너 쿼리는 제거 |
 | `sonner` | `Toaster`·`toast()` | 토스트. 모듈 저장소 큐 + 전역 `toast()` 함수, Portal + role=status 라이브 영역 |
 | `spinner` | `Spinner` | 로딩 스피너. View 원호 조형, 웹 `web:animate-spin`(네이티브는 정적) |
@@ -551,6 +551,8 @@ import { MarkdownEditor } from "@unikit-bridge/ui/editor";
 | `onStateChange` | `(state: MarkdownEditorState) => void` | `ready`·`formats`(활성 서식)·`canUndo`·`canRedo`·`chars` — 커스텀 툴바·글자 수 표시에 사용 |
 | `placeholder` | `string` | 빈 문서 안내 문구(교체 시 에디터를 다시 만들지 않고 장식만 갱신) |
 | `toolbar` | `boolean` | 기본 `true` — 내장 `EditorToolbar` 렌더. `false`면 본문만(도그푸딩 앱처럼 앱 소유 크롬) |
+| `autoHeight` | `boolean` | 기본 `false`(화면을 채우는 `flex-1` 에디터). `true`면 본문 높이를 번들이 보고하고(`height` 메시지) WebView가 그 높이를 따라가요. 실행 중 바꿀 수 있어요(사이클 110) |
+| `minHeight` | `number` | `autoHeight`일 때의 최소 높이(dp). 기본 160 |
 | `className` | `string` | 루트 래퍼 추가 클래스 |
 
 ref(`MarkdownEditorHandle`)는 `setMarkdown(markdown)`(문서 교체 — 히스토리 초기화, `onChange` 미발화), `runFormat(format)`(bold·h1 등 9종 토글), `runCommand("undo"|"redo")` 세 가지예요. 포맷·명령 값은 `EditorToolbar`와 같은 `EDITOR_FORMATS` 계약을 공유해요.
@@ -564,6 +566,7 @@ ref(`MarkdownEditorHandle`)는 `setMarkdown(markdown)`(문서 교체 — 히스�
 네이티브 렌더러가 WebView를 어떻게 다루는지는 소비자 화면 구성에 영향을 주는 계약이라 적어둬요.
 
 - **키보드가림 보정** — 키보드가 열리면 라이브러리가 키보드 상단과 에디터 래퍼 바닥이 겹치는 높이를 실측(`measureInWindow` ↔ `Keyboard` 이벤트의 `screenY`)해 그만큼 래퍼에 바닥 여백을 넣어요. 소비자가 `KeyboardAvoidingView` 등으로 에디터를 이미 키보드 위로 올려 두면 겹침이 0이 되어 아무것도 덧붙이지 않아요(이중 회피 없음). 엣지투엣지 안드로이드에서는 `adjustResize`가 창을 줄이지 않으므로(Expo 기본) 이 보정이 없으면 입력 줄이 키보드 밑에 가려져요 — 2026-11-30 에뮬레이터 실측. 입력이나 뷰포트 축소로 캐럿이 화면 아래에 가까워지면 번들이 약 24px의 여유를 확보해요.
+- **자동 높이** — `autoHeight`면 번들이 `<html class="unikit-auto-height">`를 켜 편집 컨테이너의 `height:auto`로 두고, `ResizeObserver`로 콘텐츠 높이(CSS px = dp)가 바뀔 때만 `height` 메시지를 보내요. RN은 1px 미만 변화를 무시하고 WebView 높이를 `max(minHeight, 콘텐츠 높이)`로 맞춰요(높이 보고 → WebView 높이 → 페이지 `resize` → 같은 값이라 재보고 0 — 헤드리스 테스트가 고정을 확인).
 - **테마 전환은 재로드하지 않아요** — 번들 HTML의 다크 클래스는 마운트·재로드 시점에만 정해지고(첫 페인트용), 실행 중 전환은 `theme` 메시지로 라이브 문서의 클래스만 바꿔요. 실행 취소 이력·캐럿·키보드가 보존돼요.
 - **장애 복구** — 렌더러 종료·로드 오류·`ready` 미도착(첫 마운트나 교체 요청부터 10초)이면 WebView 인스턴스를 새로 마운트해요. 첫 실패는 즉시, 이어지는 실패는 1·2·4·8초 간격으로 교체해요. 다섯 번의 교체가 모두 실패하면 중단하고 앱이 전면으로 돌아올 때 다시 시도해요. 복구 동안 `onStateChange`는 `ready: false`와 초기 서식·실행 취소·다시 실행 상태를 보내요. 문서는 마지막으로 받은 `change` 또는 호출한 `setMarkdown`의 내용으로 복원하고 실행 취소 이력은 비워요.
 - **명령 손실 감지** — ref 명령(`setMarkdown`·`runFormat`·`runCommand`)은 응답을 기다리지 않는 설계라 명령 `id` 상관은 두지 않았어요. 대신 "페이지가 준비되지 않았다"는 상태 자체(위 `ready` 타임아웃)를 감시해요. 준비 전에 보낸 `setMarkdown`은 `init`에 실려 나중에 적용되고, `runFormat`·`runCommand`는 준비 전이면 무시돼요(툴바는 그동안 비활성).
@@ -572,7 +575,8 @@ ref(`MarkdownEditorHandle`)는 `setMarkdown(markdown)`(문서 교체 — 히스�
 
 - 설치: npm만 가능해요(엔진 HTML 번들은 빌드 산출물이라 레지스트리 소스 복사로 배포할 수 없어요 — 웹 카탈로그의 editor 항목은 "npm 전용"으로 표기돼요). 웹은 `@tiptap/react`·`@tiptap/starter-kit`·`@tiptap/markdown`·`@tiptap/extensions`·`@tiptap/pm`, 네이티브는 `react-native-webview`를 추가 설치해요(전부 선택 peer — [install.md](install.md) 참고).
 - 확장 구성은 고정(StarterKit + Markdown + Placeholder)이에요. 소비자 확장 주입은 미지원이고, 네이티브 캔버스 빈 곳 탭 삽입은 tiptap 맵핑 로드맵이에요.
-- 네이티브 한계(2026-11-30 실측·미실측 구분): ① 에디터를 한 번도 탭하지 않은 채 툴바 버튼을 누르면 서식은 적용되지만 키보드는 열리지 않아요(안드로이드 에뮬레이터 실측 — WebView의 프로그램 포커스에는 IME가 따라오지 않아요. iOS는 `keyboardDisplayRequiresUserAction={false}`로 열 수 있지만 양 플랫폼 합의가 필요해 로드맵으로 남겼어요). ② iOS 동작(키보드·복구·첫 페인트)은 이 저장소의 검증 환경이 안드로이드 에뮬레이터뿐이라 코드 경로 대칭성과 정적 검토에 그쳐요 — iOS 시뮬레이터 CI(`ios-check.yml`는 apps/expo 빌드만) 확장이 남은 과제예요.
+- 네이티브 한계(2026-12-01 실측·미실측 구분): ① 에디터를 한 번도 탭하지 않은 채 툴바 버튼을 누르면 서식은 적용되지만 안드로이드에서는 키보드가 열리지 않아요. 숨은 TextInput으로 IME를 먼저 띄우는 중계를 에뮬레이터에서 실험했는데(`ImeTracker onShown`까지 도달) 160~170ms 뒤 WebView가 포커스를 되찾으면서 RN `EditText.clearFocus`가 IME를 끊고 WebView 쪽 표시 요청은 중단됐어요 — JS 영역에서 막을 수 없어 네이티브 모듈이 필요해요(docs/sdd/113 §3.5). iOS는 `keyboardDisplayRequiresUserAction={false}`(사이클 110 적용, 사적 API 스위즐 — 심사 위험은 README)로 열리지만 이 머신에 iOS가 없어 미실측이에요. ② iOS 동작(키보드·복구·첫 페인트)은 이 저장소의 검증 환경이 안드로이드 에뮬레이터뿐이라 코드 경로 대칭성과 정적 검토에 그쳐요 — iOS 시뮬레이터 CI(`ios-check.yml`는 apps/expo 빌드만) 확장이 남은 과제예요.
+- `autoHeight` 모드에서는 편집 영역이 본문 높이뿐이라 빈 문서의 빈 곳을 탭해도 텍스트 필드가 아니면 키보드가 열리지 않아요(글자 줄을 탭하세요). 키보드 가림 보정은 `autoHeight`에서도 그대로 동작해요.
 
 ---
 

@@ -11,6 +11,10 @@
 
 ### 변경
 
+- **슬라이더 단일 썸이 최솟값부터 채움** — 썸이 하나일 때 범위 채움 폭이 0이었던 것(웹·네이티브 공통)을 Radix `Slider.Range`처럼 최솟값~썸으로 고쳤어요. 네이티브에서 썸·채움은 UI 스레드 모션 값으로 그려지고 값 커밋·`onValueChange` 계약은 그대로예요. Android에서는 손잡이를 직접 잡거나 빈 트랙에서 드래그할 수 있어요.
+- **서랍·토스트 스냅백이 `transition-transform` 클래스 대신 모션 값 애니메이션** — 드래그 추적도 UI 스레드. `!dragging && "transition-transform"` 클래스가 두 컴포넌트에서 빠졌어요(사용자 지정 클래스에는 영향 없음).
+- **캐러셀 항목 폭** — 네이티브 가로 ScrollView에서 `basis-full`이 콘텐츠 컨테이너 기준이라 항목이 글자 폭으로 붕괴하던 것을 뷰포트 실측 폭(`onLayout`)으로 고쳤어요. 웹은 그대로예요.
+- **네이티브 에디터 `keyboardDisplayRequiresUserAction={false}`** — iOS에서 프로그램 포커스로 키보드가 열리게 하는 스위즐(tiptap mobile 가이드·10tap과 같은 설정, 사적 API — 심사 위험은 README). 안드로이드는 무시해요. 툴바 탭으로 키보드 열기(안드로이드)는 여전히 미지원이에요(측정: docs/sdd/113 §3.5).
 - **차트 팔레트를 디자인 토큰 시스템으로 편입** — `--chart-1`..`--chart-5` 5색 범주 팔레트(스틸 블루 앵커·청록·황·보라·장미, 비텍스트 WCAG ≥3:1)가 토큰 단일 출처에 들어가고(누적 25키), 프리셋 3종(blue·emerald·amber)에 chart 키가 추가됐어요. RN SVG용 `chartPalette()` 헬퍼가 토큰 채널을 hex로 조립해요(49fe07c).
   - **⚠ 마이그레이션**: 레지스트리 복사 소비자는 `globals.css` 토큰 블록을 최신화해야 차트 색이 나와요 — 원본 저장소에서 `bun run generate:design` 재생성물을 받거나 `--chart-1`..`--chart-5` 키를 수동으로 더하세요. npm 설치 소비자는 토큰이 패키지에 담기므로 영향이 없어요.
 
@@ -21,6 +25,9 @@
 - **네이티브 모션 선택 드라이버** — `@unikit-bridge/ui/motion` 진입점의 `installReanimatedMotion`로 Reanimated 4 드라이버를 끼울 수 있어요. 기본은 RN `Animated` 코어 구동이고 설치형 의존은 없어요(8bf6c6e).
 - **네이티브 에디터 장애 복구 감시** — 렌더러 종료(`onRenderProcessGone`·`onContentProcessDidTerminate`)·로드 오류·`ready` 미도착(10초)을 한 사고로 묶어 WebView 인스턴스를 새로 마운트해요. 첫 실패는 즉시, 이어지는 실패는 1·2·4·8초 백오프로 4회 더 시도하고 포기한 뒤 앱이 전면으로 돌아오면 다시 시도해요(백그라운드 동안은 타임아웃을 걸지 않아요). 문서는 마지막 `change` 마크다운으로 복원되고 실행 취소 이력은 비워져요. 기존 `reload()` 재사용 방식을 대체해요 — 안드로이드 공식 문서는 렌더러가 죽은 WebView의 재사용을 금지하고, 10tap은 iOS에서 reload가 HTML 문서를 되살리지 않는다고 기록해요(안드로이드 WebView 124 실측에서는 `reload()`도 되살리지만 문서가 보장하는 경로가 아니에요).
 - **네이티브 에디터 키보드 가림 보정** — 키보드가 WebView를 덮는 레이아웃(엣지투엣지 — 안드로이드 15+·Expo 기본)에서 입력 줄이 키보드 밑에 가려지던 것을 고쳤어요. 라이브러리가 키보드 상단과 에디터 바닥의 겹침을 실측해 그 높이만큼 바닥 여백을 넣고(소비자가 `KeyboardAvoidingView` 등으로 이미 피하면 0이 되어 겹치지 않아요), 입력이나 뷰포트 축소로 캐럿이 화면 아래에 가까워지면 번들이 약 24px의 여유를 확보해요.
+- **브리지 모션 값 — UI 스레드 제스처 추적** — `@unikit-bridge/ui/primitives`에 `createMotionValue`·`motionAdd`·`motionSubtract`·`motionMultiply`·`motionDivide`·`motionMap`(범위 밖 클램프)과 `useDrag({ track: { axis, map? } })`의 `offset`(읽기 전용)이 더해졌어요. `View`의 `style`에서 `translateX`·`translateY`·`scale`·`scaleX`·`scaleY`·`opacity`에 모션 값을 쓸 수 있어요. 네이티브는 RN `Animated` 노드로 UI 스레드에서, 웹은 React 재렌더 없이 구독으로 갱신돼요. `offset`은 터치 시작 좌표를 네이티브에서 기록한 이동 델타(지도 적용)라 JS 스레드가 바빠도 화면은 손가락을 따라가고, `onEnd` 뒤 0으로 돌아와요. 추적하려는 뷰가 터치 대상이어야 해요. 장식 자식은 `pointerEvents="none"`으로 두고, 터치 대상이 되는 자식에는 `dragTargetHandlers`만 붙여 부모와 responder를 공유해요. 에뮬레이터에서 확인한 범위와 남은 한계는 사이클 110 실행 증거에 기록했어요.
+- **에디터 자동 높이** — `MarkdownEditor`에 `autoHeight`(기본 `false`)·`minHeight`(기본 160) prop. 콘텐츠 높이를 번들이 보고하면 WebView 높이가 그것을 따라가요(웹은 콘텐츠에 맞는 블록). 실행 중 전환은 `autoHeight` 메시지로 처리돼요.
+- **ScrollArea 계약** — `ScrollView`에 `onContentSizeChange`·`showsVerticalScrollIndicator`·`showsHorizontalScrollIndicator`가 더해졌고, 네이티브에서도 `<ScrollBar />`을 직접 넘기면 커스텀 막대가 나와요(OS 인디케이터는 꺼짐). 네이티브 기본 경로는 OS 인디케이터 그대로예요 — `Animated.ScrollView`로 네이티브 바인딩한 첫 구현은 같은 스와이프에서 프레임이 370 → 283으로 떨어져 채택하지 않았어요(측정: docs/sdd/113).
 
 ### 수정
 

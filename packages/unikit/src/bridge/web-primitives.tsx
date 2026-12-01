@@ -2,13 +2,15 @@ import {
   forwardRef,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   type ChangeEvent,
 } from "react";
 
 import { cn } from "../lib/utils";
-import { extractUniversalTransform } from "./motion-registry";
-import type {
+import { extractUniversalTransform, type UniversalTransformValue } from "./motion-registry";
+import { subscribeMotionValues, type WebMotionValue } from "./motion-web";
+import { isBridgeMotionValue, type BridgeMotionValue, type
   BridgeImageRef,
   BridgePressableRef,
   BridgeStyle,
@@ -22,24 +24,66 @@ import type {
   ViewProps,
 } from "./types";
 
+const motionAware = (value: UniversalTransformValue | undefined): number | undefined =>
+  value === undefined ? undefined : typeof value === "number" ? value : value.get();
+
 export function resolveWebStyle(style?: BridgeStyle): React.CSSProperties | undefined {
   if (!style) return undefined;
   const extracted = extractUniversalTransform(style);
-  if (!extracted.hasTransformShorthand) {
+  if (!extracted.hasTransformShorthand && !extracted.hasMotion) {
     return style as React.CSSProperties;
   }
   const parts: string[] = [];
   if (typeof style.transform === "string" && style.transform) {
     parts.push(style.transform);
   }
-  if (extracted.translateX !== undefined) parts.push(`translateX(${extracted.translateX}px)`);
-  if (extracted.translateY !== undefined) parts.push(`translateY(${extracted.translateY}px)`);
-  if (extracted.scale !== undefined) parts.push(`scale(${extracted.scale})`);
+  const tx = motionAware(extracted.translateX);
+  const ty = motionAware(extracted.translateY);
+  const sc = motionAware(extracted.scale);
+  const sx = motionAware(extracted.scaleX);
+  const sy = motionAware(extracted.scaleY);
+  if (tx !== undefined) parts.push(`translateX(${tx}px)`);
+  if (ty !== undefined) parts.push(`translateY(${ty}px)`);
+  if (sc !== undefined) parts.push(`scale(${sc})`);
+  if (sx !== undefined) parts.push(`scaleX(${sx})`);
+  if (sy !== undefined) parts.push(`scaleY(${sy})`);
   if (extracted.rotate !== undefined) parts.push(`rotate(${extracted.rotate})`);
   return {
     ...(extracted.restStyle as React.CSSProperties | undefined),
-    transform: parts.join(" "),
+    ...(parts.length > 0 ? { transform: parts.join(" ") } : {}),
+    ...(extracted.opacity ? { opacity: extracted.opacity.get() } : {}),
   };
+}
+
+export const motionValuesOf = (style?: BridgeStyle): BridgeMotionValue[] => {
+  if (!style) return [];
+  const values: BridgeMotionValue[] = [];
+  for (const entry of Object.values(style)) {
+    if (isBridgeMotionValue(entry) && !values.includes(entry)) values.push(entry);
+  }
+  return values;
+};
+
+function useMotionStyleSync(
+  nodeRef: React.MutableRefObject<HTMLElement | null>,
+  style: BridgeStyle | undefined,
+) {
+  const styleRef = useRef(style);
+  styleRef.current = style;
+  const values = motionValuesOf(style);
+  const valuesToken = useMemo(() => ({}), values);
+  useEffect(() => {
+    if (values.length === 0) return;
+    return subscribeMotionValues(values as WebMotionValue[], () => {
+      const el = nodeRef.current;
+      const next = resolveWebStyle(styleRef.current);
+      if (!el || !next) return;
+      if (typeof next.transform === "string") el.style.transform = next.transform;
+      if (typeof next.opacity === "number" || typeof next.opacity === "string") {
+        el.style.opacity = String(next.opacity);
+      }
+    });
+  }, [valuesToken, nodeRef]);
 }
 
 const VIEW_BASE_CLASS = "flex flex-col";
@@ -84,6 +128,10 @@ const View = forwardRef<BridgeViewRef, ViewProps>(
       : baseStyle;
 
     const nodeRef = useRef<HTMLDivElement | null>(null);
+    useMotionStyleSync(
+      nodeRef as React.MutableRefObject<HTMLElement | null>,
+      style,
+    );
     const layoutRef = useRef(onLayout);
     layoutRef.current = onLayout;
     const hasLayout = onLayout !== undefined;

@@ -2,6 +2,14 @@ import { Dimensions, Platform, Share } from "react-native";
 
 import { Slot } from "./slot";
 import {
+  createMotionValue,
+  motionAdd,
+  motionDivide,
+  motionMap,
+  motionMultiply,
+  motionSubtract,
+} from "./motion-native";
+import {
   animateLayout,
   applyColorScheme,
   getViewport,
@@ -97,6 +105,12 @@ export {
   getViewport,
   applyColorScheme,
   useColorScheme,
+  createMotionValue,
+  motionAdd,
+  motionSubtract,
+  motionMultiply,
+  motionDivide,
+  motionMap,
   CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,

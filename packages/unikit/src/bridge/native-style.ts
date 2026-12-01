@@ -2,23 +2,49 @@ import type { ViewStyle } from "react-native";
 
 import {
   extractUniversalTransform,
+  type UniversalTransformValue,
 } from "./motion-registry";
-import type { BridgeStyle } from "./types";
+import type { NativeMotionNode } from "./motion-native";
+import {
+  isBridgeMotionValue,
+  type BridgeMotionValue,
+  type BridgeStyle,
+} from "./types";
 
 export type NativeTransformEntry =
   | { translateX: number }
   | { translateY: number }
   | { scale: number }
+  | { scaleX: number }
+  | { scaleY: number }
   | { rotate: string };
+
+export type NativeMotionStyle = {
+  translateX?: NativeMotionNode;
+  translateY?: NativeMotionNode;
+  scale?: NativeMotionNode;
+  scaleX?: NativeMotionNode;
+  scaleY?: NativeMotionNode;
+  opacity?: NativeMotionNode;
+};
 
 export type ResolvedNativeStyleResult = {
   resolvedStyle: ViewStyle | undefined;
   translateX: number;
   translateY: number;
   scale: number;
+  scaleX: number | undefined;
+  scaleY: number | undefined;
   rotate: string | undefined;
   hasTransform: boolean;
+  motion: NativeMotionStyle | null;
 };
+
+const staticNumber = (value: UniversalTransformValue | undefined): number | undefined =>
+  typeof value === "number" ? value : undefined;
+
+const motionNode = (value: UniversalTransformValue | undefined): NativeMotionNode | undefined =>
+  isBridgeMotionValue(value) ? (value as unknown as { node: NativeMotionNode }).node : undefined;
 
 export function resolveNativeStyle(style?: BridgeStyle): ResolvedNativeStyleResult {
   if (!style) {
@@ -27,14 +53,32 @@ export function resolveNativeStyle(style?: BridgeStyle): ResolvedNativeStyleResu
       translateX: 0,
       translateY: 0,
       scale: 1,
+      scaleX: undefined,
+      scaleY: undefined,
       rotate: undefined,
       hasTransform: false,
+      motion: null,
     };
   }
   const extracted = extractUniversalTransform(style);
+  const tx = staticNumber(extracted.translateX);
+  const ty = staticNumber(extracted.translateY);
+  const sc = staticNumber(extracted.scale);
+  const sx = staticNumber(extracted.scaleX);
+  const sy = staticNumber(extracted.scaleY);
   const rawRest = (extracted.restStyle ?? {}) as Record<string, unknown>;
   const fixedApplied =
     rawRest.position === "fixed" ? { ...rawRest, position: "absolute" } : rawRest;
+  const motionNodes: NativeMotionStyle = {
+    translateX: motionNode(extracted.translateX),
+    translateY: motionNode(extracted.translateY),
+    scale: motionNode(extracted.scale),
+    scaleX: motionNode(extracted.scaleX),
+    scaleY: motionNode(extracted.scaleY),
+    opacity: extracted.opacity ? (extracted.opacity as unknown as { node: NativeMotionNode }).node : undefined,
+  };
+  const motion =
+    Object.values(motionNodes).some((node) => node !== undefined) ? motionNodes : null;
 
   if (!extracted.hasTransformShorthand) {
     const existing = fixedApplied.transform;
@@ -46,17 +90,22 @@ export function resolveNativeStyle(style?: BridgeStyle): ResolvedNativeStyleResu
       translateX: 0,
       translateY: 0,
       scale: 1,
+      scaleX: undefined,
+      scaleY: undefined,
       rotate: undefined,
       hasTransform,
+      motion,
     };
   }
 
   const transforms: NativeTransformEntry[] = Array.isArray(fixedApplied.transform)
     ? [...(fixedApplied.transform as NativeTransformEntry[])]
     : [];
-  if (extracted.translateX !== undefined) transforms.push({ translateX: extracted.translateX });
-  if (extracted.translateY !== undefined) transforms.push({ translateY: extracted.translateY });
-  if (extracted.scale !== undefined) transforms.push({ scale: extracted.scale });
+  if (tx !== undefined) transforms.push({ translateX: tx });
+  if (ty !== undefined) transforms.push({ translateY: ty });
+  if (sc !== undefined) transforms.push({ scale: sc });
+  if (sx !== undefined) transforms.push({ scaleX: sx });
+  if (sy !== undefined) transforms.push({ scaleY: sy });
   if (extracted.rotate !== undefined) transforms.push({ rotate: extracted.rotate });
 
   const merged: Record<string, unknown> = {
@@ -65,10 +114,16 @@ export function resolveNativeStyle(style?: BridgeStyle): ResolvedNativeStyleResu
   };
   return {
     resolvedStyle: merged as ViewStyle,
-    translateX: extracted.translateX ?? 0,
-    translateY: extracted.translateY ?? 0,
-    scale: extracted.scale ?? 1,
+    translateX: tx ?? 0,
+    translateY: ty ?? 0,
+    scale: sc ?? 1,
+    scaleX: sx,
+    scaleY: sy,
     rotate: extracted.rotate,
     hasTransform: transforms.length > 0,
+    motion,
   };
 }
+
+export const motionNodeOf = (value: BridgeMotionValue | undefined): NativeMotionNode | undefined =>
+  value ? motionNode(value) : undefined;

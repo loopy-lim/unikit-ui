@@ -30,6 +30,7 @@ import type {
 export type * from "./types";
 
 const DEFAULT_PLACEHOLDER = "여기에 마크다운으로 적어 봐";
+const DEFAULT_MIN_AUTO_HEIGHT = 160;
 
 const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
   function MarkdownEditor(
@@ -39,6 +40,8 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
       onStateChange,
       placeholder = DEFAULT_PLACEHOLDER,
       toolbar = true,
+      autoHeight = false,
+      minHeight = DEFAULT_MIN_AUTO_HEIGHT,
       className,
     },
     ref,
@@ -152,7 +155,13 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
             onCommand={runCommand}
           />
         ) : null}
-        <EditorContent editor={editor} className="tiptap flex-1" />
+        <EditorContent
+          editor={editor}
+          className={cn("tiptap", autoHeight ? "" : "flex-1")}
+          style={
+            autoHeight && Number.isFinite(minHeight) && minHeight >= 0 ? { minHeight } : undefined
+          }
+        />
       </View>
     );
   },

@@ -18,10 +18,10 @@
 
 ## 주요 한계 (안내 시 참고)
 
-- 네이티브 애니메이션: `UnikitThemeProvider`가 `<PortalHost>`를 자동 제공해 비모달·모달 오버레이가 RN 코어 UI 스레드 `Animated`(`unikit-dialog-in`·`unikit-sheet-in-*`·`unikit-popover-in`·`unikit-toast-in`)와 180ms 퇴장 유예로 구동되며, 앱 루트에서 `@unikit-bridge/ui/motion`의 `installReanimatedMotion()`을 호출하면 `react-native-reanimated` 4.x CSS Animations/Transitions 드라이버로 승급돼요(drawer·sonner 손가락 추적 제스처·속도 스냅백, skeleton `LoopPulse`·spinner `LoopRotate`·`ReducedMotion` 준수 포함).
+- 네이티브 애니메이션: `UnikitThemeProvider`가 `<PortalHost>`를 자동 제공해 비모달·모달 오버레이가 RN 코어 UI 스레드 `Animated`(`unikit-dialog-in`·`unikit-sheet-in-*`·`unikit-popover-in`·`unikit-toast-in`)와 180ms 퇴장 유예로 구동되며, 앱 루트에서 `@unikit-bridge/ui/motion`의 `installReanimatedMotion()`을 호출하면 `react-native-reanimated` 4.x CSS Animations/Transitions 드라이버로 승급돼요(drawer·sonner 손가락 추적 제스처·속도 스냅백, skeleton `LoopPulse`·spinner `LoopRotate`·`ReducedMotion` 준수 포함). 제스처 추적(slider 썸·범위 채움, drawer, sonner 토스트)은 `@unikit-bridge/ui/primitives`의 모션 값(`createMotionValue`·`motionAdd/Subtract/Multiply/Divide`·`motionMap`, `useDrag({ track }).offset`)으로 UI 스레드에서 돌아요 — JS 스레드가 바빠도 화면은 손가락을 따라가고(에뮬레이터 120Hz·JS 300ms/700ms 멈춤 실측), 추적 뷰는 터치 대상이어야 하며(장식 자식 `pointerEvents="none"`) 모션 값이나 네이티브 이벤트를 든 뷰는 Reanimated 드라이버 설치 시에도 RN 코어 `Animated` 경로를 써요.
 - hover 개방은 웹 전용(터치는 눌림 폴백). select·메뉴 계열은 웹에서 화살표키·Home/End·타입어헤드 지원, Android는 `enableKeyEvents` 활성화 시 `focusable`+`Enter`/`Space` 항목 활성화까지 동작해요(iOS 하드웨어 키보드 탐색은 RN 코어 계약 부재로 미지원). asChild는 브리지 `Slot`으로 popover·tooltip·hover-card 트리거와 sidebar 일부를 지원해요.
 - chart: 유동 폭·높이(상위 박스 기준 `style` 퍼센트), 참조선·다중 y축·스택 막대·파이/도넛·레이더·브러시·드래그 줌을 지원해요(잔여: 시리즈 애니메이션·라인/영역 스택·휠 줌). 시리즈 색은 소비자 앱의 `--chart-1..5` 토큰.
-- editor(MarkdownEditor): 네이티브는 WebView 경유(tiptap이 DOM 전용). 확장 구성 고정(소비자 확장 주입 미지원). 네이티브 렌더러는 렌더러 종료·ready 미도착 시 WebView를 백오프로 재마운트해 복구하고, 키보드가 WebView를 덮으면 겹침을 실측해 바닥 여백을 넣어 캐럿을 키보드 위로 올리며, 실행 중 테마 전환은 재로드 없이 처리해요.
+- editor(MarkdownEditor): 네이티브는 WebView 경유(tiptap이 DOM 전용). 확장 구성 고정(소비자 확장 주입 미지원). 네이티브 렌더러는 렌더러 종료·ready 미도착 시 WebView를 백오프로 재마운트해 복구하고, 키보드가 WebView를 덮으면 겹침을 실측해 바닥 여백을 넣어 캐럿을 키보드 위로 올리며, 실행 중 테마 전환은 재로드 없이 처리해요. `autoHeight`·`minHeight` prop으로 본문 높이에 맞출 수 있고(높이 메시지 프로토콜), iOS는 `keyboardDisplayRequiresUserAction={false}`로 프로그램 포커스 키보드를 열어요(사적 API — 심사 위험은 README). 안드로이드에서 에디터를 탭하기 전 툴바 탭으로는 키보드가 열리지 않아요(WebView가 포커스를 되찾으며 IME가 끊김 — 네이티브 모듈 과제).
 - 미지원 기능 로드맵: `docs/roadmap-components.md`(머리 주석 "로드맵"의 집성 — 소스는 2026-11-28 전면 무주석). 포팅 판단·한계는 `docs/roadmap-components.md`와 `docs/sdd/`가 근거예요.
 - @ui-sdk/core 53종 카탈로그(패밀리 의존·이중 유지 35종·기기 실증 12종): `docs/ui-sdk-catalog.md` — 단일 출처는 `/behaviors/ui-sdk-catalog`이고 `bun run probe:ui-sdk`가 매 실행마다 실물 패키지와 대조해요.
 
@@ -38,5 +38,5 @@
 
 ## 기여·검증 (에이전트용 상세 지침: AGENTS.md)
 
-- 루트에서 `bun run typecheck`(워크스페이스 전체)와 `bun run audit:design`(일관성 검사 10종). 패키지 매니저는 bun만(pnpm 금지).
+- 루트에서 `bun run typecheck`(워크스페이스 전체)와 `bun run audit:design`(일관성 검사 12종). 패키지 매니저는 bun만(pnpm 금지). 120Hz 성능 측정은 `apps/expo/app/perf.tsx`(성능 실험실)을 `-vsync-rate 120` 에뮬레이터에서 — 절차는 docs/sdd/113-implementation-evidence.md §3.
 - `src/`(배럴)와 `registry/`(복사용) 두 트리의 본문은 같아야 해요(import 문만 다름).

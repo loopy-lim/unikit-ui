@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
-import type { BridgeStyle, LoopPulseProps, LoopRotateProps } from "./types";
+import { isBridgeMotionValue, type BridgeStyle, type BridgeMotionValue, type LoopPulseProps, type LoopRotateProps } from "./types";
 
 export type OverlayMotionPreset =
   | "backdrop"
@@ -197,40 +197,66 @@ export function parseRotateDeg(className?: string): number | null {
   return deg;
 }
 
+export type UniversalTransformValue = number | BridgeMotionValue;
+
 export type ExtractedUniversalTransform = {
-  translateX?: number;
-  translateY?: number;
-  scale?: number;
+  translateX?: UniversalTransformValue;
+  translateY?: UniversalTransformValue;
+  scale?: UniversalTransformValue;
+  scaleX?: UniversalTransformValue;
+  scaleY?: UniversalTransformValue;
   rotate?: string;
+  opacity?: BridgeMotionValue;
   restStyle: BridgeStyle | undefined;
   hasTransformShorthand: boolean;
+  hasMotion: boolean;
 };
+
+
+const isNumericTransform = (value: unknown): value is number => typeof value === "number";
 
 export function extractUniversalTransform(
   style?: BridgeStyle,
 ): ExtractedUniversalTransform {
   if (!style) {
-    return { restStyle: undefined, hasTransformShorthand: false };
+    return { restStyle: undefined, hasTransformShorthand: false, hasMotion: false };
   }
-  const { translateX, translateY, scale, rotate, ...rest } = style;
-  const tx = typeof translateX === "number" ? translateX : undefined;
-  const ty = typeof translateY === "number" ? translateY : undefined;
-  const sc = typeof scale === "number" ? scale : undefined;
+  const { translateX, translateY, scale, scaleX, scaleY, rotate, ...rest } = style;
+  const opacity = rest.opacity;
+  const opacityMotion = isBridgeMotionValue(opacity) ? opacity : undefined;
+  if (opacityMotion) delete rest.opacity;
+  const tx = isNumericTransform(translateX) || isBridgeMotionValue(translateX) ? translateX : undefined;
+  const ty = isNumericTransform(translateY) || isBridgeMotionValue(translateY) ? translateY : undefined;
+  const sc = isNumericTransform(scale) || isBridgeMotionValue(scale) ? scale : undefined;
+  const sx = isNumericTransform(scaleX) || isBridgeMotionValue(scaleX) ? scaleX : undefined;
+  const sy = isNumericTransform(scaleY) || isBridgeMotionValue(scaleY) ? scaleY : undefined;
   const rot = typeof rotate === "string" ? rotate : undefined;
   const hasTransformShorthand =
-    tx !== undefined || ty !== undefined || sc !== undefined || rot !== undefined;
+    tx !== undefined || ty !== undefined || sc !== undefined || sx !== undefined || sy !== undefined || rot !== undefined;
+  const hasMotion =
+    isBridgeMotionValue(tx) || isBridgeMotionValue(ty) || isBridgeMotionValue(sc) ||
+    isBridgeMotionValue(sx) || isBridgeMotionValue(sy) || opacityMotion !== undefined;
   const restKeys = Object.keys(rest);
+  const restStyle = hasTransformShorthand
+    ? restKeys.length > 0
+      ? rest
+      : undefined
+    : opacityMotion
+      ? restKeys.length > 0
+        ? rest
+        : undefined
+      : style;
   return {
     translateX: tx,
     translateY: ty,
     scale: sc,
+    scaleX: sx,
+    scaleY: sy,
     rotate: rot,
-    restStyle: hasTransformShorthand
-      ? restKeys.length > 0
-        ? rest
-        : undefined
-      : style,
+    opacity: opacityMotion,
+    restStyle,
     hasTransformShorthand,
+    hasMotion: Boolean(hasMotion),
   };
 }
 

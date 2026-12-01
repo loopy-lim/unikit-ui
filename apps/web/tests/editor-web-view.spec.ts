@@ -74,3 +74,45 @@ test("inline editor leaves room below a short selection at the viewport edge", a
   await expect.poll(async () => Math.round(await gapBelowSelection(page) ?? 0)).toBe(36);
   expect(await changeCount(page)).toBe(0);
 });
+
+const heightMessages = (page: Page) => page.evaluate(() =>
+  window.editorMessages
+    .filter(({ type }) => type === "height")
+    .map((message) => (message as { height?: number }).height ?? 0),
+);
+
+const send = (page: Page, message: Record<string, unknown>) => page.evaluate((payload) => {
+  window.__mdReceive?.(JSON.stringify(payload));
+}, message);
+
+test("auto-height editor reports its content height, grows with the document and stops when switched off", async ({ page }) => {
+  await openEditor(page);
+  expect(await heightMessages(page)).toEqual([]);
+
+  await send(page, { type: "autoHeight", autoHeight: true });
+  await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("unikit-auto-height"))).toBe(true);
+  await expect.poll(async () => (await heightMessages(page)).length).toBeGreaterThan(0);
+  const reported = (await heightMessages(page)).at(-1) ?? 0;
+  const hostHeight = await page.evaluate(() => document.querySelector("#editor")?.getBoundingClientRect().height ?? 0);
+  expect(Math.abs(reported - hostHeight)).toBeLessThanOrEqual(1);
+  const hostOverflow = await page.evaluate(() => getComputedStyle(document.querySelector("#editor")!).overflowY);
+  expect(hostOverflow).toBe("visible");
+
+  const longDocument = Array.from({ length: 80 }, (_, i) => `Row ${i + 1}`).join("\n\n");
+  await send(page, { type: "set", markdown: longDocument });
+  await expect.poll(async () => ((await heightMessages(page)).at(-1) ?? 0)).toBeGreaterThan(reported + 400);
+
+  const before = (await heightMessages(page)).length;
+  await send(page, { type: "autoHeight", autoHeight: false });
+  await send(page, { type: "set", markdown: "Short" });
+  await page.waitForTimeout(300);
+  expect(await heightMessages(page)).toHaveLength(before);
+  await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("unikit-auto-height"))).toBe(false);
+});
+
+test("full-height editor never reports content height", async ({ page }) => {
+  await openEditor(page);
+  await send(page, { type: "set", markdown: Array.from({ length: 80 }, (_, i) => `Row ${i + 1}`).join("\n\n") });
+  await page.waitForTimeout(300);
+  expect(await heightMessages(page)).toEqual([]);
+});

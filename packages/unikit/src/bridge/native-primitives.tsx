@@ -20,7 +20,7 @@ import {
   detectTailwindAnimatePreset,
   hasNativeTransitionClass,
 } from "./motion-registry";
-import { MotionView } from "./native-motion";
+import { MotionView, hasNativeAnimatedEvent } from "./native-motion";
 import {
   androidKeyDown,
   toAccessibilityState,
@@ -108,7 +108,13 @@ const View = forwardRef<BridgeViewRef, ViewProps>(
     const preset = detectOverlayMotionPreset(className);
     const hasTransition = hasNativeTransitionClass(className);
     const animatePreset = detectTailwindAnimatePreset(className);
-    if (preset !== null || hasTransition || animatePreset !== null) {
+    if (
+      preset !== null ||
+      hasTransition ||
+      animatePreset !== null ||
+      extracted.motion ||
+      hasNativeAnimatedEvent(rest as Record<string, unknown>)
+    ) {
       return (
         <MotionView
           viewRef={ref as Ref<ViewInstance>}

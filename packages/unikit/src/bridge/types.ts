@@ -1,8 +1,16 @@
 import type { ComponentType, ReactElement, ReactNode } from "react";
+import type { BridgeMotionValue, DragTrack } from "./types-motion";
+
+export { BRIDGE_MOTION, isBridgeMotionValue } from "./types-motion";
+export type * from "./types-motion";
+export type * from "./types-lists";
 
 export type BridgeColorScheme = "light" | "dark";
 
-export type BridgeStyle = Record<string, string | number | undefined>;
+export type BridgeStyle = Record<
+  string,
+  string | number | BridgeMotionValue | undefined
+>;
 
 export type BridgeScrollEvent = {
   contentOffset: { x: number; y: number };
@@ -11,6 +19,8 @@ export type BridgeScrollEvent = {
 };
 
 export type BridgeLayout = { width: number; height: number };
+
+export type ScrollLayoutSize = { width: number; height: number };
 
 export type BridgeRole =
   | "button"
@@ -291,6 +301,11 @@ export type ScrollViewProps = ViewProps & {
 
   onScroll?: (event: BridgeScrollEvent) => void;
 
+  onContentSizeChange?: (width: number, height: number) => void;
+
+  showsVerticalScrollIndicator?: boolean;
+  showsHorizontalScrollIndicator?: boolean;
+
   keyboardShouldPersistTaps?: "always" | "never" | "handled";
 
   keyboardDismissMode?: "none" | "on-drag" | "interactive";
@@ -356,6 +371,7 @@ export type BridgeDragEvent = {
 
   dx: number;
   dy: number;
+  origin?: { x: number; y: number };
 
   vx?: number;
 
@@ -366,12 +382,16 @@ export type UseDragOptions = {
   onBegin?: () => void;
   onMove?: (event: BridgeDragEvent) => void;
   onEnd?: (event?: BridgeDragEvent) => void;
+  track?: DragTrack;
 };
 
 export type UseDragResult = {
 
   dragHandlers: Record<string, unknown>;
+  dragTargetHandlers?: Record<string, unknown>;
   dragging: boolean;
+
+  offset?: BridgeMotionValue;
 };
 
 export type UseOverlayFocus = (
@@ -417,39 +437,6 @@ export type IconComponent = (props: IconProps) => ReactElement | null;
 
 export type AnimateLayoutFn = () => void;
 
-export type SectionListSection<T = unknown> = {
-  title?: string;
-  data: readonly T[];
-};
-
-export type SectionListRenderItemInfo<T> = {
-  item: T;
-  index: number;
-  section: SectionListSection<T>;
-};
-
-export type SectionListNode = ReactElement | ComponentType<Record<string, never>> | null;
-
-export type SectionListProps<T = unknown> = Omit<
-  ScrollViewProps,
-  "children" | "horizontal" | "pagingEnabled" | "onScroll"
-> & {
-  sections: ReadonlyArray<SectionListSection<T>>;
-  renderItem: (info: SectionListRenderItemInfo<T>) => ReactNode;
-
-  keyExtractor?: (item: T, index: number) => string;
-  renderSectionHeader?: (info: { section: SectionListSection<T> }) => ReactNode;
-
-  stickySectionHeadersEnabled?: boolean;
-  ListHeaderComponent?: SectionListNode;
-  ListEmptyComponent?: SectionListNode;
-  ListFooterComponent?: SectionListNode;
-};
-
-export type SectionListComponent = <T>(
-  props: SectionListProps<T>,
-) => ReactElement | null;
-
 export type BridgePlatformOS = "ios" | "android" | "macos" | "windows" | "web";
 export type BridgePlatformSelectSpec<T> = Partial<
   Record<BridgePlatformOS | "native" | "default", T>
@@ -482,11 +469,3 @@ export type BridgeShare = {
     options?: { dialogTitle?: string },
   ): Promise<{ action: "shared" | "dismissed" }>;
 };
-
-export type KeyboardAvoidingViewProps = ViewProps & {
-  behavior?: "height" | "position" | "padding";
-  keyboardVerticalOffset?: number;
-};
-export type KeyboardAvoidingViewComponent = (
-  props: KeyboardAvoidingViewProps,
-) => ReactElement | null;

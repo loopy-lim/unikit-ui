@@ -1,0 +1,87 @@
+# 사이클 110 에뮬레이터 120Hz 측정 — emulator-5554 AVD unikit android-35, -vsync-rate 120, swiftshader_indirect, 디버그 dev 빌드, input swipe 3초
+# 형식: gfxinfo Total frames / Janky | 녹화 창 프레임 | ≥250ms 정지 횟수 (최장 간격 ms)
+baseA-s0 carousel frames=381 janky=0 (0.00%)
+baseA-s0 chart frames=303 janky=18 (5.94%)
+baseA-s0 drawer frames=360 janky=21 (5.83%)
+baseA-s0 scroll frames=370 janky=1 (0.27%)
+baseA-s0 slider frames=358 janky=3 (0.84%)
+baseA-s0 toast frames=352 janky=6 (1.70%)
+baseA-s1 carousel frames=382 janky=1 (0.26%)
+baseA-s1 chart frames=173 janky=10 (5.78%)
+baseA-s1 drawer frames=236 janky=13 (5.51%)
+baseA-s1 scroll frames=371 janky=2 (0.54%)
+baseA-s1 slider frames=194 janky=2 (1.03%)
+baseA-s1 toast frames=208 janky=8 (3.85%)
+baseA2-s0 drawer frames=352 janky=23 (6.53%)
+baseA2-s0 slider frames=357 janky=1 (0.28%)
+baseA2-s0 toast frames=351 janky=6 (1.71%)
+baseA2-s0b scroll frames=370 janky=2 (0.54%)
+baseA2-s0c scroll frames=370 janky=3 (0.81%)
+baseA-s1 carousel frames=382 janky=1 (0.26%)
+baseA-s1 chart frames=173 janky=10 (5.78%)
+baseA-s1 drawer frames=236 janky=13 (5.51%)
+baseA-s1 scroll frames=371 janky=2 (0.54%)
+baseA-s1 slider frames=194 janky=2 (1.03%)
+baseA-s1 toast frames=208 janky=8 (3.85%)
+newB-s0 carousel frames=410 janky=0 (0.00%)
+newB-s0 chart frames=302 janky=10 (3.31%)
+newB-s0 drawer frames=401 janky=6 (1.50%)
+newB-s0 scroll frames=284 janky=27 (9.51%)
+newB-s0 slider frames=358 janky=0 (0.00%)
+newB-s0 toast frames=353 janky=7 (1.98%)
+newB2-s1 carousel frames=409 janky=0 (0.00%)
+newB2-s1 chart frames=179 janky=7 (3.91%)
+newB2-s1 drawer frames=400 janky=5 (1.25%)
+newB2-s1 scroll frames=371 janky=2 (0.54%)
+newB2-s1 slider frames=322 janky=2 (0.62%)
+newB2-s1 toast frames=353 janky=5 (1.42%)
+new-s1 carousel frames=410 janky=2 (0.49%)
+new-s1 drawer frames=400 janky=7 (1.75%)
+new-s1 scroll frames=284 janky=29 (10.21%)
+new-s1 slider frames=358 janky=2 (0.56%)
+new-s1 toast frames=353 janky=5 (1.42%)
+new2-s1 slider frames=325 janky=1 (0.31%)
+new3-s1 slider frames=323 janky=2 (0.62%)
+newB3-s0-r1 scroll frames=371 janky=2 (0.54%)
+newB3-s0-r2 scroll frames=372 janky=0 (0.00%)
+newB3-s1 scroll frames=372 janky=0 (0.00%)
+
+# 녹화 분석(perf-analyze.py): rec_frames_in_window / fps / gaps>250ms(정지) / longest_gap_ms / total(gfxinfo)
+## baseA-s0 slider
+{"sc": "slider", "rec_frames_in_window": 298, "fps_in_window": 119.2, "median_dt_ms": 8.33, "gaps_gt_16ms": 1, "gaps_gt_50ms": 0, "gaps_gt_250ms": 0, "longest_gap_ms": 16.9, "total": "358", "janky": ["3", "0.84"], "p50": "5", "p90": "11", "p95": "11", "p99": "12", "missed_vsync": "0", "deadline_missed": "3"}
+## baseA-s1 slider
+{"sc": "slider", "rec_frames_in_window": 189, "fps_in_window": 75.6, "median_dt_ms": 8.34, "gaps_gt_16ms": 5, "gaps_gt_50ms": 3, "gaps_gt_250ms": 3, "longest_gap_ms": 308.6, "total": "194", "janky": ["2", "1.03"], "p50": "5", "p90": "11", "p95": "11", "p99": "15", "missed_vsync": "0", "deadline_missed": "2"}
+## newB-s0 slider
+{"sc": "slider", "rec_frames_in_window": 299, "fps_in_window": 119.6, "median_dt_ms": 8.33, "gaps_gt_16ms": 0, "gaps_gt_50ms": 0, "gaps_gt_250ms": 0, "longest_gap_ms": 16.6, "total": "358", "janky": ["0", "0.00"], "p50": "5", "p90": "12", "p95": "12", "p99": "12", "missed_vsync": "0", "deadline_missed": "0"}
+## newB2-s1 slider
+{"sc": "slider", "rec_frames_in_window": 297, "fps_in_window": 118.8, "median_dt_ms": 8.33, "gaps_gt_16ms": 2, "gaps_gt_50ms": 0, "gaps_gt_250ms": 0, "longest_gap_ms": 17.4, "total": "322", "janky": ["2", "0.62"], "p50": "5", "p90": "12", "p95": "12", "p99": "13", "missed_vsync": "0", "deadline_missed": "2"}
+## baseA-s1 chart
+{"sc": "chart", "rec_frames_in_window": 168, "fps_in_window": 67.2, "median_dt_ms": 8.33, "gaps_gt_16ms": 20, "gaps_gt_50ms": 3, "gaps_gt_250ms": 3, "longest_gap_ms": 308.8, "total": "173", "janky": ["10", "5.78"], "p50": "5", "p90": "13", "p95": "15", "p99": "15", "missed_vsync": "0", "deadline_missed": "10"}
+## newB2-s1 chart
+{"sc": "chart", "rec_frames_in_window": 174, "fps_in_window": 69.6, "median_dt_ms": 8.39, "gaps_gt_16ms": 15, "gaps_gt_50ms": 3, "gaps_gt_250ms": 3, "longest_gap_ms": 308.6, "total": "179", "janky": ["7", "3.91"], "p50": "5", "p90": "13", "p95": "13", "p99": "15", "missed_vsync": "0", "deadline_missed": "7"}
+## baseA-s0 scroll
+{"sc": "scroll", "rec_frames_in_window": 299, "fps_in_window": 119.6, "median_dt_ms": 8.33, "gaps_gt_16ms": 1, "gaps_gt_50ms": 0, "gaps_gt_250ms": 0, "longest_gap_ms": 25.0, "total": "370", "janky": ["1", "0.27"], "p50": "5", "p90": "11", "p95": "11", "p99": "11", "missed_vsync": "0", "deadline_missed": "1"}
+## baseA-s1 scroll
+{"sc": "scroll", "rec_frames_in_window": 298, "fps_in_window": 119.2, "median_dt_ms": 8.33, "gaps_gt_16ms": 1, "gaps_gt_50ms": 0, "gaps_gt_250ms": 0, "longest_gap_ms": 25.0, "total": "371", "janky": ["2", "0.54"], "p50": "9", "p90": "11", "p95": "11", "p99": "15", "missed_vsync": "0", "deadline_missed": "2"}
+## newB2-s1 scroll
+{"sc": "scroll", "rec_frames_in_window": 299, "fps_in_window": 119.6, "median_dt_ms": 8.32, "gaps_gt_16ms": 1, "gaps_gt_50ms": 0, "gaps_gt_250ms": 0, "longest_gap_ms": 16.8, "total": "371", "janky": ["2", "0.54"], "p50": "5", "p90": "11", "p95": "11", "p99": "12", "missed_vsync": "0", "deadline_missed": "2"}
+## newB-s0 carousel
+{"sc": "carousel", "rec_frames_in_window": 300, "fps_in_window": 120.0, "median_dt_ms": 8.35, "gaps_gt_16ms": 0, "gaps_gt_50ms": 0, "gaps_gt_250ms": 0, "longest_gap_ms": 9.6, "total": "410", "janky": ["0", "0.00"], "p50": "5", "p90": "11", "p95": "11", "p99": "11", "missed_vsync": "0", "deadline_missed": "0"}
+## newB2-s1 carousel
+{"sc": "carousel", "rec_frames_in_window": 300, "fps_in_window": 120.0, "median_dt_ms": 8.31, "gaps_gt_16ms": 0, "gaps_gt_50ms": 0, "gaps_gt_250ms": 0, "longest_gap_ms": 10.6, "total": "409", "janky": ["0", "0.00"], "p50": "5", "p90": "11", "p95": "11", "p99": "11", "missed_vsync": "0", "deadline_missed": "0"}
+## baseA-s0 drawer
+{"sc": "drawer", "rec_frames_in_window": 253, "fps_in_window": 105.4, "median_dt_ms": 8.52, "gaps_gt_16ms": 14, "gaps_gt_50ms": 0, "gaps_gt_250ms": 0, "longest_gap_ms": 17.6, "total": "360", "janky": ["21", "5.83"], "p50": "5", "p90": "12", "p95": "15", "p99": "16", "missed_vsync": "1", "deadline_missed": "21"}
+## baseA-s1 drawer
+{"sc": "drawer", "rec_frames_in_window": 165, "fps_in_window": 68.7, "median_dt_ms": 8.47, "gaps_gt_16ms": 12, "gaps_gt_50ms": 3, "gaps_gt_250ms": 3, "longest_gap_ms": 309.7, "total": "236", "janky": ["13", "5.51"], "p50": "5", "p90": "12", "p95": "15", "p99": "38", "missed_vsync": "1", "deadline_missed": "13"}
+## newB-s0 drawer
+{"sc": "drawer", "rec_frames_in_window": 287, "fps_in_window": 119.6, "median_dt_ms": 8.36, "gaps_gt_16ms": 0, "gaps_gt_50ms": 0, "gaps_gt_250ms": 0, "longest_gap_ms": 10.3, "total": "401", "janky": ["6", "1.50"], "p50": "5", "p90": "11", "p95": "12", "p99": "15", "missed_vsync": "0", "deadline_missed": "6"}
+## newB2-s1 drawer
+{"sc": "drawer", "rec_frames_in_window": 286, "fps_in_window": 119.2, "median_dt_ms": 8.31, "gaps_gt_16ms": 0, "gaps_gt_50ms": 0, "gaps_gt_250ms": 0, "longest_gap_ms": 16.3, "total": "400", "janky": ["5", "1.25"], "p50": "5", "p90": "11", "p95": "12", "p99": "15", "missed_vsync": "0", "deadline_missed": "5"}
+## baseA-s0 toast
+{"sc": "toast", "rec_frames_in_window": 276, "fps_in_window": 115.0, "median_dt_ms": 8.33, "gaps_gt_16ms": 3, "gaps_gt_50ms": 1, "gaps_gt_250ms": 0, "longest_gap_ms": 58.8, "total": "352", "janky": ["6", "1.70"], "p50": "9", "p90": "12", "p95": "12", "p99": "57", "missed_vsync": "1", "deadline_missed": "6"}
+## baseA-s1 toast
+{"sc": "toast", "rec_frames_in_window": 168, "fps_in_window": 70.0, "median_dt_ms": 8.32, "gaps_gt_16ms": 6, "gaps_gt_50ms": 4, "gaps_gt_250ms": 3, "longest_gap_ms": 308.8, "total": "208", "janky": ["8", "3.85"], "p50": "7", "p90": "12", "p95": "24", "p99": "57", "missed_vsync": "0", "deadline_missed": "8"}
+## newB-s0 toast
+{"sc": "toast", "rec_frames_in_window": 278, "fps_in_window": 115.8, "median_dt_ms": 8.32, "gaps_gt_16ms": 2, "gaps_gt_50ms": 2, "gaps_gt_250ms": 0, "longest_gap_ms": 50.9, "total": "353", "janky": ["7", "1.98"], "p50": "5", "p90": "11", "p95": "12", "p99": "57", "missed_vsync": "0", "deadline_missed": "7"}
+## newB2-s1 toast
+{"sc": "toast", "rec_frames_in_window": 271, "fps_in_window": 112.9, "median_dt_ms": 8.34, "gaps_gt_16ms": 3, "gaps_gt_50ms": 2, "gaps_gt_250ms": 0, "longest_gap_ms": 57.5, "total": "353", "janky": ["5", "1.42"], "p50": "9", "p90": "11", "p95": "12", "p99": "57", "missed_vsync": "1", "deadline_missed": "5"}

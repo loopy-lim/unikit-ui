@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+
+import { interpolateClamped } from "./motion-math";
+import { createMotionValue, type WebMotionValue } from "./motion-web";
 
 import type {
   AnimateLayoutFn,
@@ -72,11 +75,28 @@ const measureInWindow: MeasureInWindow = (ref, callback) => {
   callback(rect.x, rect.y, rect.width, rect.height, rect.x, rect.y);
 };
 
+const mapOffset = (
+  track: UseDragOptions["track"],
+  dx: number,
+  dy: number,
+): number => {
+  const raw = track?.axis === "y" ? dy : dx;
+  const map = track?.map;
+  return map ? interpolateClamped(raw, map.inputRange, map.outputRange) : raw;
+};
+
 const useDrag = (options: UseDragOptions): UseDragResult => {
   const [dragging, setDragging] = useState(false);
   const draggingRef = useRef(false);
   const optionsRef = useRef(options);
   optionsRef.current = options;
+  const trackRef = useRef(options.track);
+  trackRef.current = options.track;
+  const tracked = options.track !== undefined;
+  const offset = useMemo<WebMotionValue | undefined>(
+    () => (tracked ? createMotionValue(0) : undefined),
+    [tracked],
+  );
   const originRef = useRef({ x: 0, y: 0 });
   const sampleRef = useRef({ x: 0, y: 0, t: 0, vx: 0, vy: 0 });
   const lastEventRef = useRef<BridgeDragEvent>({ x: 0, y: 0, dx: 0, dy: 0, vx: 0, vy: 0 });
@@ -109,6 +129,7 @@ const useDrag = (options: UseDragOptions): UseDragResult => {
       vy,
     };
     lastEventRef.current = payload;
+    offset?.set(mapOffset(trackRef.current, payload.dx, payload.dy));
     optionsRef.current.onMove?.(payload);
   };
   const onPointerEnd = () => {
@@ -116,6 +137,7 @@ const useDrag = (options: UseDragOptions): UseDragResult => {
     draggingRef.current = false;
     setDragging(false);
     optionsRef.current.onEnd?.(lastEventRef.current);
+    offset?.set(0);
   };
 
   return {
@@ -126,6 +148,7 @@ const useDrag = (options: UseDragOptions): UseDragResult => {
       onPointerCancel: onPointerEnd,
     },
     dragging,
+    offset,
   };
 };
 

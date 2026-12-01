@@ -1,5 +1,13 @@
 import { Slot } from "./slot";
 import {
+  createMotionValue,
+  motionAdd,
+  motionDivide,
+  motionMap,
+  motionMultiply,
+  motionSubtract,
+} from "./motion-web";
+import {
   animateLayout,
   applyColorScheme,
   Dimensions,
@@ -93,6 +101,12 @@ export {
   getViewport,
   applyColorScheme,
   useColorScheme,
+  createMotionValue,
+  motionAdd,
+  motionSubtract,
+  motionMultiply,
+  motionDivide,
+  motionMap,
   CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,

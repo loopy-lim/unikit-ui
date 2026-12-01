@@ -41,17 +41,19 @@ export type EditorFormat = (typeof EDITOR_FORMATS)[number];
 export type EditorCommand = "undo" | "redo";
 
 export type RnToWebViewMessage =
-  | { type: "init"; markdown: string; dark: boolean; placeholder?: string }
+  | { type: "init"; markdown: string; dark: boolean; placeholder?: string; autoHeight?: boolean }
   | { type: "set"; markdown: string }
   | { type: "theme"; dark: boolean }
   | { type: "placeholder"; placeholder: string }
+  | { type: "autoHeight"; autoHeight: boolean }
   | { type: "format"; format: EditorFormat }
   | { type: "command"; command: EditorCommand };
 
 export type WebViewToRnMessage =
   | { type: "ready" }
   | { type: "change"; markdown: string; chars: number }
-  | { type: "state"; formats: string[]; canUndo?: boolean; canRedo?: boolean; chars?: number };
+  | { type: "state"; formats: string[]; canUndo?: boolean; canRedo?: boolean; chars?: number }
+  | { type: "height"; height: number };
 
 export type EditorCommandChain = {
   focus(): EditorCommandChain;

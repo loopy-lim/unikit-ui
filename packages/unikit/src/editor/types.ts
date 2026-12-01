@@ -30,5 +30,9 @@ export type MarkdownEditorProps = {
 
   toolbar?: boolean;
 
+  autoHeight?: boolean;
+
+  minHeight?: number;
+
   className?: string;
 };

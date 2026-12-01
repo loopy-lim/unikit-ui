@@ -41,6 +41,9 @@ const ScrollView = forwardRef<BridgeScrollViewRef, ScrollViewProps>(
       onScroll,
       keyboardShouldPersistTaps: _keyboardShouldPersistTaps,
       keyboardDismissMode: _keyboardDismissMode,
+      onContentSizeChange,
+      showsVerticalScrollIndicator: _showsVertical,
+      showsHorizontalScrollIndicator: _showsHorizontal,
       ...rest
     },
     ref,

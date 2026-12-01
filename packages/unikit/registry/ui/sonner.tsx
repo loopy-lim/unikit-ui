@@ -1,7 +1,7 @@
 import {
   forwardRef,
   useEffect,
-  useState,
+  useMemo,
   useSyncExternalStore,
 } from "react";
 import {
@@ -16,8 +16,14 @@ import {
   View,
   XCircleIcon,
   XIcon,
+  createMotionValue,
+  motionAdd,
+  motionMap,
+  motionMultiply,
   useDrag,
+  type BridgeDragEvent,
   type BridgeViewRef,
+  type DragTrack,
   type ViewProps,
 } from "@unikit-bridge/ui/primitives";
 import { cva } from "class-variance-authority";
@@ -253,12 +259,37 @@ const toastCardVariants = cva(
   },
 );
 
+const toastOpacityOf = (dragged: number): number =>
+  Math.max(TOAST_FADE_MIN, 1 - Math.abs(dragged) / TOAST_FADE_RANGE);
+
 type ToastCardProps = {
   toastItem: ToastItem;
   position: NonNullable<ToasterProps["position"]>;
   richColors: boolean;
   closeButton: boolean;
   defaultDuration: number;
+};
+
+const TOAST_RUBBER_BAND = 0.2;
+const TOAST_RESTRAINT = 8000;
+const TOAST_FADE_RANGE = 160;
+const TOAST_FADE_MIN = 0.35;
+const TOAST_FADE_FULL_AT = TOAST_FADE_RANGE * (1 - TOAST_FADE_MIN);
+const TOAST_SNAP_MS = 200;
+
+const TOAST_TRACK_DOWN: DragTrack = {
+  axis: "y",
+  map: {
+    inputRange: [-TOAST_RESTRAINT, 0, TOAST_RESTRAINT],
+    outputRange: [-TOAST_RESTRAINT * TOAST_RUBBER_BAND, 0, TOAST_RESTRAINT],
+  },
+};
+const TOAST_TRACK_UP: DragTrack = {
+  axis: "y",
+  map: {
+    inputRange: [-TOAST_RESTRAINT, 0, TOAST_RESTRAINT],
+    outputRange: [-TOAST_RESTRAINT, 0, TOAST_RESTRAINT * TOAST_RUBBER_BAND],
+  },
 };
 
 function ToastCard({
@@ -268,26 +299,54 @@ function ToastCard({
   closeButton,
   defaultDuration,
 }: ToastCardProps) {
-
-  const [dragY, setDragY] = useState(0);
   const upward = position.startsWith("top");
-  const { dragHandlers, dragging } = useDrag({
-    onMove: (event) => {
-      const primary = upward ? -event.dy : event.dy;
-      setDragY(primary >= 0 ? event.dy : event.dy * 0.2);
-    },
-    onEnd: (event) => {
-      const dy = event?.dy ?? dragY;
+  const settle = useMemo(() => createMotionValue(0), []);
+  const fade = useMemo(() => createMotionValue(1), []);
+  const { dragHandlers, offset } = useDrag({
+    track: upward ? TOAST_TRACK_UP : TOAST_TRACK_DOWN,
+    onEnd: (event?: BridgeDragEvent) => {
+      const dy = event?.dy ?? offset?.get() ?? 0;
       const vy = event?.vy ?? 0;
       const primary = upward ? -dy : dy;
       const primaryV = upward ? -vy : vy;
+      settle.set(offset?.get() ?? 0);
+      fade.set(offset ? toastOpacityOf(offset.get()) : 1);
       if (primary > 48 || (primaryV > 0.45 && primary > 16)) {
         dismissToast(toastItem.id);
       } else {
-        setDragY(0);
+        settle.animateTo(0, { durationMs: TOAST_SNAP_MS });
+        fade.animateTo(1, { durationMs: TOAST_SNAP_MS });
       }
     },
   });
+  const dragged = useMemo(
+    () => (offset ? motionAdd(settle, offset) : settle),
+    [settle, offset],
+  );
+  const draggedOpacity = useMemo(
+    () =>
+      offset
+        ? motionMultiply(
+            fade,
+            motionMap(
+              motionAdd(
+                offset,
+                motionMultiply(
+                  motionMap(
+                    offset,
+                    [-TOAST_RESTRAINT, 0, TOAST_RESTRAINT],
+                    [TOAST_RESTRAINT, 0, 0],
+                  ),
+                  2,
+                ),
+              ),
+              [0, TOAST_FADE_FULL_AT, TOAST_FADE_RANGE],
+              [1, TOAST_FADE_MIN, TOAST_FADE_MIN],
+            ),
+          )
+        : fade,
+    [fade, offset],
+  );
 
   const duration = toastItem.duration ?? defaultDuration;
   useEffect(() => {
@@ -300,13 +359,6 @@ function ToastCard({
 
   const titleColor = colored ? "text-white" : "text-popover-foreground";
   const descriptionColor = colored ? "text-white/80" : "text-muted-foreground";
-  const dragStyle =
-    dragY !== 0
-      ? {
-          translateY: dragY,
-          opacity: Math.max(0.35, 1 - Math.abs(dragY) / 160),
-        }
-      : undefined;
 
   return (
     <View
@@ -314,30 +366,31 @@ function ToastCard({
       className={cn(
         "w-full",
         toastCardVariants({ rich: richColors, variant: toastItem.variant }),
-        !dragging && "transition-transform duration-200",
       )}
-      style={dragStyle}
+      style={{ translateY: dragged, opacity: draggedOpacity }}
       {...(dragHandlers as ViewProps)}
     >
-      {toastItem.variant !== "default" && (
-        <View aria-hidden className="shrink-0 pt-0.5">
-          <ToastIcon
-            variant={toastItem.variant}
-            className={cn("size-4", colored ? "text-white" : "text-foreground")}
-          />
+      <View pointerEvents="none" className="flex min-w-0 flex-1 flex-row items-start gap-3">
+        {toastItem.variant !== "default" && (
+          <View aria-hidden className="shrink-0 pt-0.5">
+            <ToastIcon
+              variant={toastItem.variant}
+              className={cn("size-4", colored ? "text-white" : "text-foreground")}
+            />
+          </View>
+        )}
+        <View className="min-w-0 flex-1 flex-col gap-1">
+          {toastItem.title !== "" && (
+            <Text className={cn("font-sans text-sm font-semibold", titleColor)}>
+              {toastItem.title}
+            </Text>
+          )}
+          {toastItem.description && (
+            <Text className={cn("font-sans text-xs", descriptionColor)}>
+              {toastItem.description}
+            </Text>
+          )}
         </View>
-      )}
-      <View className="min-w-0 flex-1 flex-col gap-1">
-        {toastItem.title !== "" && (
-          <Text className={cn("font-sans text-sm font-semibold", titleColor)}>
-            {toastItem.title}
-          </Text>
-        )}
-        {toastItem.description && (
-          <Text className={cn("font-sans text-xs", descriptionColor)}>
-            {toastItem.description}
-          </Text>
-        )}
       </View>
       {closeButton && (
         <Pressable

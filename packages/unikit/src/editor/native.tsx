@@ -44,6 +44,7 @@ export type * from "./types";
 
 type WebViewHandle = {
   injectJavaScript: (javaScript: string) => void;
+  requestFocus?: () => void;
 };
 const WebView = WebViewDefault as unknown as FunctionComponent<
   ComponentProps<typeof WebViewDefault> & { ref?: Ref<WebViewHandle> }
@@ -51,6 +52,7 @@ const WebView = WebViewDefault as unknown as FunctionComponent<
 
 const DEFAULT_PLACEHOLDER = "여기에 마크다운으로 적어 봐";
 const KEYBOARD_SETTLE_MS = 120;
+const DEFAULT_MIN_AUTO_HEIGHT = 160;
 
 const themedEditorHtml = (colorScheme: UnikitColorScheme): string =>
   colorScheme === "dark"
@@ -65,6 +67,8 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
       onStateChange,
       placeholder = DEFAULT_PLACEHOLDER,
       toolbar = true,
+      autoHeight = false,
+      minHeight = DEFAULT_MIN_AUTO_HEIGHT,
       className,
     },
     ref,
@@ -87,6 +91,9 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
     const webRef = useRef<WebViewHandle | null>(null);
     const shellRef = useRef<ViewInstance | null>(null);
     const recoveryRef = useRef<EditorRecovery | null>(null);
+    const [contentHeight, setContentHeight] = useState<number | null>(null);
+    const autoHeightRef = useRef(autoHeight);
+    autoHeightRef.current = autoHeight;
 
     const stateRef = useRef<MarkdownEditorState>({
       ready: false,
@@ -177,11 +184,20 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
             markdown: markdownRef.current,
             dark: colorSchemeRef.current === "dark",
             placeholder: placeholderRef.current,
+            autoHeight: autoHeightRef.current,
           });
           patchState({ ready: true });
           return;
         }
-        if (!recovery.isPageReady(page.key) || (msg.type !== "change" && msg.type !== "state")) return;
+        if (!recovery.isPageReady(page.key)) return;
+        if (msg.type === "height") {
+          const height = msg.height;
+          if (typeof height === "number" && Number.isFinite(height) && height >= 0) {
+            setContentHeight((prev) => (prev !== null && Math.abs(prev - height) < 1 ? prev : height));
+          }
+          return;
+        }
+        if (msg.type !== "change" && msg.type !== "state") return;
         const chars =
           typeof msg.chars === "number" && Number.isInteger(msg.chars) && msg.chars >= 0
             ? msg.chars
@@ -267,6 +283,12 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
       }
     }, [placeholder, send]);
 
+    useEffect(() => {
+      if (stateRef.current.ready) {
+        send({ type: "autoHeight", autoHeight });
+      }
+    }, [autoHeight, send]);
+
     const runFormat = useCallback(
       (format: EditorFormat) => {
         if (!stateRef.current.ready) return;
@@ -328,7 +350,9 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
           typeof top === "number" && Number.isFinite(top) && top > 0 ? top : null;
         scheduleKeyboardCoverSync();
       };
-      const onKeyboardShow = (event: KeyboardEvent) => updateKeyboardTop(event.endCoordinates.screenY);
+      const onKeyboardShow = (event: KeyboardEvent) => {
+        updateKeyboardTop(event.endCoordinates.screenY);
+      };
       const onKeyboardHide = () => updateKeyboardTop(undefined);
       const subscriptions = [
         Keyboard.addListener("keyboardWillShow", onKeyboardShow),
@@ -346,6 +370,8 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
     }, [scheduleKeyboardCoverSync]);
 
     const backgroundColor = editorBackground(colorScheme);
+    const safeMinHeight =
+      Number.isFinite(minHeight) && minHeight >= 0 ? minHeight : DEFAULT_MIN_AUTO_HEIGHT;
 
     return (
       <View
@@ -372,8 +398,17 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
           onError={handleLoadError}
           onContentProcessDidTerminate={handleRendererLost}
           onRenderProcessGone={handleRendererLost}
-          className="flex-1"
-          style={{ flex: 1, backgroundColor }}
+          keyboardDisplayRequiresUserAction={false}
+          className={autoHeight ? undefined : "flex-1"}
+          style={
+            autoHeight
+              ? {
+                  flex: 0,
+                  height: Math.max(safeMinHeight, contentHeight ?? safeMinHeight),
+                  backgroundColor,
+                }
+              : { flex: 1, backgroundColor }
+          }
           originWhitelist={["about:blank"]}
           dataDetectorTypes={["none"]}
           allowFileAccess={false}

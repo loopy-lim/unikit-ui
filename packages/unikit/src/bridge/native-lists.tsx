@@ -2,6 +2,7 @@ import {
   Children,
   forwardRef,
   isValidElement,
+  useRef,
   useState,
   type ReactNode,
   type Ref,
@@ -34,6 +35,26 @@ import type {
   SelectProps,
 } from "./types";
 
+type ScrollEventPayload = {
+  nativeEvent: {
+    contentOffset: { x: number; y: number };
+    contentSize: { width: number; height: number };
+    layoutMeasurement: { width: number; height: number };
+  };
+};
+
+const toBridgeScrollEvent = (event: ScrollEventPayload): BridgeScrollEvent => {
+  const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+  return {
+    contentOffset: { x: contentOffset.x, y: contentOffset.y },
+    contentSize: { width: contentSize.width, height: contentSize.height },
+    layoutMeasurement: {
+      width: layoutMeasurement.width,
+      height: layoutMeasurement.height,
+    },
+  };
+};
+
 const ScrollView = forwardRef<BridgeScrollViewRef, ScrollViewProps>(
   (
     {
@@ -53,52 +74,51 @@ const ScrollView = forwardRef<BridgeScrollViewRef, ScrollViewProps>(
       onKeyDown: _onKeyDown,
       onHoverIn: _onHoverIn,
       onHoverOut: _onHoverOut,
+      onContentSizeChange: _onContentSizeChange,
+      showsVerticalScrollIndicator: _showsVertical,
+      showsHorizontalScrollIndicator: _showsHorizontal,
       ...rest
     },
     ref,
-  ) => (
-    <RNScrollView
-      ref={ref as unknown as Ref<ScrollViewInstance>}
-      nativeID={nativeID}
-      testID={testID}
-      accessibilityRole={toNativeRole(accessibilityRole)}
-      accessibilityLabel={accessibilityLabel}
-      horizontal={horizontal}
-      pagingEnabled={pagingEnabled}
-      onScroll={
-        onScroll
-          ? (event) => {
-              const { contentOffset, contentSize, layoutMeasurement } =
-                event.nativeEvent;
-              const payload: BridgeScrollEvent = {
-                contentOffset: { x: contentOffset.x, y: contentOffset.y },
-                contentSize: { width: contentSize.width, height: contentSize.height },
-                layoutMeasurement: {
-                  width: layoutMeasurement.width,
-                  height: layoutMeasurement.height,
-                },
-              };
-              onScroll(payload);
-            }
-          : undefined
-      }
-      onLayout={
-        onLayout
-          ? (event) =>
-              onLayout({
-                width: event.nativeEvent.layout.width,
-                height: event.nativeEvent.layout.height,
-              })
-          : undefined
-      }
-      scrollEventThrottle={16}
-      className={className}
-      style={resolveNativeStyle(style).resolvedStyle}
-      {...rest}
-    >
-      <RNView className={contentContainerClassName}>{children}</RNView>
-    </RNScrollView>
-  ),
+  ) => {
+    const onScrollRef = useRef(onScroll);
+    onScrollRef.current = onScroll;
+    const scrollProps: Record<string, unknown> = {
+      onScroll: onScroll
+        ? (event: ScrollEventPayload) => onScrollRef.current?.(toBridgeScrollEvent(event))
+        : undefined,
+    };
+    return (
+      <RNScrollView
+        ref={ref as unknown as Ref<ScrollViewInstance>}
+        nativeID={nativeID}
+        testID={testID}
+        accessibilityRole={toNativeRole(accessibilityRole)}
+        accessibilityLabel={accessibilityLabel}
+        horizontal={horizontal}
+        pagingEnabled={pagingEnabled}
+        onContentSizeChange={_onContentSizeChange}
+        showsVerticalScrollIndicator={_showsVertical}
+        showsHorizontalScrollIndicator={_showsHorizontal}
+        {...scrollProps}
+        onLayout={
+          onLayout
+            ? (event) =>
+                onLayout({
+                  width: event.nativeEvent.layout.width,
+                  height: event.nativeEvent.layout.height,
+                })
+            : undefined
+        }
+        scrollEventThrottle={16}
+        className={className}
+        style={resolveNativeStyle(style).resolvedStyle}
+        {...rest}
+      >
+        <RNView className={contentContainerClassName}>{children}</RNView>
+      </RNScrollView>
+    );
+  },
 );
 ScrollView.displayName = "ScrollView";
 

@@ -6,17 +6,21 @@ import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 
 type RnToWebViewMessage =
-  | { type: "init"; markdown: string; dark: boolean; placeholder?: string }
+  | { type: "init"; markdown: string; dark: boolean; placeholder?: string; autoHeight?: boolean }
   | { type: "set"; markdown: string }
   | { type: "theme"; dark: boolean }
   | { type: "placeholder"; placeholder: string }
+  | { type: "autoHeight"; autoHeight: boolean }
   | { type: "format"; format: string }
   | { type: "command"; command: "undo" | "redo" };
 
 type WebViewToRnMessage =
   | { type: "ready" }
   | { type: "change"; markdown: string; chars: number }
-  | { type: "state"; formats: string[]; canUndo: boolean; canRedo: boolean; chars: number };
+  | { type: "state"; formats: string[]; canUndo: boolean; canRedo: boolean; chars: number }
+  | { type: "height"; height: number };
+
+const AUTO_HEIGHT_CLASS = "unikit-auto-height";
 
 type ScrollInsets = Record<"top" | "right" | "bottom" | "left", number>;
 
@@ -221,6 +225,27 @@ const applyTheme = (dark: boolean) => {
   document.documentElement.classList.toggle("dark", dark);
 };
 
+let reportedHeight = 0;
+const reportContentHeight = () => {
+  if (!document.documentElement.classList.contains(AUTO_HEIGHT_CLASS)) return;
+  const height = Math.ceil(editorHost.getBoundingClientRect().height);
+  if (height === reportedHeight || height <= 0) return;
+  reportedHeight = height;
+  post({ type: "height", height });
+};
+
+const applyAutoHeight = (autoHeight: boolean) => {
+  document.documentElement.classList.toggle(AUTO_HEIGHT_CLASS, autoHeight);
+  reportedHeight = 0;
+  reportContentHeight();
+};
+
+if (typeof ResizeObserver === "function") {
+  new ResizeObserver(reportContentHeight).observe(editorHost);
+}
+window.addEventListener("resize", reportContentHeight);
+editor.on("update", reportContentHeight);
+
 const redrawPlaceholder = () => {
   editor.view.dispatch(editor.state.tr);
 };
@@ -247,9 +272,15 @@ window.__mdReceive = (raw: string) => {
       if (placeholderChanged || shouldRestore) {
         replaceDocAndResetHistory(typeof msg.markdown === "string" ? msg.markdown : "");
       }
+      if (typeof msg.autoHeight === "boolean") applyAutoHeight(msg.autoHeight);
       sendState();
       break;
     }
+    case "autoHeight":
+      if (initialized && typeof msg.autoHeight === "boolean") {
+        applyAutoHeight(msg.autoHeight);
+      }
+      break;
     case "set":
       if (initialized && typeof msg.markdown === "string") {
         replaceDocAndResetHistory(msg.markdown);
