@@ -2,7 +2,7 @@
 
 One typed component set that **renders React Native views on native and plain DOM on web** — the same `className` strings, the same look, no platform branches in your code.
 
-- **Native (iOS/Android)** — components render React Native primitives styled by [uniwind](https://uniwind.dev) (Tailwind CSS v4 bindings).
+- **Native (iOS/Android)** — components render React Native primitives styled by [uniwind](https://uniwind.dev) (Tailwind CSS v4 bindings). `View`/`Text`/`Pressable`/`TextInput`/`Image` pass their DOM props (`id`, `role`, `aria-*`, `tabIndex`, `disabled`) through [React Strict DOM](https://facebook.github.io/react-strict-dom/) to get native accessibility props; `className` stays with uniwind.
 - **Web (React DOM)** — the very same components render `div`/`span`/`button`/`input` styled by **standard Tailwind CSS v4**. No react-native-web, no extra styling engine: your Tailwind CSS is the engine.
 - **Design tokens as a single source of truth** — light/dark themes are CSS variables generated from one `tokens.ts`; switching schemes is instant on both platforms (`UnikitThemeProvider`).
 - **shadcn-style variants** — built with `class-variance-authority`; `cn()` (clsx + tailwind-merge) is exported for custom styling.
@@ -13,7 +13,7 @@ One typed component set that **renders React Native views on native and plain DO
 
 | Platform | Condition | Implementation |
 |---|---|---|
-| Metro (React Native) | `react-native` | RN `View`/`Text`/`Pressable`/`TextInput` + uniwind |
+| Metro (React Native) | `react-native` | React Strict DOM `html.*` → RN `View`/`Text`/`Pressable`/`TextInput` + uniwind |
 | webpack / Turbopack / Vite (web) | `default` | `div`/`span`/`button`/`input` + standard Tailwind CSS |
 
 Components import from that one entry point; each bundler picks its side. RN-specific props (`hitSlop`, …) are ignored on web, and web-idiom props (`disabled`, `onChangeText`, …) are translated on native.
@@ -43,7 +43,7 @@ bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge
 
 Then add the engine side you need:
 
-- **Native**: `bun add uniwind react-native lucide-react-native` (Tailwind v4 comes with uniwind's toolchain) — see the [uniwind setup](https://docs.uniwind.dev) (Metro `withUniwindConfig` + `global.css`).
+- **Native**: `bun add uniwind react-native react-strict-dom lucide-react-native` (Tailwind v4 comes with uniwind's toolchain) — see the [uniwind setup](https://docs.uniwind.dev) (Metro `withUniwindConfig` + `global.css`).
 - **Web**: `bun add tailwindcss lucide-react` (v4) and make sure your global CSS scans this package, e.g. `@source '../node_modules/@unikit-bridge/ui/src';`.
 
 Icons come from Lucide via `@unikit-bridge/ui/primitives` (`CheckIcon`, `ChevronDownIcon`, …). Components never import Lucide directly — the bridge picks `lucide-react` or `lucide-react-native` through package export conditions.
@@ -75,7 +75,7 @@ Web overlay entry animations (`unikit-backdrop-in`, `unikit-dialog-in`, sheet/po
 
 ## Supported versions
 
-React `^18 \|\| ^19` · RN `>=0.81` (CI-verified: 19.3 / 0.88.1, Expo SDK 58) · uniwind `>=1.13` · Tailwind CSS v4 · lucide `^1.71`. Optional peers: react-hook-form `^7`, react-native-svg `>=15`, @tiptap/* `^3` + react-native-webview `^14`, reanimated `>=4`. Chromium is auto-verified via screenshot regression; 0.x minors may break — see [CHANGELOG.md](CHANGELOG.md). Details: [docs/install.en.md](../../docs/install.en.md).
+React `^18 \|\| ^19` · RN `>=0.81` (CI-verified: 19.3 / 0.88.1, Expo SDK 58) · uniwind `>=1.13` · Tailwind CSS v4 · lucide `^1.71`. Optional peers: react-hook-form `^7`, react-native-svg `>=15`, react-strict-dom `^0.0.55` (native bridge), @tiptap/* `^3` + react-native-webview `^14`, reanimated `>=4`. Chromium is auto-verified via screenshot regression; 0.x minors may break — see [CHANGELOG.md](CHANGELOG.md). Details: [docs/install.en.md](../../docs/install.en.md).
 
 ## Usage
 

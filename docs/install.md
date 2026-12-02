@@ -8,7 +8,7 @@
 
 ## 지원 범위
 
-- **선언(peerDependencies)** — React `^18 \|\| ^19` · RN `>=0.81` · uniwind `>=1.13` · lucide `^1.71`, 선택 — react-hook-form `^7` · react-native-svg `>=15` · @tiptap/* `^3` · react-native-webview `^14` · reanimated `>=4`(미설치 시 RN Animated) · @ui-sdk/core `0.1.0-beta.6`
+- **선언(peerDependencies)** — React `^18 \|\| ^19` · RN `>=0.81` · uniwind `>=1.13` · lucide `^1.71`, 선택 — react-hook-form `^7` · react-native-svg `>=15` · react-strict-dom `^0.0.55`(네이티브 브리지) · @tiptap/* `^3` · react-native-webview `^14` · reanimated `>=4`(미설치 시 RN Animated) · @ui-sdk/core `0.1.0-beta.6`
 - **CI 검증 조합** — React 19.3 · RN 0.88.1(Expo SDK 58 · Hermes · 안드로이드 에뮬레이터 E2E + iOS Simulator) · Tailwind v4 · Chromium 스크린샷 회귀 63종(Safari·Firefox는 수동, 실기기는 [expo-go.md](expo-go.md))
 - **0.x 고지** — 마이너 업데이트가 하위 호환을 깰 수 있어요: [CHANGELOG](../packages/unikit/CHANGELOG.md)
 
@@ -48,7 +48,7 @@ bun add react-native-webview
 
   토큰 값 20종(`:root`/`.dark` 블록)은 아래 방법 2의 **토큰 받기** 절과 같은 방식(`theme` 항목 add 한 줄)으로 받아요. Next.js라면 `next.config.ts`에 패키지 컴파일 설정 한 줄도 필요해요(방법 2 3단계 (a)와 동일).
 
-- **네이티브(Expo)** — `bun add uniwind react-native` 후 Metro 설정(`withUniwindConfig`)과 전역 CSS(`cssEntryFile`)를 등록해요. 실제 동작하는 설정 전체가 궁금하면 데모 앱의 `apps/expo/metro.config.js`·`apps/expo/global.css`를 그대로 참고하세요.
+- **네이티브(Expo)** — `bun add uniwind react-native react-strict-dom` 후 Metro 설정(`withUniwindConfig`)과 전역 CSS(`cssEntryFile`)를 등록해요. `react-strict-dom`은 네이티브 브리지 프리미티브(`View`·`Text`·`Pressable`·`TextInput`·`Image`)가 DOM prop을 네이티브 접근성 prop으로 바꿀 때 쓰여요([설계·범위](sdd/115-react-strict-dom.md)). 실제 동작하는 설정 전체가 궁금하면 데모 앱의 `apps/expo/metro.config.js`·`apps/expo/global.css`를 그대로 참고하세요.
 
 사용 예:
 
