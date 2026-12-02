@@ -111,6 +111,13 @@ shadcn/ui(new-york-v4)의 `registry:ui` 61종을 UniKit UI 유니버설(한 벌 
 - **scroll-area** — 커스텀 스크롤바를 웹에서 지원해요(2026-11-27): `BridgeScrollEvent` 백분율로 썸 크기·위치 계산, 원본 룩 트랙+썸, 스크롤 프레임마다 ScrollBar만 재렌더, 브라우저 바는 숨김. 네이티브는 기본이 OS 인디케이터이고, 소비자가 `<ScrollBar />`을 넘기면 커스텀 막대(길이는 뷰포트/콘텐츠 비율, 위치는 모션 값 지도, OS 인디케이터 꺼짐)가 나와요(사이클 110). `ScrollView`에 `onContentSizeChange` 계약이 생겨 첫 스크롤 전에도 썸이 나와요. `Animated.ScrollView` 네이티브 바인딩 안은 같은 스와이프에서 프레임 370 → 283으로 떨어져 버렸어요(에뮬레이터 swiftshader 실측).
 - **combobox** — `onValueChange` 입력 시 자동 개방과 트리거/인풋 `onLayout` 폭 측정 기반 `ComboboxContent` `minWidth` 추종을 지원해요.
 
+### 브리지 엔진 — React Strict DOM 이식 범위 (2026-12-02)
+
+- **이식분** — 네이티브 `View`·`Text`·`Pressable`·`TextInput`·`Image`가 `react-strict-dom`의 `html.*`를 거쳐 `id`·`data-testid`·`role`·`aria-*`·`tabIndex`·`disabled`를 네이티브 접근성 prop으로 받아요. `className`은 RSD가 허용하지 않아 어댑터(`src/bridge/native-strict-dom.tsx`)가 uniwind 호스트로 넘기고, `active:`·`focus-visible:`·`disabled:` 상태 변형은 uniwind가 그대로 해석해요. 웹은 변경이 없어요(RSD 웹은 React DOM 래퍼). 조사·설계·증거: [docs/sdd/115-react-strict-dom.md](sdd/115-react-strict-dom.md).
+- **RSD 범위 밖(기존 RN 구현 유지)** — `Portal`·`PortalHost`·`ScrollView`·`SectionList`·`KeyboardAvoidingView`·`Select`·`Slot`(`asChild`)·`MotionView`와 모션 값·`useDrag`·`LoopRotate`·`LoopPulse`·Reanimated 드라이버·`measureInWindow`·`Share`·색 테마. RN 전용 prop(`onLayout`·`hitSlop`·`onLongPress`·`onAccessibilityAdjust`·`pointerEvents`)은 어댑터가 RSD를 우회해 호스트로 전달해요.
+- **RSD의 텍스트 상속·CSS flex 기본값은 쓰지 않아요** — Tailwind 클래스 스타일이 RSD 스타일 파이프라인을 우회하므로 적용되지 않고, RSD가 스타일을 소유하면 상태 변형을 잃고 기본 `position: 'static'` 주입이 클래스의 `absolute`를 덮어써요. uniwind의 공개 해석 API(`useResolveClassNames`·`withUniwind`)는 상태를 받지 않아요.
+- **비용** — 브리지 노드 3,000개 마운트가 릴리스에서 212 → 350ms(+65%), 쇼케이스 번들 +56.9KB. RSD 요소 하나가 훅·이펙트·`isReduceMotionEnabled()` 호출을 요소마다 실행해요.
+
 ## 경쟁 현황 (2026-11-10 실측 — docs/sdd/51-research.md §4)
 
 | 항목 | shadcn/ui | Astryx | react-native-reusables | UniKit UI |

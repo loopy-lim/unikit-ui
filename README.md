@@ -70,7 +70,7 @@ Full install steps: **[docs/install.en.md](docs/install.en.md)** (Korean: [docs/
 bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge
 ```
 
-Web: Tailwind v4 + `@source` / `web:` variants + `lucide-react`. Native: uniwind + `lucide-react-native`. Tokens via the registry `theme` item or [packages/unikit/README.md](packages/unikit/README.md).
+Web: Tailwind v4 + `@source` / `web:` variants + `lucide-react`. Native: React Strict DOM (DOM props → native accessibility props) + uniwind + `lucide-react-native`. Tokens via the registry `theme` item or [packages/unikit/README.md](packages/unikit/README.md).
 
 ```tsx
 "use client";
