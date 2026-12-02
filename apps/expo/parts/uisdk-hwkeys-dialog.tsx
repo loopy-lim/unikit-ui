@@ -25,6 +25,11 @@ installSdkEventGlobals();
 
 import { sendKeyPair } from "./uisdk-hwkeys-shared";
 
+function useKernelSnapshot<T>(instance: { subscribe: (notify: () => void) => () => void }, read: () => T): T {
+  const subscribe = React.useCallback((notify: () => void) => instance.subscribe(notify), [instance]);
+  return React.useSyncExternalStore(subscribe, read, read);
+}
+
 export function HwSliderDemo({ onKey }: { onKey: (line: string) => void }) {
   const instance = useSdkPrimitive(sliderPrimitive, {
     defaultValue: 50,
@@ -37,19 +42,10 @@ export function HwSliderDemo({ onKey }: { onKey: (line: string) => void }) {
   useSdkPart(instance, "track");
   const thumbInput = useSdkPart(instance, "thumb-input", { index: 0, id: "0" });
 
-  // 커널이 진실 — 값은 스토어 구독(useSyncExternalStore)으로 읽어요. 이 화면은
-  // reactCompiler가 켜져 있어서 콜백이 내 녹화한 클로저를 메모이즈하고,
-  // instance.get() 직독은 컴파일러 눈에 보이지 않는 외부 상태라 캐시돼요.
-  // 스토어 구독은 컴파일러가 아는 훅이라 안전해요.
-  const subscribeStore = React.useCallback(
-    (notify: () => void) => instance.subscribe(notify),
-    [instance],
-  );
-  const kernelValue = React.useSyncExternalStore(
-    subscribeStore,
-    () => (instance.get() as { value: number | number[] }).value,
-  );
-  const value = Array.isArray(kernelValue) ? (kernelValue[0] ?? 0) : kernelValue;
+  const value = useKernelSnapshot(instance, () => {
+    const value = (instance.get() as { value: number | number[] }).value;
+    return Array.isArray(value) ? (value[0] ?? 0) : value;
+  });
 
   // 키보드 전용 구획 — 트랙 누름(rect 주입)·드래그는 uisdk-slider 화면 영역.
   // 방향키는 thumb-input 요소에 keydown(프로브 (12)와 같은 경로).
@@ -218,17 +214,7 @@ export function HwDialogDemo({ onKey }: { onKey: (line: string) => void }) {
   const instance = useSdkPrimitive(dialogPrimitive, {});
   const trigger = useSdkPart(instance, "trigger");
 
-  // 커널이 진실 — open은 스토어 구독으로 읽어요(슬라이더와 같은 이유 —
-  // reactCompiler 환경에서 instance.get() 직독은 캐시되고 콜백 클로저도
-  // 메모이즈돼요. useSyncExternalStore는 컴파일러가 아는 구독 경로예요).
-  const subscribeStore = React.useCallback(
-    (notify: () => void) => instance.subscribe(notify),
-    [instance],
-  );
-  const open = React.useSyncExternalStore(
-    subscribeStore,
-    () => Boolean((instance.get() as { open?: boolean }).open),
-  );
+  const open = useKernelSnapshot(instance, () => Boolean((instance.get() as { open?: boolean }).open));
   const lastLogged = React.useRef<boolean | null>(null);
   React.useEffect(() => {
     if (open !== lastLogged.current) {

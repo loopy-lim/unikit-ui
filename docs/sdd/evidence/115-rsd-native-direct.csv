@@ -1,0 +1,13 @@
+side,round,update_id,home_card_ms,dense_mount_ms,dense_process_to_effect_ms,scroll_p95_ms,scroll_frames,janky_frames,first_visible_row_after
+rsd_wrappers,1,01985714-b7e7-466e-8e36-ec060c2b4a4d,315,323,528,10,108,0,7
+direct_view_text,1,b1cf8187-db4e-4684-a536-f175194e445c,296,206,395,10,108,0,7
+rsd_wrappers,2,a1db7e96-eabb-4cd5-a141-e02f81d44210,424,491,817,38,97,8,7
+direct_view_text,2,592648f2-f74d-438a-a07e-ee0b98add886,322,220,470,15,108,1,7
+rsd_wrappers,3,d73ddfad-82f2-4607-9ac4-db1672887a73,325,355,564,14,109,2,7
+direct_view_text,3,1c1d01d5-423e-4252-81eb-e0728d9ae4ba,465,196,544,10,107,1,7
+rsd_wrappers,4,844a93f6-9044-4d42-8d08-f1c1ca4a4deb,350,322,597,10,108,0,7
+direct_view_text,4,9f324ea9-5bc0-40af-bdc0-46e7995b5e60,327,208,465,10,108,0,7
+rsd_wrappers,5,7ca8a6d1-fb56-41d4-84c5-0c7670822546,338,317,562,10,108,1,7
+direct_view_text,5,91626107-24da-4951-986a-ab1edc4891e1,299,200,479,10,108,1,7
+rsd_wrappers,6,74f32393-8d18-42f1-9381-69bd12f7ed46,321,321,577,10,108,0,7
+direct_view_text,6,0815f2e4-c9ac-428d-8bf8-d31e03c67347,307,208,458,10,108,1,7

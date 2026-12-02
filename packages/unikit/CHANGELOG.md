@@ -4,6 +4,15 @@
 
 ## [미게시]
 
+### 추가
+
+- `unikit-motion-css`로 모션 전용 CSS의 `@keyframes`·`animation`·`transition`을 미리 컴파일해 `installReanimatedMotion(sheet)`에 넘길 수 있어요. UniKit `View`는 네이티브에서 Reanimated 4, 웹에서 원본 CSS로 같은 `.motion-*` 클래스를 재생해요. 기존 무인자 설치도 그대로 동작해요.
+
+### 변경
+
+- `View`·`Text`·`Pressable`·`TextInput`·`Image`를 React Strict DOM 0.0.55로 연결했어요. 웹은 패키지에서 StyleX 결과를 미리 컴파일하므로 앱은 기존 Tailwind 설정을 그대로 써요. 네이티브에서는 `View`·`Text`를 RN 호스트로 직접 렌더해 사용하지 않을 RSD 스타일을 계산하지 않아요. `Pressable`·`TextInput`·`Image`의 RSD 어댑터와 uniwind `className` 처리는 유지해요.
+- **호환성 변경:** React 19가 필요해요. 네이티브 앱에는 `react-strict-dom@0.0.55`도 설치하세요.
+
 ## [0.6.0] - 2026-12-01
 
 ### 제거

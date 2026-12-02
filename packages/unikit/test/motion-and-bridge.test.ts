@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createElement, forwardRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Select as WebSelect, Slot as WebSlot, TextInput as WebTextInput, View as WebView } from "../src/bridge/web";
+import { Dimensions as WebDimensions, Pressable as WebPressable, Select as WebSelect, Slot as WebSlot, TextInput as WebTextInput, View as WebView } from "../src/bridge/web";
 import {
   detectOverlayMotionPreset,
   detectTailwindAnimatePreset,
@@ -325,6 +325,24 @@ describe("bridge Slot — radix asChild 상당(bridge/slot.ts 공유 구현)", (
 });
 
 describe("web bridge contract mappings (잔여 RN 갭 감사 후속)", () => {
+  test("Dimensions provides a server snapshot without window", () => {
+    const snapshot = { width: 0, height: 0, scale: 1, fontScale: 1 };
+    expect(WebDimensions.get("window")).toEqual(snapshot);
+    expect(WebDimensions.get("screen")).toEqual(snapshot);
+  });
+
+  test("precompiled hosts retain consumer Tailwind classes and native button types", () => {
+    const markup = renderToStaticMarkup(
+      createElement(WebView, { className: "grid web:hover:bg-accent consumer-class", testID: "host" },
+        createElement(WebPressable, { type: "reset", disabled: true }, "Reset"),
+      ),
+    );
+
+    expect(markup).toContain('data-testid="host"');
+    expect(markup).toContain('class="flex-col grid web:hover:bg-accent consumer-class"');
+    expect(markup).toContain('type="reset"');
+    expect(markup).toContain('disabled=""');
+  });
 
   test("TextInput maps autoComplete onto the DOM input attribute", () => {
     const html = renderToStaticMarkup(

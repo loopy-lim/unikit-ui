@@ -39,6 +39,7 @@ export type NativeMotionViewProps = {
   phase: OverlayMotionPhase;
   reducedMotion: boolean;
   hasUserTransform: boolean;
+  compiledMotion?: object;
   children?: ReactNode;
   [key: string]: unknown;
 };
@@ -51,6 +52,7 @@ export type NativeMotionBackdropProps = {
 };
 
 export type NativeMotionDriver = {
+  lookup?: (className?: string) => object | undefined;
   AnimatedView: ComponentType<NativeMotionViewProps>;
   Backdrop: ComponentType<NativeMotionBackdropProps>;
   LoopRotate: ComponentType<LoopRotateProps & { reducedMotion: boolean }>;
@@ -104,11 +106,11 @@ const ROTATE_TOKEN_RE = /^(-?)rotate-(\d+)$/;
 export function detectOverlayMotionPreset(
   className?: string,
 ): OverlayMotionPreset | null {
-  if (!className) return null;
+  if (!className?.includes("unikit-")) return null;
   let found: OverlayMotionPreset | null = null;
   for (const token of className.trim().split(/\s+/)) {
     if (!token || token.includes(":")) continue;
-    const preset = OVERLAY_PRESET_MAP[token];
+    const preset = Object.hasOwn(OVERLAY_PRESET_MAP, token) && OVERLAY_PRESET_MAP[token];
     if (preset) found = preset;
   }
   return found;
@@ -117,7 +119,7 @@ export function detectOverlayMotionPreset(
 export function parseNativeTransitionSpec(
   className?: string,
 ): NativeTransitionSpec | null {
-  if (!className) return null;
+  if (!className?.includes("transition")) return null;
   let properties: string[] | null = null;
   let durationMs = 150;
   let delayMs = 0;
@@ -129,7 +131,7 @@ export function parseNativeTransitionSpec(
       properties = null;
       continue;
     }
-    const mappedProps = TRANSITION_PROPERTY_MAP[token];
+    const mappedProps = Object.hasOwn(TRANSITION_PROPERTY_MAP, token) && TRANSITION_PROPERTY_MAP[token];
     if (mappedProps) {
       properties = mappedProps;
       continue;
@@ -144,7 +146,7 @@ export function parseNativeTransitionSpec(
       delayMs = Number(delayMatch[1]);
       continue;
     }
-    const mappedEase = EASE_TOKEN_MAP[token];
+    const mappedEase = Object.hasOwn(EASE_TOKEN_MAP, token) && EASE_TOKEN_MAP[token];
     if (mappedEase) {
       timing = mappedEase;
     }
@@ -161,11 +163,11 @@ export function hasNativeTransitionClass(className?: string): boolean {
 export function detectTailwindAnimatePreset(
   className?: string,
 ): TailwindAnimatePreset | null {
-  if (!className) return null;
+  if (!className?.includes("animate-")) return null;
   let found: TailwindAnimatePreset | null = null;
   for (const token of className.trim().split(/\s+/)) {
     if (!token || token.includes(":")) continue;
-    if (token in ANIMATE_PRESET_MAP) {
+    if (Object.hasOwn(ANIMATE_PRESET_MAP, token)) {
       found = ANIMATE_PRESET_MAP[token];
     }
   }

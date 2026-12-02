@@ -70,7 +70,7 @@ bunx serve apps/expo/dist -l 8081
 bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge
 ```
 
-웹은 Tailwind v4 + `@source`/`web:` 변형 + `lucide-react`, 네이티브는 uniwind + `lucide-react-native`. 토큰은 레지스트리 `theme` 항목으로 받거나 [packages/unikit/README.md](packages/unikit/README.md)를 따르세요.
+React 19가 필요해요. 웹은 Tailwind v4 + `@source`/`web:` 변형 + `lucide-react`를 쓰고, React Strict DOM은 미리 컴파일돼요. 네이티브는 `react-strict-dom@0.0.55` + uniwind + `lucide-react-native`를 설치해요. 토큰은 레지스트리 `theme` 항목으로 받거나 [packages/unikit/README.md](packages/unikit/README.md)를 따르세요.
 
 ```tsx
 "use client";

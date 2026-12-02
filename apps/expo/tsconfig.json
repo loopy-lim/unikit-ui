@@ -1,14 +1,7 @@
 {
   "extends": ["expo/tsconfig.base", "../../tsconfig.base.json"],
   "compilerOptions": {
-    "paths": {
-      "@unikit-bridge/ui/primitives": [
-        "../../packages/unikit/src/bridge/native.tsx"
-      ],
-      "@unikit-bridge/ui/overlay-position": [
-        "../../packages/unikit/src/lib/overlay-position/native.ts"
-      ]
-    }
+    "customConditions": ["react-native"]
   },
   "include": [
     "**/*.ts",

@@ -8,7 +8,7 @@ Props and variants: [components.md](components.md) (Korean). npm package overvie
 
 ## Supported versions
 
-- **Declared (peerDependencies)** — React `^18 \|\| ^19` · RN `>=0.81` · uniwind `>=1.13` · lucide `^1.71`; optional — react-hook-form `^7` · react-native-svg `>=15` · @tiptap/* `^3` · react-native-webview `^14` · reanimated `>=4` (falls back to RN Animated) · @ui-sdk/core `0.1.0-beta.6`
+- **Declared (peerDependencies)** — React `^19` · RN `>=0.81` · uniwind `>=1.13` · lucide `^1.71`; optional — react-strict-dom `0.0.55` (native bridge) · react-hook-form `^7` · react-native-svg `>=15` · @tiptap/* `^3` · react-native-webview `^14` · reanimated `>=4` (falls back to RN Animated) · @ui-sdk/core `0.1.0-beta.6`
 - **CI-verified combo** — React 19.3 · RN 0.88.1 (Expo SDK 58 · Hermes · Android emulator E2E + iOS Simulator) · Tailwind v4 · Chromium screenshot regression over 63 component pages (Safari/Firefox manual; real devices via the [Expo Go guide](expo-go.md), Korean)
 - **0.x note** — minor updates may break compatibility: [CHANGELOG](../packages/unikit/CHANGELOG.md)
 
@@ -39,7 +39,9 @@ Then wire the styling engine:
 
   Token values (20 in `:root` / `.dark`) come from the same **theme** registry add as option 2. On Next.js also set `transpilePackages` (option 2 step 3a).
 
-- **Native (Expo)** — `bun add uniwind react-native`, then Metro (`withUniwindConfig`) and global CSS (`cssEntryFile`). See `apps/expo/metro.config.js` and `apps/expo/global.css` in this repo.
+  The package ships precompiled React Strict DOM primitives. Your app keeps compiling `className` with Tailwind and needs no StyleX or Babel plugin setup.
+
+- **Native (Expo)** — `bun add uniwind react-native react-strict-dom@0.0.55`, then configure Metro (`withUniwindConfig`) and global CSS (`cssEntryFile`). `View` and `Text` render React Native hosts directly. `Pressable`, `TextInput`, and `Image` use React Strict DOM adapters. uniwind resolves `className` in both cases. See `apps/expo/metro.config.js` and `apps/expo/global.css` in this repo.
 
 Example:
 

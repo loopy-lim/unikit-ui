@@ -1,0 +1,18 @@
+appId: com.anonymous.unikitexpo
+name: 셀렉트 옵션 선택과 닫힘
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "UniKit UI"
+    timeout: 60000
+- openLink: unikitexpo:///component/select
+- extendedWaitUntil:
+    visible: "언어 선택"
+    timeout: 60000
+- tapOn: "언어 선택"
+- assertVisible: "한국어"
+- tapOn: "영어"
+- assertNotVisible: "일본어"
+- assertVisible: "영어"
+- takeScreenshot: select-chosen

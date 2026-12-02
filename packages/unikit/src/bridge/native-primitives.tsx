@@ -1,6 +1,8 @@
 import { forwardRef, type Ref } from "react";
+import { html } from "react-strict-dom";
 import {
   Image as RNImage,
+  Platform,
   Pressable as RNPressable,
   Text as RNText,
   TextInput as RNTextInput,
@@ -13,6 +15,7 @@ import {
   type TextInputInstance,
   type TextInputProps as RNTextInputProps,
   type ViewInstance,
+  type ViewProps as RNViewProps,
 } from "react-native";
 
 import {
@@ -22,15 +25,18 @@ import {
 } from "./motion-registry";
 import { MotionView, hasNativeAnimatedEvent } from "./native-motion";
 import {
-  androidKeyDown,
   toAccessibilityState,
   toAccessibilityValue,
+  toBridgeKeyEvent,
   toNativeRole,
+  type NativeKeyDownLike,
 } from "./native-roles";
 import { resolveNativeStyle } from "./native-style";
+import { hostRenderer, strictHostProps, tabIndexFor } from "./native-strict-dom";
 import { Slot } from "./slot";
 import type {
   BridgeImageRef,
+  BridgeKeyEvent,
   BridgePressableRef,
   BridgeTextRef,
   BridgeTextInputRef,
@@ -41,6 +47,14 @@ import type {
   TextInputProps,
   ViewProps,
 } from "./types";
+
+const androidKeyDown = (onKeyDown?: (event: BridgeKeyEvent) => void) =>
+  onKeyDown && Platform.OS === "android"
+    ? (event: NativeKeyDownLike) => onKeyDown(toBridgeKeyEvent(event))
+    : undefined;
+
+const liveRegionFor = (role: ViewProps["accessibilityRole"]) =>
+  role === "alert" ? "assertive" : role === "status" ? "polite" : undefined;
 
 const View = forwardRef<BridgeViewRef, ViewProps>(
   (
@@ -55,15 +69,14 @@ const View = forwardRef<BridgeViewRef, ViewProps>(
       onAccessibilityAdjust,
       "aria-hidden": ariaHidden,
       "aria-modal": ariaModal,
+      "aria-expanded": ariaExpanded,
+      "aria-controls": _ariaControls,
+      "aria-labelledby": ariaLabelledBy,
       "aria-describedby": _ariaDescribedBy,
       "aria-valuenow": ariaValueNow,
       "aria-valuemin": ariaValueMin,
       "aria-valuemax": ariaValueMax,
-      "aria-expanded": _ariaExpanded,
-      "aria-controls": _ariaControls,
-      "aria-labelledby": ariaLabelledBy,
       pointerEvents,
-
       onLayout,
       onKeyDown,
       focusable,
@@ -74,51 +87,50 @@ const View = forwardRef<BridgeViewRef, ViewProps>(
     ref,
   ) => {
     const extracted = resolveNativeStyle(style);
-    const liveRegion =
-      accessibilityRole === "alert"
-        ? "assertive"
-        : accessibilityRole === "status"
-          ? "polite"
-          : undefined;
-    const rnProps = {
-      nativeID,
-      testID,
-      onLayout: onLayout
+    const hostLayout =
+      onLayout
         ? (event: { nativeEvent: { layout: { width: number; height: number } } }) =>
             onLayout({
               width: event.nativeEvent.layout.width,
               height: event.nativeEvent.layout.height,
             })
-        : undefined,
+        : undefined;
+    const adjustProps = onAccessibilityAdjust
+      ? {
+          accessible: true,
+          accessibilityActions: [{ name: "increment" }, { name: "decrement" }],
+          onAccessibilityAction: (event: { nativeEvent: { actionName: string } }) => {
+            const direction = event.nativeEvent.actionName;
+            if (direction === "increment" || direction === "decrement") onAccessibilityAdjust(direction);
+          },
+        }
+      : {};
+    const hostProps = {
+      nativeID,
+      testID,
+      onLayout: hostLayout,
       accessibilityRole: toNativeRole(accessibilityRole),
       accessibilityLabel,
-      accessibilityLabelledBy: ariaLabelledBy,
-      accessible: onAccessibilityAdjust ? true : undefined,
-      accessibilityActions: onAccessibilityAdjust ? [{ name: "increment" }, { name: "decrement" }] : undefined,
-      onAccessibilityAction: onAccessibilityAdjust ? (event: { nativeEvent: { actionName: string } }) => {
-        const direction = event.nativeEvent.actionName;
-        if (direction === "increment" || direction === "decrement") onAccessibilityAdjust(direction);
-      } : undefined,
-      accessibilityLiveRegion: liveRegion,
+      "aria-labelledby": ariaLabelledBy,
+      "aria-expanded": ariaExpanded,
       "aria-hidden": ariaHidden,
-      accessibilityElementsHidden: ariaHidden,
+      "aria-valuemin": ariaValueMin,
+      "aria-valuemax": ariaValueMax,
+      "aria-valuenow": ariaValueNow,
+      ...adjustProps,
+      accessibilityLiveRegion: liveRegionFor(accessibilityRole),
       accessibilityViewIsModal: ariaModal,
-      accessibilityValue: toAccessibilityValue({
-        "aria-valuenow": ariaValueNow,
-        "aria-valuemin": ariaValueMin,
-        "aria-valuemax": ariaValueMax,
-      }),
       pointerEvents,
       onKeyDown: androidKeyDown(onKeyDown),
       focusable,
       ...rest,
-    };
-
+    } satisfies RNViewProps;
     const preset = detectOverlayMotionPreset(className);
     const hasTransition = hasNativeTransitionClass(className);
     const animatePreset = detectTailwindAnimatePreset(className);
+    const customMotion = className?.includes("motion-") && /(?:^|\s)motion-[\w-]+(?:\s|$)/.test(className);
     if (
-      preset !== null ||
+      customMotion || preset !== null ||
       hasTransition ||
       animatePreset !== null ||
       extracted.motion ||
@@ -133,11 +145,12 @@ const View = forwardRef<BridgeViewRef, ViewProps>(
           preset={preset}
           hasTransition={hasTransition}
           animatePreset={animatePreset}
+          customMotion={customMotion}
           phase="enter"
           reducedMotion={false}
           resolvedStyle={extracted.resolvedStyle}
           extracted={extracted}
-          {...(rnProps as Record<string, unknown>)}
+          {...hostProps}
         >
           {children}
         </MotionView>
@@ -145,12 +158,7 @@ const View = forwardRef<BridgeViewRef, ViewProps>(
     }
 
     return (
-      <RNView
-        ref={ref as Ref<ViewInstance>}
-        className={className}
-        style={extracted.resolvedStyle}
-        {...(rnProps as Record<string, unknown>)}
-      >
+      <RNView ref={ref as Ref<ViewInstance>} className={className} style={extracted.resolvedStyle} {...hostProps}>
         {children}
       </RNView>
     );
@@ -178,11 +186,11 @@ const Text = forwardRef<BridgeTextRef, TextProps>(
       ref={ref as Ref<TextInstance>}
       nativeID={nativeID}
       testID={testID}
-      onPress={onPress}
       accessibilityRole={toNativeRole(accessibilityRole)}
       accessibilityLabel={accessibilityLabel}
-
       accessibilityElementsHidden={ariaHidden}
+      importantForAccessibility={ariaHidden ? "no-hide-descendants" : undefined}
+      onPress={onPress}
       className={className}
       style={resolveNativeStyle(style).resolvedStyle as TextStyle}
       {...rest}
@@ -216,7 +224,6 @@ const Pressable = forwardRef<BridgePressableRef, PressableProps>(
       "aria-valuenow": ariaValueNow,
       "aria-valuemin": ariaValueMin,
       "aria-valuemax": ariaValueMax,
-
       "aria-current": ariaCurrent,
       "aria-invalid": ariaInvalid,
       "aria-describedby": _ariaDescribedBy,
@@ -232,8 +239,8 @@ const Pressable = forwardRef<BridgePressableRef, PressableProps>(
     },
     ref,
   ) => {
-
     const longPress = onLongPress ?? onContextMenu;
+    const resolvedStyle = resolveNativeStyle(style).resolvedStyle;
     if (asChild) {
       return (
         <Slot
@@ -242,7 +249,7 @@ const Pressable = forwardRef<BridgePressableRef, PressableProps>(
           nativeID={nativeID}
           testID={testID}
           className={className}
-          style={resolveNativeStyle(style).resolvedStyle}
+          style={resolvedStyle}
           accessibilityLabel={accessibilityLabel}
           accessibilityRole={accessibilityRole}
           accessibilityState={toAccessibilityState({
@@ -268,58 +275,61 @@ const Pressable = forwardRef<BridgePressableRef, PressableProps>(
       );
     }
     return (
-      <RNPressable
-
-        ref={ref as unknown as Ref<PressableInstance>}
-        nativeID={nativeID}
-        testID={testID}
-        onPress={onPress ? () => onPress() : undefined}
-        onLongPress={longPress ? () => longPress() : undefined}
-        onLayout={
-          onLayout
-            ? (event) =>
-                onLayout({
-                  width: event.nativeEvent.layout.width,
-                  height: event.nativeEvent.layout.height,
-                })
-            : undefined
-        }
+      <html.button
+        id={nativeID}
+        data-testid={testID}
+        aria-label={accessibilityLabel}
         disabled={disabled}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={ariaInvalid ? "유효하지 않은 입력" : undefined}
-        accessibilityRole={toNativeRole(accessibilityRole)}
-        aria-disabled={ariaDisabled}
-        aria-checked={ariaChecked}
-        aria-selected={ariaSelected}
-        aria-expanded={ariaExpanded}
-        aria-labelledby={ariaLabelledBy}
-        accessibilityState={toAccessibilityState({
-          disabled,
-          "aria-checked": ariaChecked,
-          "aria-selected": ariaSelected,
-          "aria-pressed": ariaPressed,
-          "aria-current": ariaCurrent,
-          "aria-expanded": ariaExpanded,
-        })}
-        accessibilityValue={toAccessibilityValue({
-          "aria-valuenow": ariaValueNow,
-          "aria-valuemin": ariaValueMin,
-          "aria-valuemax": ariaValueMax,
-        })}
-
-        {...({
-          "aria-pressed": ariaPressed,
-          "aria-controls": ariaControls,
-        } as Record<string, unknown>)}
-        hitSlop={hitSlop}
-        className={className}
-        style={resolveNativeStyle(style).resolvedStyle}
-        onKeyDown={androidKeyDown(onKeyDown)}
-        focusable={focusable}
-        {...rest}
+        tabIndex={tabIndexFor(focusable)}
       >
-        {children}
-      </RNPressable>
+        {hostRenderer((nativeProps) => (
+          <RNPressable
+            {...strictHostProps(nativeProps, accessibilityRole)}
+            ref={ref as unknown as Ref<PressableInstance>}
+            onPress={onPress ? () => onPress() : undefined}
+            onLongPress={longPress ? () => longPress() : undefined}
+            onLayout={
+              onLayout
+                ? (event) =>
+                    onLayout({
+                      width: event.nativeEvent.layout.width,
+                      height: event.nativeEvent.layout.height,
+                    })
+                : undefined
+            }
+            accessibilityHint={ariaInvalid ? "유효하지 않은 입력" : undefined}
+            aria-disabled={ariaDisabled}
+            aria-checked={ariaChecked}
+            aria-selected={ariaSelected}
+            aria-expanded={ariaExpanded}
+            aria-labelledby={ariaLabelledBy}
+            accessibilityState={toAccessibilityState({
+              disabled,
+              "aria-checked": ariaChecked,
+              "aria-selected": ariaSelected,
+              "aria-pressed": ariaPressed,
+              "aria-current": ariaCurrent,
+              "aria-expanded": ariaExpanded,
+            })}
+            accessibilityValue={toAccessibilityValue({
+              "aria-valuenow": ariaValueNow,
+              "aria-valuemin": ariaValueMin,
+              "aria-valuemax": ariaValueMax,
+            })}
+            {...({
+              "aria-pressed": ariaPressed,
+              "aria-controls": ariaControls,
+            } as Record<string, unknown>)}
+            hitSlop={hitSlop}
+            className={className}
+            style={resolvedStyle}
+            onKeyDown={androidKeyDown(onKeyDown)}
+            {...rest}
+          >
+            {children}
+          </RNPressable>
+        ))}
+      </html.button>
     );
   },
 );
@@ -343,6 +353,7 @@ const TextInput = forwardRef<BridgeTextInputRef, TextInputProps>(
       nativeID,
       testID,
       accessibilityLabelledBy,
+      accessibilityLabel,
       autoFocus,
       secureTextEntry,
       inputMode,
@@ -358,43 +369,49 @@ const TextInput = forwardRef<BridgeTextInputRef, TextInputProps>(
     },
     ref,
   ) => (
-    <RNTextInput
-      ref={ref as Ref<TextInputInstance>}
-      nativeID={nativeID}
-      testID={testID}
-      accessibilityLabelledBy={accessibilityLabelledBy}
-      accessibilityHint={ariaInvalid ? "유효하지 않은 입력" : undefined}
-      className={className}
-      style={resolveNativeStyle(style).resolvedStyle as TextStyle}
-      value={value}
-      defaultValue={defaultValue}
-      placeholder={placeholder}
-      editable={editable}
-      onChangeText={onChangeText}
-      autoFocus={autoFocus}
-      secureTextEntry={secureTextEntry}
-      inputMode={inputMode}
-
-      autoComplete={autoComplete as RNTextInputProps["autoComplete"]}
-      multiline={multiline}
-      maxLength={maxLength}
-      onFocus={onFocus ? () => onFocus() : undefined}
-      onBlur={onBlur ? () => onBlur() : undefined}
-      onKeyPress={
-        onKeyDown
-          ? (event) => {
-              const key = event.nativeEvent.key;
-              onKeyDown({
-                key,
-                preventDefault: () => {},
-
-                shiftKey: shiftKeyFromKeyCase(key),
-              });
-            }
-          : undefined
-      }
-      {...rest}
-    />
+    <html.input
+      id={nativeID}
+      data-testid={testID}
+      aria-label={accessibilityLabel}
+      aria-labelledby={accessibilityLabelledBy}
+    >
+      {hostRenderer((nativeProps) => (
+        <RNTextInput
+          {...strictHostProps(nativeProps)}
+          ref={ref as Ref<TextInputInstance>}
+          accessibilityHint={ariaInvalid ? "유효하지 않은 입력" : undefined}
+          className={className}
+          style={resolveNativeStyle(style).resolvedStyle as TextStyle}
+          value={value}
+          defaultValue={defaultValue}
+          placeholder={placeholder}
+          editable={editable}
+          onChangeText={onChangeText}
+          autoFocus={autoFocus}
+          secureTextEntry={secureTextEntry}
+          inputMode={inputMode}
+          autoComplete={autoComplete as RNTextInputProps["autoComplete"]}
+          multiline={multiline}
+          maxLength={maxLength}
+          onFocus={onFocus ? () => onFocus() : undefined}
+          onBlur={onBlur ? () => onBlur() : undefined}
+          onSelectionChange={undefined}
+          onKeyPress={
+            onKeyDown
+              ? (event) => {
+                  const key = event.nativeEvent.key;
+                  onKeyDown({
+                    key,
+                    preventDefault: () => {},
+                    shiftKey: shiftKeyFromKeyCase(key),
+                  });
+                }
+              : undefined
+          }
+          {...rest}
+        />
+      ))}
+    </html.input>
   ),
 );
 TextInput.displayName = "TextInput";
@@ -414,17 +431,20 @@ const Image = forwardRef<BridgeImageRef, ImageProps>(
     },
     ref,
   ) => (
-    <RNImage
-      ref={ref as Ref<ImageInstance>}
-      nativeID={nativeID}
-      testID={testID}
-      accessibilityLabel={accessibilityLabel}
-      source={source}
-      className={className}
-      style={resolveNativeStyle(style).resolvedStyle as ImageStyle}
-      onError={onError ? () => onError() : undefined}
-      {...rest}
-    />
+    <html.img id={nativeID} data-testid={testID}>
+      {hostRenderer((nativeProps) => (
+        <RNImage
+          {...strictHostProps(nativeProps)}
+          ref={ref as Ref<ImageInstance>}
+          accessibilityLabel={accessibilityLabel}
+          source={source}
+          className={className}
+          style={resolveNativeStyle(style).resolvedStyle as ImageStyle}
+          onError={onError ? () => onError() : undefined}
+          {...rest}
+        />
+      ))}
+    </html.img>
   ),
 );
 Image.displayName = "Image";

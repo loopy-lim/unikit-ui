@@ -1,5 +1,11 @@
 @import 'tailwindcss';
 @import 'uniwind';
+@import './motion.css';
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-travel { animation: none; }
+  .motion-fade { transition: none; }
+}
 
 /*
  * UniKit UI — uniwind(Tailwind v4) 전역 CSS.

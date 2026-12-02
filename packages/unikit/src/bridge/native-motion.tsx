@@ -403,12 +403,14 @@ function CoreAnimatedView({
 
 export type MotionViewProps = CoreAnimatedViewProps & {
   rawStyle?: BridgeStyle;
+  customMotion?: boolean;
 };
 
 export function MotionView({
   viewRef,
   className,
   rawStyle,
+  customMotion,
   style: _ignoredStyle,
   preset,
   hasTransition,
@@ -427,6 +429,10 @@ export function MotionView({
   const needsCoreDriver =
     extracted.motion !== null ||
     hasNativeAnimatedEvent(rnViewProps as Record<string, unknown>);
+  const compiledMotion = customMotion && !needsCoreDriver ? driver?.lookup?.(className) : undefined;
+  if (customMotion && !compiledMotion && !preset && !hasTransition && !animatePreset && !needsCoreDriver) {
+    return <RNView ref={viewRef} className={className} style={resolvedStyle} {...rnViewProps}>{children}</RNView>;
+  }
   if (driver && !needsCoreDriver) {
     const DriverAnimatedView = driver.AnimatedView;
     return (
@@ -440,6 +446,7 @@ export function MotionView({
         phase={phase}
         reducedMotion={reducedMotion}
         hasUserTransform={extracted.hasTransform}
+        compiledMotion={compiledMotion}
         {...rnViewProps}
       >
         {children}

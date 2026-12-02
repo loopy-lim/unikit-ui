@@ -68,18 +68,7 @@ tags:
     timeout: 30000
 - takeScreenshot: chart-brush
 
-# 2) Select — 팝오버 열림 → 항목 선택 → 목록 언마운트(선택 전파는 힌트 문구로)
-- openLink: unikitexpo:///component/select
-- extendedWaitUntil:
-    visible: "언어 선택"
-    timeout: 60000
-- tapOn: "언어 선택"
-- assertVisible: "한국어"
-- tapOn: "영어"
-- assertNotVisible: "일본어"
-- takeScreenshot: select-chosen
-
-# 3) Accordion — 단일 확장: 두 번째 열면 첫 번째 콘텐츠가 언마운트된다
+# 2) Accordion — 단일 확장: 두 번째 열면 첫 번째 콘텐츠가 언마운트된다
 #    (Maestro 텍스트 셀렉터는 정확 일치 — 데모 본문 전체 문장으로 잡는다)
 - openLink: unikitexpo:///component/accordion
 - extendedWaitUntil:
@@ -91,7 +80,7 @@ tags:
 - assertNotVisible: "한 벌 소스로 React(웹)와 React Native 양쪽에 같은 모습을 내는 컴포넌트 모음이에요."
 - takeScreenshot: accordion-single-expand
 
-# 4) Collapsible — 접기(콘텐츠 언마운트) → 펼치기(재마운트)
+# 3) Collapsible — 접기(콘텐츠 언마운트) → 펼치기(재마운트)
 - openLink: unikitexpo:///component/collapsible
 - extendedWaitUntil:
     visible: "자세히 보기"
@@ -103,7 +92,7 @@ tags:
 - assertVisible: "접기를 접었다 펼 수 있어요."
 - takeScreenshot: collapsible-roundtrip
 
-# 5) Tabs — 탭 전환(이전 패널 언마운트)
+# 4) Tabs — 탭 전환(이전 패널 언마운트)
 - openLink: unikitexpo:///component/tabs
 - extendedWaitUntil:
     visible: "계정 탭 내용이에요."
@@ -113,7 +102,7 @@ tags:
 - assertNotVisible: "계정 탭 내용이에요."
 - takeScreenshot: tabs-switched
 
-# 6) Sheet — 바텀시트 열림 → 닫기 버튼 → 콘텐츠 언마운트
+# 5) Sheet — 바텀시트 열림 → 닫기 버튼 → 콘텐츠 언마운트
 #    (페이지 부제목이 "바텀 시트"라 언제나 보인다 — 시트 본문 전용 문구로 판정한다)
 - openLink: unikitexpo:///component/sheet
 - extendedWaitUntil:
@@ -125,7 +114,7 @@ tags:
 - tapOn: "닫기"
 - assertNotVisible: "화면 아래에서 올라와요. 바깥 누름 또는 ✕로 닫혀요."
 
-# 7) Drawer — 열림 → 닫기 버튼(핸들 드래그는 제스처라 관문 밖)
+# 6) Drawer — 열림 → 닫기 버튼(핸들 드래그는 제스처라 관문 밖)
 - openLink: unikitexpo:///component/drawer
 - extendedWaitUntil:
     visible: "Drawer 열기"
@@ -136,7 +125,7 @@ tags:
 - tapOn: "닫기"
 - assertNotVisible: "드래그로 닫기"
 
-# 8) Sonner — 토스트 등장(상단 배치)·자동 소멸 전 관찰
+# 7) Sonner — 토스트 등장(상단 배치)·자동 소멸 전 관찰
 #    (이전 단계 잔여 토스트로 오인통과하지 않게 소멸을 먼저 기다린다)
 - openLink: unikitexpo:///component/sonner
 - extendedWaitUntil:
@@ -149,7 +138,7 @@ tags:
 - assertVisible: "저장했어요"
 - takeScreenshot: sonner-toast
 
-# 9) Carousel — 다음 버튼(스크롤 스냅 이동. 카드 문구는 "슬라이드 하나 (1/5)" 형식)
+# 8) Carousel — 다음 버튼(스크롤 스냅 이동. 카드 문구는 "슬라이드 하나 (1/5)" 형식)
 - openLink: unikitexpo:///component/carousel
 - extendedWaitUntil:
     visible: "슬라이드 하나 (1/5)"
@@ -158,7 +147,7 @@ tags:
 - assertVisible: "슬라이드 둘 (2/5)"
 - takeScreenshot: carousel-next
 
-# 10) Form — 빈 제출 검증 오류 → 입력 후 제출 완료 토스트(키보드·react-hook-form 경로)
+# 9) Form — 빈 제출 검증 오류 → 입력 후 제출 완료 토스트(키보드·react-hook-form 경로)
 #     inputText는 ASCII만 안전하다(ADB IME 한계) — 닉네임은 "loop"로.
 - openLink: unikitexpo:///component/form
 - extendedWaitUntil:

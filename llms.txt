@@ -27,7 +27,7 @@
 
 ## 소비 방식
 
-- npm: `bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge` + 플랫폼 엔진(웹 tailwindcss v4 + lucide-react / 네이티브 uniwind·react-native + lucide-react-native). import는 배럴에서, 복사본이면 `@/components/unikit/<이름>`. 절차: docs/install.md.
+- npm: React 19 + `bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge` + 플랫폼 엔진(웹 Tailwind CSS v4와 lucide-react, 네이티브 uniwind·react-native·react-strict-dom@0.0.55와 lucide-react-native). 웹의 React Strict DOM은 패키지가 미리 컴파일하므로 소비자 StyleX 설정은 필요 없어요. import는 배럴에서, 복사본이면 `@/components/unikit/<이름>`. 절차: docs/install.md.
 - 소스 복사: shadcn CLI로 레지스트리에서 add — MCP `get_install_command`가 명령을 만들어 줘요.
 
 ## MCP 서버 (AI 에이전트 연동)

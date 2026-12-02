@@ -10,6 +10,7 @@ import {
 
 import { cn } from "../lib/utils";
 import { Slot } from "./slot";
+import { html, tailwindReset } from "./vendor/react-strict-dom/index.js";
 import { extractUniversalTransform, type UniversalTransformValue } from "./motion-registry";
 import { subscribeMotionValues, type WebMotionValue } from "./motion-web";
 import { isBridgeMotionValue, type BridgeMotionValue, type
@@ -88,6 +89,18 @@ function useMotionStyleSync(
   }, [valuesToken, nodeRef]);
 }
 
+const TAILWIND_HOST_STYLE = { ...tailwindReset, "debug::name": null } as const;
+
+function hostStyle(className?: string, style?: React.CSSProperties): React.ComponentProps<typeof html.div>["style"] {
+  return [className ? { ...TAILWIND_HOST_STYLE, tailwind: className } : TAILWIND_HOST_STYLE, style];
+}
+
+function pointerStyle(style: BridgeStyle | undefined, pointerEvents: ViewProps["pointerEvents"]): React.CSSProperties | undefined {
+  const base = resolveWebStyle(style);
+  const value = pointerEvents === "box-none" ? "none" : pointerEvents === "box-only" ? "auto" : pointerEvents;
+  return value ? { ...base, pointerEvents: value } : base;
+}
+
 const VIEW_BASE_CLASS = "flex flex-col";
 const PRESSABLE_BASE_CLASS = "flex flex-col text-left";
 const SINGLE_LINE_STYLE: React.CSSProperties = {
@@ -117,18 +130,7 @@ const View = forwardRef<BridgeViewRef, ViewProps>(
     },
     ref,
   ) => {
-    const pointerEventsValue =
-      pointerEvents === "box-none"
-        ? "none"
-        : pointerEvents === "box-only"
-          ? "auto"
-          : pointerEvents;
-    const baseStyle = resolveWebStyle(style);
-    const resolvedStyle: React.CSSProperties | undefined = pointerEventsValue
-      ? baseStyle
-        ? { ...baseStyle, pointerEvents: pointerEventsValue }
-        : { pointerEvents: pointerEventsValue }
-      : baseStyle;
+    const resolvedStyle = pointerStyle(style, pointerEvents);
 
     const nodeRef = useRef<HTMLDivElement | null>(null);
     useMotionStyleSync(
@@ -160,29 +162,33 @@ const View = forwardRef<BridgeViewRef, ViewProps>(
       [ref],
     );
     return (
-      <div
+      <html.div
         ref={setRef}
         id={nativeID}
         data-testid={testID}
         role={accessibilityRole}
         aria-label={accessibilityLabel}
-        className={className ? cn(VIEW_BASE_CLASS, className) : VIEW_BASE_CLASS}
-        style={resolvedStyle}
+        style={hostStyle(className ? cn(VIEW_BASE_CLASS, className) : VIEW_BASE_CLASS, resolvedStyle)}
         tabIndex={focusable === true ? 0 : focusable === false ? -1 : undefined}
         onMouseEnter={onHoverIn}
         onMouseLeave={onHoverOut}
         {...rest}
       >
         {children}
-      </div>
+      </html.div>
     );
   },
 );
 View.displayName = "View";
 
+type SlottedTextProps = TextProps & Pick<PressableProps, "onHoverIn" | "onHoverOut" | "onLongPress">;
+
 const Text = forwardRef<BridgeTextRef, TextProps>(
   (
-    { className, style, children, nativeID, testID, onPress, accessibilityLabel, accessibilityRole, numberOfLines, ...rest },
+    {
+      className, style, children, nativeID, testID, onPress, accessibilityLabel, accessibilityRole,
+      numberOfLines, onHoverIn, onHoverOut, onLongPress: _onLongPress, ...rest
+    }: SlottedTextProps,
     ref,
   ) => {
     const baseStyle = resolveWebStyle(style);
@@ -200,20 +206,20 @@ const Text = forwardRef<BridgeTextRef, TextProps>(
           }
       : baseStyle;
     return (
-      <span
+      <html.span
         ref={ref as React.Ref<HTMLSpanElement>}
         id={nativeID}
         data-testid={testID}
         role={accessibilityRole}
         aria-label={accessibilityLabel}
-        className={className}
-
-        style={resolvedStyle}
+        style={hostStyle(className, resolvedStyle)}
         onClick={onPress}
+        onMouseEnter={onHoverIn}
+        onMouseLeave={onHoverOut}
         {...rest}
       >
         {children}
-      </span>
+      </html.span>
     );
   },
 );
@@ -306,26 +312,15 @@ const Pressable = forwardRef<BridgePressableRef, PressableProps>(
       );
     }
     return (
-      <button
+      <html.button
         ref={setRef}
         type={type ?? "button"}
         id={nativeID}
         data-testid={testID}
-        className={className ? cn(PRESSABLE_BASE_CLASS, className) : PRESSABLE_BASE_CLASS}
-        style={(() => {
-          const baseStyle = resolveWebStyle(style);
-          const value =
-            pointerEvents === "box-none"
-              ? "none"
-              : pointerEvents === "box-only"
-                ? "auto"
-                : pointerEvents;
-          return value
-            ? baseStyle
-              ? { ...baseStyle, pointerEvents: value }
-              : { pointerEvents: value }
-            : baseStyle;
-        })()}
+        style={hostStyle(
+          className ? cn(PRESSABLE_BASE_CLASS, className) : PRESSABLE_BASE_CLASS,
+          pointerStyle(style, pointerEvents),
+        )}
         tabIndex={focusable === true ? 0 : focusable === false ? -1 : undefined}
         onClick={activate}
         disabled={disabled}
@@ -345,7 +340,7 @@ const Pressable = forwardRef<BridgePressableRef, PressableProps>(
         {...rest}
       >
         {children}
-      </button>
+      </html.button>
     );
   },
 );
@@ -377,7 +372,7 @@ const TextInput = forwardRef<BridgeTextInputRef, TextInputProps>(
     },
     ref,
   ) => {
-    const resolvedStyle = resolveWebStyle(style);
+    const resolvedStyle = hostStyle(className, resolveWebStyle(style));
     const handleChange = (
       event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
     ) => {
@@ -388,13 +383,12 @@ const TextInput = forwardRef<BridgeTextInputRef, TextInputProps>(
 
     if (multiline) {
       return (
-        <textarea
+        <html.textarea
           ref={ref as React.Ref<HTMLTextAreaElement>}
           id={nativeID}
           data-testid={testID}
           aria-label={accessibilityLabel}
           aria-labelledby={accessibilityLabelledBy}
-          className={className}
           style={resolvedStyle}
           value={value}
           defaultValue={defaultValue}
@@ -412,13 +406,12 @@ const TextInput = forwardRef<BridgeTextInputRef, TextInputProps>(
       );
     }
     return (
-      <input
+      <html.input
         ref={ref as React.Ref<HTMLInputElement>}
         id={nativeID}
         data-testid={testID}
         aria-label={accessibilityLabel}
         aria-labelledby={accessibilityLabelledBy}
-        className={className}
         style={resolvedStyle}
         value={value}
         defaultValue={defaultValue}
@@ -454,15 +447,14 @@ const Image = forwardRef<BridgeImageRef, ImageProps>(
     },
     ref,
   ) => (
-    <img
+    <html.img
       ref={ref as React.Ref<HTMLImageElement>}
       id={nativeID}
       data-testid={testID}
       src={source.uri}
       alt={alt || accessibilityLabel}
       loading="lazy"
-      className={className}
-      style={resolveWebStyle(style)}
+      style={hostStyle(className, resolveWebStyle(style))}
       onError={onError}
       {...rest}
     />

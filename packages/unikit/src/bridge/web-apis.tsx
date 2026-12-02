@@ -44,9 +44,12 @@ const screenSnapshot = () => ({
 });
 
 const Dimensions: BridgeDimensions = {
-  get: (dim) => (dim === "screen" ? screenSnapshot() : windowSnapshot()),
+  get: (dim) => {
+    if (typeof window === "undefined") return { width: 0, height: 0, scale: 1, fontScale: 1 };
+    return dim === "screen" ? screenSnapshot() : windowSnapshot();
+  },
   addEventListener: (type, handler) => {
-    if (type !== "change") return { remove: () => {} };
+    if (type !== "change" || typeof window === "undefined") return { remove: () => {} };
     const listener = () => handler({ window: windowSnapshot(), screen: screenSnapshot() });
     window.addEventListener("resize", listener);
     return { remove: () => window.removeEventListener("resize", listener) };

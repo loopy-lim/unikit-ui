@@ -8,7 +8,7 @@
 
 ## 지원 범위
 
-- **선언(peerDependencies)** — React `^18 \|\| ^19` · RN `>=0.81` · uniwind `>=1.13` · lucide `^1.71`, 선택 — react-hook-form `^7` · react-native-svg `>=15` · @tiptap/* `^3` · react-native-webview `^14` · reanimated `>=4`(미설치 시 RN Animated) · @ui-sdk/core `0.1.0-beta.6`
+- **선언(peerDependencies)** — React `^19` · RN `>=0.81` · uniwind `>=1.13` · lucide `^1.71`, 선택 — react-strict-dom `0.0.55`(네이티브에서 사용) · react-hook-form `^7` · react-native-svg `>=15` · @tiptap/* `^3` · react-native-webview `^14` · reanimated `>=4`(미설치 시 RN Animated) · @ui-sdk/core `0.1.0-beta.6`
 - **CI 검증 조합** — React 19.3 · RN 0.88.1(Expo SDK 58 · Hermes · 안드로이드 에뮬레이터 E2E + iOS Simulator) · Tailwind v4 · Chromium 스크린샷 회귀 63종(Safari·Firefox는 수동, 실기기는 [expo-go.md](expo-go.md))
 - **0.x 고지** — 마이너 업데이트가 하위 호환을 깰 수 있어요: [CHANGELOG](../packages/unikit/CHANGELOG.md)
 
@@ -48,7 +48,9 @@ bun add react-native-webview
 
   토큰 값 20종(`:root`/`.dark` 블록)은 아래 방법 2의 **토큰 받기** 절과 같은 방식(`theme` 항목 add 한 줄)으로 받아요. Next.js라면 `next.config.ts`에 패키지 컴파일 설정 한 줄도 필요해요(방법 2 3단계 (a)와 동일).
 
-- **네이티브(Expo)** — `bun add uniwind react-native` 후 Metro 설정(`withUniwindConfig`)과 전역 CSS(`cssEntryFile`)를 등록해요. 실제 동작하는 설정 전체가 궁금하면 데모 앱의 `apps/expo/metro.config.js`·`apps/expo/global.css`를 그대로 참고하세요.
+  웹의 React Strict DOM 프리미티브는 패키지에서 미리 컴파일해요. 소비자 앱에 StyleX나 Babel 플러그인을 설정하지 않아도 되고, `className`은 앱의 Tailwind가 해석해요.
+
+- **네이티브(Expo)** — `bun add uniwind react-native react-strict-dom@0.0.55` 후 Metro 설정(`withUniwindConfig`)과 전역 CSS(`cssEntryFile`)를 등록해요. `View`와 `Text`는 React Native 호스트로 직접 렌더하고 `Pressable`·`TextInput`·`Image`는 React Strict DOM 어댑터를 써요. `className`은 모두 uniwind가 해석해요. 실제 설정은 `apps/expo/metro.config.js`·`apps/expo/global.css`를 참고하세요.
 
 사용 예:
 
@@ -80,6 +82,8 @@ export default function Home() {
 - `@unikit-bridge/ui/overlay-position` — 제품 오버레이(popover·dropdown·tooltip·select 등 앵커 팝업 전 계열)의 배치를 position() 엔진으로 교체하는 `installUiSdkOverlayPosition()`이에요. 앱 부트에서 1회 호출하면 이후 오버레이의 배치·플립·스크롤 추종이 ui-sdk 코어로 돌아요(미호출 시 기존 내장 배치 그대로 — 웹은 실제 DOM 구동, 네이티브는 ui-sdk-dom 어댑터 경유. package exports 조건이 웹/RN을 갈라요).
 
 `@ui-sdk/core`는 선택 peer(peerDependenciesMeta optional)라 이 진입점을 import하지 않는 소비자는 의존을 추가하지 않아도 돼요. 쓰려면 `bun add @ui-sdk/core`를 함께 설치하세요. npm 0.5.0 게시분(2026-11-24)부터 포함돼요(0.4.1에는 없어요).
+
+**선택: CSS에서 네이티브 모션 작성.** Reanimated 4를 설정한 앱에서는 `unikit-motion-css`로 모션 CSS를 컴파일한 뒤 `installReanimatedMotion(sheet)`에 등록해요. 기본 `View`에 `.motion-*` 클래스를 붙이면 웹에서는 원본 CSS, 네이티브에서는 Reanimated로 재생해요. [CSS 예제·설치·지원하는 속성](../packages/unikit/docs/motion-css.md)을 참고하세요.
 
 ## 방법 2 — shadcn CLI로 소스 복사
 

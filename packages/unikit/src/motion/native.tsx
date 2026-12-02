@@ -20,6 +20,9 @@ import {
 } from "../bridge/motion-registry";
 import type { LoopPulseProps, LoopRotateProps } from "../bridge/types";
 
+import { createMotionLookup, type MotionStylesheet } from "./stylesheet";
+export type { MotionStylesheet } from "./stylesheet";
+
 const EASE_OUT_EXPO = cubicBezier(0.22, 1, 0.36, 1);
 const EASE_IN_CUBIC = cubicBezier(0.4, 0, 1, 1);
 const TAILWIND_DEFAULT_EASE = cubicBezier(0.4, 0, 0.2, 1);
@@ -292,6 +295,7 @@ function ReanimatedMotionView({
   phase,
   reducedMotion,
   hasUserTransform,
+  compiledMotion,
   children,
   ...rest
 }: NativeMotionViewProps) {
@@ -319,7 +323,7 @@ function ReanimatedMotionView({
   return (
     <Animated.View
       ref={viewRef as never}
-      style={[sanitizedBase, style as ViewStyle | undefined, animationStyle] as never}
+      style={[sanitizedBase, style as ViewStyle | undefined, animationStyle, reducedMotion ? undefined : compiledMotion] as never}
       {...rest}
     >
       {children}
@@ -400,8 +404,8 @@ const REANIMATED_MOTION_DRIVER: NativeMotionDriver = {
   LoopPulse: ReanimatedLoopPulse,
 };
 
-export function installReanimatedMotion(): void {
-  setMotionDriver(REANIMATED_MOTION_DRIVER);
+export function installReanimatedMotion(sheet?: MotionStylesheet): void {
+  setMotionDriver(sheet ? { ...REANIMATED_MOTION_DRIVER, lookup: createMotionLookup(sheet, css.keyframes) } : REANIMATED_MOTION_DRIVER);
 }
 
 export function uninstallReanimatedMotion(): void {
@@ -409,5 +413,5 @@ export function uninstallReanimatedMotion(): void {
 }
 
 export function isReanimatedMotionInstalled(): boolean {
-  return getMotionDriver() === REANIMATED_MOTION_DRIVER;
+  return getMotionDriver()?.AnimatedView === ReanimatedMotionView;
 }

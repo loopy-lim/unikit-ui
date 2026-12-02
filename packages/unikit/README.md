@@ -2,8 +2,8 @@
 
 One typed component set that **renders React Native views on native and plain DOM on web** — the same `className` strings, the same look, no platform branches in your code.
 
-- **Native (iOS/Android)** — components render React Native primitives styled by [uniwind](https://uniwind.dev) (Tailwind CSS v4 bindings).
-- **Web (React DOM)** — the very same components render `div`/`span`/`button`/`input` styled by **standard Tailwind CSS v4**. No react-native-web, no extra styling engine: your Tailwind CSS is the engine.
+- **Native (iOS/Android)** — `View` and `Text` render React Native hosts directly. `Pressable`, `TextInput`, and `Image` use [React Strict DOM](https://facebook.github.io/react-strict-dom/) adapters. [uniwind](https://uniwind.dev) styles the native hosts.
+- **Web (React DOM)** — precompiled React Strict DOM primitives render `div`/`span`/`button`/`input`. **Standard Tailwind CSS v4** still styles them. Your app does not need react-native-web or a StyleX plugin.
 - **Design tokens as a single source of truth** — light/dark themes are CSS variables generated from one `tokens.ts`; switching schemes is instant on both platforms (`UnikitThemeProvider`).
 - **shadcn-style variants** — built with `class-variance-authority`; `cn()` (clsx + tailwind-merge) is exported for custom styling.
 
@@ -13,8 +13,8 @@ One typed component set that **renders React Native views on native and plain DO
 
 | Platform | Condition | Implementation |
 |---|---|---|
-| Metro (React Native) | `react-native` | RN `View`/`Text`/`Pressable`/`TextInput` + uniwind |
-| webpack / Turbopack / Vite (web) | `default` | `div`/`span`/`button`/`input` + standard Tailwind CSS |
+| Metro (React Native) | `react-native` | React Native hosts + uniwind; RSD adapters for controls and images |
+| webpack / Turbopack / Vite (web) | `default` | Precompiled React Strict DOM → native HTML + standard Tailwind CSS |
 
 Components import from that one entry point; each bundler picks its side. RN-specific props (`hitSlop`, …) are ignored on web, and web-idiom props (`disabled`, `onChangeText`, …) are translated on native.
 
@@ -43,7 +43,7 @@ bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge
 
 Then add the engine side you need:
 
-- **Native**: `bun add uniwind react-native lucide-react-native` (Tailwind v4 comes with uniwind's toolchain) — see the [uniwind setup](https://docs.uniwind.dev) (Metro `withUniwindConfig` + `global.css`).
+- **Native**: `bun add uniwind react-native react-strict-dom@0.0.55 lucide-react-native` (Tailwind v4 comes with uniwind's toolchain) — see the [uniwind setup](https://docs.uniwind.dev) (Metro `withUniwindConfig` + `global.css`).
 - **Web**: `bun add tailwindcss lucide-react` (v4) and make sure your global CSS scans this package, e.g. `@source '../node_modules/@unikit-bridge/ui/src';`.
 
 Icons come from Lucide via `@unikit-bridge/ui/primitives` (`CheckIcon`, `ChevronDownIcon`, …). Components never import Lucide directly — the bridge picks `lucide-react` or `lucide-react-native` through package export conditions.
@@ -71,11 +71,13 @@ Add the token mapping + values to your global CSS (or install them via the shadc
 
 On web, put this in the app that compiles your Tailwind CSS (e.g. `app/globals.css` in Next.js, added to `transpilePackages: ["@unikit-bridge/ui"]`). On native, put it in the `global.css` referenced by uniwind's `cssEntryFile`.
 
+**Author native motion in a CSS file.** With Reanimated 4 configured and `lightningcss@~1.30.1` installed as a **dev dependency**, run `bun run unikit-motion-css motion.css motion.generated.ts`. At app startup, import the generated default export and pass it to `installReanimatedMotion(sheet)`. Import the same `motion.css` into your web stylesheet. `@keyframes reveal { from { opacity: 0 } to { opacity: 1 } } .motion-reveal { animation: reveal 250ms ease-out both }` now works on `<View className="motion-reveal" />`. Re-run the compiler when the CSS changes (`--check` for CI). Native respects Reduce Motion; provide a `prefers-reduced-motion` override in the web stylesheet. Only simple `.motion-*` classes on the UniKit `View` are supported; see [the exact CSS subset](docs/motion-css.md). No Rust toolchain, Pro subscription or parser in the app is required.
+
 Web overlay entry animations (`unikit-backdrop-in`, `unikit-dialog-in`, sheet/popover variants — 7 classes, 6 keyframes, `prefers-reduced-motion` guard) are distributed as a registry style item: `bunx shadcn add <registry>/r/animations.json` merges them into the same global CSS, and `dialog`, `sheet`, `popover`, `drawer` and `alert-dialog` pull it in automatically. On native, `<UnikitThemeProvider>` mounts `<PortalHost>` so overlays animate on the UI thread with RN core `Animated` enter/exit transitions by default, and calling `installReanimatedMotion()` from `@unikit-bridge/ui/motion` upgrades native overlays and `transition-*` classes to `react-native-reanimated` 4.x CSS Animations & Transitions.
 
 ## Supported versions
 
-React `^18 \|\| ^19` · RN `>=0.81` (CI-verified: 19.3 / 0.88.1, Expo SDK 58) · uniwind `>=1.13` · Tailwind CSS v4 · lucide `^1.71`. Optional peers: react-hook-form `^7`, react-native-svg `>=15`, @tiptap/* `^3` + react-native-webview `^14`, reanimated `>=4`. Chromium is auto-verified via screenshot regression; 0.x minors may break — see [CHANGELOG.md](CHANGELOG.md). Details: [docs/install.en.md](../../docs/install.en.md).
+React `^19` · RN `>=0.81` (CI-verified: 19.3 / 0.88.1, Expo SDK 58) · uniwind `>=1.13` · Tailwind CSS v4 · lucide `^1.71`. Optional peers: react-hook-form `^7`, react-native-svg `>=15`, @tiptap/* `^3` + react-native-webview `^14`, reanimated `>=4`. Chromium is auto-verified via screenshot regression; 0.x minors may break — see [CHANGELOG.md](CHANGELOG.md). Details: [docs/install.en.md](../../docs/install.en.md).
 
 ## Usage
 
