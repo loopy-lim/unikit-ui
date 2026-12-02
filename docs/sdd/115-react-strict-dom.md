@@ -7,7 +7,7 @@
 - `react-strict-dom@0.0.55`는 `className`을 받지 않아요. 웹은 허용 목록 밖 prop을 지우고, 네이티브는 dev에서 `invalid prop "className"`을 남기고 소비하지 않아요. Tailwind은 어댑터 없이는 RSD를 통과할 수 없어요.
 - 웹은 이식하지 않았어요. RSD의 웹 구현은 React DOM 래퍼 + prop 허용 목록이고, 이 저장소의 웹 브리지가 이미 같은 DOM을 렌더해요. RSD 웹을 쓰면 얻는 것이 없고 `className`만 잃어요.
 - 네이티브 프리미티브 5종(`View`·`Text`·`Pressable`·`TextInput`·`Image`)만 RSD `html.*`를 거치도록 바꿨고, `className`은 어댑터가 uniwind 호스트로 넘겨요. 화면은 바뀌지 않았어요(에뮬레이터 130쌍 중 129장 픽셀 동일, 나머지 1장은 스크롤 위치 변동). Maestro 4/4 통과.
-- 비용은 마운트예요. 브리지 노드 3,000개 트리에서 릴리스 기준 212 → 341ms(+61%) 늘었고 쇼케이스 번들은 56.8KB 커졌어요. 이유는 RSD 요소 하나가 훅 20개 안팎·이펙트 3~4개·`AccessibilityInfo.isReduceMotionEnabled()` 호출을 요소마다 실행하기 때문이에요. 감소 모션이 켜진 기기에서는 마운트 뒤 모든 RSD 요소가 한 번 더 재렌더돼요.
+- 비용은 마운트예요. 브리지 노드 3,000개 트리에서 릴리스 기준 212 → 350ms(+65%) 늘었고 쇼케이스 번들은 56.9KB 커졌어요. 이유는 RSD 요소 하나가 훅 20개 안팎·이펙트 3~4개·`AccessibilityInfo.isReduceMotionEnabled()` 호출을 요소마다 실행하기 때문이에요. 감소 모션이 켜진 기기에서는 마운트 뒤 모든 RSD 요소가 한 번 더 재렌더돼요.
 - 포털·스크롤·리스트·키보드 회피·Select·Slot·모션·루프·아이콘·드래그·측정·공유·색 테마는 RSD 범위 밖이라 그대로예요(§5).
 
 ## 2. RSD 0.0.55 실제 사양 (npm 배포본 소스 근거)
@@ -104,10 +104,10 @@
 | 조건 | 기준선(RN core + uniwind) | RSD 래퍼 |
 | --- | --- | --- |
 | dev, 냉 시작 3회 | 1339·1367·1315 ms | 1766·1793·1801 ms (중앙값 1339 → 1793, +34%) |
-| release, 냉 시작 4회 | 211·213·208·222 ms | 332·342·340·345 ms (중앙값 212 → 341, **+61%**) |
-| release 쇼케이스 JS 번들 | 7,324,200 B | 7,380,996 B (+56.8 KB) |
+| release, 냉 시작 | 211·213·208·222 ms (4회) | 335·339·347·349·351·353·359·371 ms (8회, 중앙값 212 → 350, **+65%**) |
+| release 쇼케이스 JS 번들 | 7,324,200 B | 7,381,056 B (+56.9 KB) |
 
-[릴리스 화면 증거](evidence/115-react-strict-dom-release-bench.jpg). 노드당 약 0.04ms. 감소 모션이 켜진 기기에서는 `usePrefersReducedMotion`의 state가 false → true로 바뀌며 마운트 뒤 모든 RSD 요소가 한 번 더 재렌더돼요(dev 3,000 노드에서 마운트 렌더 1180·1234ms에 재렌더 594·576ms가 더해져요. 기준선은 재렌더가 없어요). 저장소의 `useReducedMotionNative`은 모듈 스토어 + `useSyncExternalStore`라 요소별 state가 없어요.
+[릴리스 화면 증거](evidence/115-react-strict-dom-release-bench.jpg)는 리뷰 수정 전 4회 측정의 첫 실행 화면(211ms vs 332ms)이에요. 노드당 약 0.05ms. 감소 모션이 켜진 기기에서는 `usePrefersReducedMotion`의 state가 false → true로 바뀌며 마운트 뒤 모든 RSD 요소가 한 번 더 재렌더돼요(dev 3,000 노드에서 마운트 렌더 1180·1234ms에 재렌더 594·576ms가 더해져요. 기준선은 재렌더가 없어요). 저장소의 `useReducedMotionNative`은 모듈 스토어 + `useSyncExternalStore`라 요소별 state가 없어요.
 
 ### 6.7 재현 절차
 
