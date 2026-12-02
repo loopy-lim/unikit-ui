@@ -6,7 +6,7 @@
 
 - `react-strict-dom@0.0.55`는 `className`을 받지 않아요. 웹은 허용 목록 밖 prop을 지우고, 네이티브는 dev에서 `invalid prop "className"`을 남기고 소비하지 않아요. Tailwind은 어댑터 없이는 RSD를 통과할 수 없어요.
 - 웹은 이식하지 않았어요. RSD의 웹 구현은 React DOM 래퍼 + prop 허용 목록이고, 이 저장소의 웹 브리지가 이미 같은 DOM을 렌더해요. RSD 웹을 쓰면 얻는 것이 없고 `className`만 잃어요.
-- 네이티브 프리미티브 5종(`View`·`Text`·`Pressable`·`TextInput`·`Image`)만 RSD `html.*`를 거치도록 바꿨고, `className`은 어댑터가 uniwind 호스트로 넘겨요. 화면은 바뀌지 않았어요(에뮬레이터 130쌍 중 128장 픽셀 동일, 나머지 2장은 스크롤 위치 변동). Maestro 4/4 통과.
+- 네이티브 프리미티브 5종(`View`·`Text`·`Pressable`·`TextInput`·`Image`)만 RSD `html.*`를 거치도록 바꿨고, `className`은 어댑터가 uniwind 호스트로 넘겨요. 화면은 바뀌지 않았어요(에뮬레이터 130쌍 중 129장 픽셀 동일, 나머지 1장은 스크롤 위치 변동). Maestro 4/4 통과.
 - 비용은 마운트예요. 브리지 노드 3,000개 트리에서 릴리스 기준 212 → 341ms(+61%) 늘었고 쇼케이스 번들은 56.8KB 커졌어요. 이유는 RSD 요소 하나가 훅 20개 안팎·이펙트 3~4개·`AccessibilityInfo.isReduceMotionEnabled()` 호출을 요소마다 실행하기 때문이에요. 감소 모션이 켜진 기기에서는 마운트 뒤 모든 RSD 요소가 한 번 더 재렌더돼요.
 - 포털·스크롤·리스트·키보드 회피·Select·Slot·모션·루프·아이콘·드래그·측정·공유·색 테마는 RSD 범위 밖이라 그대로예요(§5).
 
@@ -55,11 +55,13 @@
 | 위치 | 기존 | 변경 |
 | --- | --- | --- |
 | `Pressable`에 role 미지정 | role 없음 | `button` 기본(RSD `html.button`) — 웹 `<button>`의 암묵 역할과 같아요 |
-| `accessibilityRole` | `accessibilityRole` prop | `role` prop 형식 |
+| `accessibilityRole` | `accessibilityRole` prop(RN `AccessibilityRole` 이름) | `role` prop(RN `Role` = ARIA 이름). `native-strict-dom.tsx`의 `STRICT_DOM_ROLES`는 Android에서 옛 결과와 같은 역할만 담아요 — `image→img`·`search→searchbox`·`slider→slider`·`heading→heading`(Android `ReactAccessibilityDelegate.fromRole`이 IMAGE·SEARCH·ADJUSTABLE·HEADER로 바꿔요). 그 밖의 역할(`text`·`gridcell`·`listbox`·`option`·`dialog`·`alertdialog`…)은 옛 `accessibilityRole` 경로를 유지하고, 역할 없는 `Pressable`만 RSD 기본값 `button`을 받아요 |
+| 비활성 `Pressable` | 접근성 노드가 `clickable`(비활성이어도 "눌러서 활성화" 안내) | `clickable`이 false가 돼 비활성 상태만 알려요(웹의 `disabled` 버튼과 같은 방향). `focusable`은 기준선과 같이 true로 남아요(uiautomator 덤프 기준) |
 | `aria-labelledby` | 문자열 | 배열(RSD가 콤마 분리) |
 | `aria-hidden` 참 | `accessibilityElementsHidden` | + `importantForAccessibility: 'no-hide-descendants'`(하위 숨김 — `aria-hidden`의 웹 의미) |
 | `View`의 `aria-expanded` | 네이티브에서 버림 | `accessibilityState.expanded` |
-| `TextInput`의 `accessibilityLabel` | 네이티브에서 전달 안 함 | `accessibilityLabel` 전달 |
+
+`Image`의 `alt`는 기존과 같이 네이티브에서 쓰지 않아요(RN `Image`에 `alt` prop이 없어요).
 
 ## 5. RSD 범위 밖 — 이식하지 않은 것
 
@@ -75,35 +77,39 @@
 
 ### 6.1 정적
 
-`bun run test` 127개 통과 · `bun run typecheck` 6워크스페이스 exit 0 · `bun run audit:design` 12/12.
+`bun run test` 127개 통과 · `bun run typecheck` 6워크스페이스 exit 0 · `bun run audit:design` 12/12. 커밋한 브랜치를 깨끗한 워크트리(`git worktree add --detach`)에서 `bun install --frozen-lockfile` 뒤 CI `verify` 잡과 같은 순서로 돌렸고 전부 exit 0이에요: `check-parity`·`verify-parity-consumers`·`build:editor`·`generate:design` 뒤 생성물 드리프트 0·`probe:ui-sdk`·웹 빌드·데스크톱 빌드·`expo export --platform android`(4,397모듈)·`--platform ios`(Hermes 번들 안 RSD 표식 확인).
 
-### 6.2 화면 — 에뮬레이터 픽셀 비교
+### 6.5 화면 — 에뮬레이터 픽셀 비교
 
-`unikit` AVD(API 35·x86_64·780×1688)에서 apps/expo 디버그 APK + Metro로 홈·`/parity`·`/parity-overlays`·컴포넌트 62종 상세 화면(상단·스크롤 뒤) 130장을 기준선(main 58e9b59)과 변경 뒤에 각각 찍었어요. 상태 표시줄과 dev 토스트 영역을 잘라내고 4% 퍼지로 비교했어요.
+`unikit` AVD(API 35·x86_64·780×1688)에서 apps/expo 디버그 APK + Metro로 홈·`/parity`·`/parity-overlays`·컴포넌트 62종 상세 화면(상단·스크롤 뒤) 130장을 기준선(main 58e9b59)과 변경 뒤에 각각 찍었어요(리뷰 지적 반영 뒤 최종 코드로 다시 찍었어요). 상태 표시줄과 dev 토스트 영역을 잘라내고 4% 퍼지로 비교했어요.
 
-- 128장이 픽셀 동일(차이 0)이에요. [비교 시트](evidence/115-react-strict-dom-parity.jpg) — 왼쪽 기준선, 오른쪽 변경 뒤(button·dialog·parity·slider·tabs·command).
-- `home-b`(스와이프 뒤) 1.5% — 같은 변형으로 반복 촬영해도 0.56%·1.93%가 달라요. 플링 거리의 실행 간 변동이에요.
-- `chart-b`(스크롤 뒤) 5.3% — 느린 드래그(1.5초)로 스크롤 위치를 고정하자 0.38%, 1px 어긋남을 보정하면 14픽셀이에요. 스크롤 오프셋 반올림 차이이고 레이아웃은 같아요.
+- 129장이 픽셀 동일(차이 0)이에요. [비교 시트](evidence/115-react-strict-dom-parity.jpg) — 왼쪽 기준선, 오른쪽 변경 뒤(button·dialog·parity·slider·tabs·command).
+- `home-b`(스와이프 뒤) 1.4% — 같은 변형으로 반복 촬영해도 0.56%·1.93%가 달라요. 플링 거리의 실행 간 변동이에요.
+- 앞선 실행에서 `chart-b`(스크롤 뒤)가 5.3% 달랐던 것은 스크롤 위치 차이였어요. 느린 드래그(1.5초)로 스크롤 위치를 고정하자 0.38%, 1px 어긋남을 보정하면 14픽셀이에요.
 
-### 6.3 흐름 — Maestro
+### 6.3 접근성 트리 — uiautomator 덤프 비교
 
-`.maestro/` 4개 흐름(컴포넌트 상호작용·쇼케이스 스모크·명시적 포털과 백드롭·공통 설정 화면)이 4/4 통과했어요(main의 e2e-android와 같은 세트).
+기준선과 변경 뒤에 같은 화면 10개(`slider`·`tabs`·`table`·`select`·`accordion`·`progress` 상세 화면, 열린 `dialog`·`dropdown-menu`·`alert-dialog`, `command`)의 접근성 트리를 `uiautomator dump`로 받아 클래스·클릭·포커스·선택·라벨 열을 비교했어요. 열린 오버레이 3개는 노드 전부가 같아요(dialog 25·menu 42·alert 19). 나머지 화면은 각각 3~4개 노드만 달라졌고 전부 의도한 변화예요 — 역할 없는 `Pressable`(쇼케이스 내비 링크)이 `ViewGroup` → `Button`이 된 것, `command`의 비활성 항목이 `clickable` true → false가 된 것. 슬라이더는 `SeekBar`로 그대로예요(첫 구현은 `toNativeRole`의 `adjustable`을 `role`에 넘겨 역할이 떨어졌고, 독립 리뷰가 찾아서 고쳤어요).
+
+### 6.4 흐름 — Maestro
+
+`.maestro/` 4개 흐름(컴포넌트 상호작용·쇼케이스 스모크·명시적 포털과 백드롭·공통 설정 화면)이 4/4 통과했어요(main의 e2e-android와 같은 세트). 도그푸딩 앱 `apps/mobile`(UniKit Markdown)도 RSD 번들로 문서 목록 → 에디터 → 편집기 포커스·키보드까지 열렸고 JS 오류가 없었어요.
 
 환경 메모: 에뮬레이터의 애니메이션 스케일을 0(스크린샷 안정화용)으로 두면 `쇼케이스 스모크`의 `하드웨어 다이얼로그 콘텐츠` 단계가 **기준선에서도** 실패해요. 스케일을 1로 되돌리면 둘 다 통과해요. RN은 animator 스케일 0을 “감소 모션 켜짐”으로 읽어요.
 
-### 6.4 마운트 비용
+### 6.6 마운트 비용
 
 임시 벤치 라우트(커밋하지 않음): `Pressable` 500 + `View` 1,000 + `Text` 1,500 = 브리지 노드 3,000개를 한 번에 마운트하고, 루트의 첫 렌더 시작부터 이펙트 완료까지 `performance.now()`로 재서 화면에 표시했어요. 각 변형 Metro/번들에 RSD 표식 유무를 확인한 뒤 측정했어요.
 
 | 조건 | 기준선(RN core + uniwind) | RSD 래퍼 |
 | --- | --- | --- |
-| dev, 냉 시작 3회 | 1367·1315 ms | 1766·1793·1801 ms (+33%) |
+| dev, 냉 시작 3회 | 1339·1367·1315 ms | 1766·1793·1801 ms (중앙값 1339 → 1793, +34%) |
 | release, 냉 시작 4회 | 211·213·208·222 ms | 332·342·340·345 ms (중앙값 212 → 341, **+61%**) |
 | release 쇼케이스 JS 번들 | 7,324,200 B | 7,380,996 B (+56.8 KB) |
 
-[릴리스 화면 증거](evidence/115-react-strict-dom-release-bench.jpg). 노드당 약 0.04ms. 감소 모션이 켜진 기기에서는 `usePrefersReducedMotion`의 state가 false → true로 바뀌며 마운트 뒤 모든 RSD 요소가 한 번 더 재렌더돼요(dev 3,000 노드에서 약 570ms 추가). 저장소의 `useReducedMotionNative`은 모듈 스토어 + `useSyncExternalStore`라 요소별 state가 없어요.
+[릴리스 화면 증거](evidence/115-react-strict-dom-release-bench.jpg). 노드당 약 0.04ms. 감소 모션이 켜진 기기에서는 `usePrefersReducedMotion`의 state가 false → true로 바뀌며 마운트 뒤 모든 RSD 요소가 한 번 더 재렌더돼요(dev 3,000 노드에서 마운트 렌더 1180·1234ms에 재렌더 594·576ms가 더해져요. 기준선은 재렌더가 없어요). 저장소의 `useReducedMotionNative`은 모듈 스토어 + `useSyncExternalStore`라 요소별 state가 없어요.
 
-### 6.5 재현 절차
+### 6.7 재현 절차
 
 - 빌드: `cd apps/expo/android && ./gradlew assembleDebug -PreactNativeArchitectures=x86_64`. `/tmp` 사용자 할당량이 꽉 찬 호스트에서는 JVM의 `java.io.tmpdir`을 다른 경로로 돌려야 해요(`JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=…` — prefab 스테이징이 `/tmp`에 쓰다 `Disk quota exceeded`로 실패해요).
 - Metro: `cd apps/expo && bun x expo start --port 8081` + `adb reverse tcp:8081 tcp:8081`. `CI=1`로 시작하면 감시 모드가 꺼져 파일 변경이 번들에 반영되지 않아요. 새 라우트 파일은 Metro 재시작 뒤에 인식돼요.
@@ -113,4 +119,4 @@
 
 - iOS에서는 돌리지 않았어요(Android 에뮬레이터만).
 - 마운트 비용은 합성 트리(3,000노드) 기준이에요. 실제 화면(수십~수백 노드)의 절대 증가는 수 ms~수십 ms이고, 긴 목록을 가상화 없이 렌더하는 화면이 가장 민감해요.
-- 독립 리뷰는 실행하지 못했고 `role-perspective self-review`예요(원장 참조).
+- 독립 리뷰는 같은 구독(`pi_pi_zai`·GLM-5.4)의 새 컨텍스트로 돌렸어요(T3 `delegate_task`). pi-subagents 네이티브 도구는 `/tmp` 할당량 초과로 두 번 런칭에 실패했어요. 다른 구독 리뷰는 `antigravity:gemini-*` 운영자 보류로 돌리지 않았어요(원장 참조).

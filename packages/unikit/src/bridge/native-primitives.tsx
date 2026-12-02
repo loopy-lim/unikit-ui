@@ -30,7 +30,9 @@ import {
 } from "./native-roles";
 import { resolveNativeStyle } from "./native-style";
 import {
+  fallbackAccessibilityRole,
   hostRenderer,
+  strictDomButtonRole,
   strictDomRole,
   strictHostProps,
   tabIndexFor,
@@ -173,6 +175,7 @@ const View = forwardRef<BridgeViewRef, ViewProps>(
           <RNView
             {...strictHostProps(nativeProps)}
             ref={ref as Ref<ViewInstance>}
+            accessibilityRole={fallbackAccessibilityRole(accessibilityRole)}
             className={className}
             style={extracted.resolvedStyle}
             onLayout={hostLayout}
@@ -217,6 +220,7 @@ const Text = forwardRef<BridgeTextRef, TextProps>(
         <RNText
           {...strictHostProps(nativeProps)}
           ref={ref as Ref<TextInstance>}
+          accessibilityRole={fallbackAccessibilityRole(accessibilityRole)}
           onPress={onPress}
           className={className}
           style={resolveNativeStyle(style).resolvedStyle as TextStyle}
@@ -307,7 +311,7 @@ const Pressable = forwardRef<BridgePressableRef, PressableProps>(
       <html.button
         id={nativeID}
         data-testid={testID}
-        role={accessibilityRole ? strictDomRole(accessibilityRole) : undefined}
+        role={strictDomButtonRole(accessibilityRole)}
         aria-label={accessibilityLabel}
         disabled={disabled}
         tabIndex={tabIndexFor(focusable)}
@@ -316,6 +320,7 @@ const Pressable = forwardRef<BridgePressableRef, PressableProps>(
           <RNPressable
             {...strictHostProps(nativeProps)}
             ref={ref as unknown as Ref<PressableInstance>}
+            accessibilityRole={fallbackAccessibilityRole(accessibilityRole)}
             onPress={onPress ? () => onPress() : undefined}
             onLongPress={longPress ? () => longPress() : undefined}
             onLayout={
@@ -452,7 +457,7 @@ const Image = forwardRef<BridgeImageRef, ImageProps>(
       className,
       style,
       source,
-      alt,
+      alt: _alt,
       onError,
       accessibilityLabel,
       nativeID,
@@ -461,11 +466,7 @@ const Image = forwardRef<BridgeImageRef, ImageProps>(
     },
     ref,
   ) => (
-    <html.img
-      id={nativeID}
-      data-testid={testID}
-      alt={alt ?? accessibilityLabel}
-    >
+    <html.img id={nativeID} data-testid={testID}>
       {hostRenderer((nativeProps) => (
         <RNImage
           {...strictHostProps(nativeProps)}
