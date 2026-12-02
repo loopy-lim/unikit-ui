@@ -41,9 +41,9 @@ export type EditorFormat = (typeof EDITOR_FORMATS)[number];
 export type EditorCommand = "undo" | "redo";
 
 export type RnToWebViewMessage =
-  | { type: "init"; markdown: string; dark: boolean; placeholder?: string; autoHeight?: boolean }
+  | { type: "init"; markdown: string; dark: boolean; preset?: string; placeholder?: string; autoHeight?: boolean }
   | { type: "set"; markdown: string }
-  | { type: "theme"; dark: boolean }
+  | { type: "theme"; dark: boolean; preset?: string }
   | { type: "placeholder"; placeholder: string }
   | { type: "autoHeight"; autoHeight: boolean }
   | { type: "format"; format: EditorFormat }

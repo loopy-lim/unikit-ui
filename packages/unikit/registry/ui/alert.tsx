@@ -62,7 +62,7 @@ const alertDescriptionVariants = cva(
     variants: {
       variant: {
         default: "",
-        destructive: "text-destructive/90",
+        destructive: "text-destructive",
       },
     },
     defaultVariants: {

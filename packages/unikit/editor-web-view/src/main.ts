@@ -6,9 +6,9 @@ import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 
 type RnToWebViewMessage =
-  | { type: "init"; markdown: string; dark: boolean; placeholder?: string; autoHeight?: boolean }
+  | { type: "init"; markdown: string; dark: boolean; preset?: string; placeholder?: string; autoHeight?: boolean }
   | { type: "set"; markdown: string }
-  | { type: "theme"; dark: boolean }
+  | { type: "theme"; dark: boolean; preset?: string }
   | { type: "placeholder"; placeholder: string }
   | { type: "autoHeight"; autoHeight: boolean }
   | { type: "format"; format: string }
@@ -221,7 +221,8 @@ const replaceDocAndResetHistory = (markdown: string) => {
   );
 };
 
-const applyTheme = (dark: boolean) => {
+const applyTheme = ({ dark, preset }: { dark?: boolean; preset?: string }) => {
+  document.documentElement.dataset.preset = typeof preset === "string" ? preset : "zinc";
   document.documentElement.classList.toggle("dark", dark);
 };
 
@@ -264,7 +265,7 @@ window.__mdReceive = (raw: string) => {
     case "init": {
       if (typeof msg.dark !== "boolean") return;
       initialized = true;
-      applyTheme(msg.dark);
+      applyTheme(msg);
       const placeholderChanged =
         typeof msg.placeholder === "string" && setPlaceholder(msg.placeholder);
       const shouldRestore =
@@ -289,7 +290,7 @@ window.__mdReceive = (raw: string) => {
       break;
     case "theme":
       if (typeof msg.dark === "boolean") {
-        applyTheme(msg.dark);
+        applyTheme(msg);
       }
       break;
     case "placeholder":

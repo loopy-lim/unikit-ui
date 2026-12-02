@@ -1,4 +1,4 @@
-import { getThemeTokens, type UnikitColorScheme } from "../theme/tokens";
+import type { UnikitThemeTokens } from "../theme/tokens";
 
-export const editorBackground = (colorScheme: UnikitColorScheme): string =>
-  `hsl(${getThemeTokens(colorScheme)["--background"]})`;
+export const editorBackground = (tokens: UnikitThemeTokens): string =>
+  `hsl(${tokens["--background"].replaceAll(" ", ", ")})`;

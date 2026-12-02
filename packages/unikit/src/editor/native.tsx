@@ -28,10 +28,10 @@ import {
   type RnToWebViewMessage,
   type WebViewToRnMessage,
 } from "../components/editor-toolbar";
-import { useUnikitTheme } from "../theme";
+import { editorBackground } from "./colors";
+import { useUnikitTheme, type UnikitPreset } from "../theme";
 import type { UnikitColorScheme } from "../theme/tokens";
 import { cn } from "../lib/utils";
-import { editorBackground } from "./colors";
 import { createEditorRecovery, type EditorRecovery } from "./recovery";
 import type {
   MarkdownEditorHandle,
@@ -54,10 +54,8 @@ const DEFAULT_PLACEHOLDER = "여기에 마크다운으로 적어 봐";
 const KEYBOARD_SETTLE_MS = 120;
 const DEFAULT_MIN_AUTO_HEIGHT = 160;
 
-const themedEditorHtml = (colorScheme: UnikitColorScheme): string =>
-  colorScheme === "dark"
-    ? EDITOR_HTML.replace("<html ", '<html class="dark" ')
-    : EDITOR_HTML;
+const themedEditorHtml = (colorScheme: UnikitColorScheme, preset: UnikitPreset): string =>
+  EDITOR_HTML.replace("<html ", `<html data-preset="${preset}"${colorScheme === "dark" ? ' class="dark"' : ""} `);
 
 const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
   function MarkdownEditor(
@@ -73,7 +71,9 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
     },
     ref,
   ) {
-    const { colorScheme } = useUnikitTheme();
+    const { colorScheme, preset, tokens } = useUnikitTheme();
+    const presetRef = useRef(preset);
+    presetRef.current = preset;
 
     const onChangeRef = useRef(onChange);
     onChangeRef.current = onChange;
@@ -111,7 +111,7 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
 
     const [page, setPage] = useState(() => ({
       key: 0,
-      html: themedEditorHtml(colorScheme),
+      html: themedEditorHtml(colorScheme, preset),
     }));
     const pageKeyRef = useRef(page.key);
     const source = useMemo(() => ({ html: page.html }), [page.html]);
@@ -183,6 +183,7 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
             type: "init",
             markdown: markdownRef.current,
             dark: colorSchemeRef.current === "dark",
+            preset: presetRef.current,
             placeholder: placeholderRef.current,
             autoHeight: autoHeightRef.current,
           });
@@ -233,7 +234,7 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
       (key: number) => {
         pageKeyRef.current = key;
         patchState({ ready: false, formats: [], canUndo: false, canRedo: false });
-        setPage({ key, html: themedEditorHtml(colorSchemeRef.current) });
+        setPage({ key, html: themedEditorHtml(colorSchemeRef.current, presetRef.current) });
       },
       [patchState],
     );
@@ -273,9 +274,9 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
 
     useEffect(() => {
       if (stateRef.current.ready) {
-        send({ type: "theme", dark: colorScheme === "dark" });
+        send({ type: "theme", dark: colorScheme === "dark", preset });
       }
-    }, [colorScheme, send]);
+    }, [colorScheme, preset, send]);
 
     useEffect(() => {
       if (stateRef.current.ready) {
@@ -369,7 +370,7 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
       };
     }, [scheduleKeyboardCoverSync]);
 
-    const backgroundColor = editorBackground(colorScheme);
+    const backgroundColor = editorBackground(tokens);
     const safeMinHeight =
       Number.isFinite(minHeight) && minHeight >= 0 ? minHeight : DEFAULT_MIN_AUTO_HEIGHT;
 

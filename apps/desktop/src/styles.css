@@ -5,8 +5,6 @@
  *
  * - 토큰 값의 단일 출처는 packages/unikit/src/theme/tokens.ts이며,
  *   apps/web/app/globals.css의 생성 블록(UNIKIT-THEME-MAP/UNIKIT-TOKENS)과 같은 내용이다.
- *   이 앱은 데모 웹 앱이 아니라서 generate:design의 갱신 대상이 아니므로
- *   토큰이 바뀌면 이 파일도 함께 갱신해야 한다(audit 대상 밖 — 도그푸딩 관찰용).
  * - ProseMirror(.tiptap) 타이포그래피는 UniKit 시맨틱 토큰 변수만으로 구성했다.
  */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -14,7 +12,7 @@
 
 @source '../../../packages/unikit/src';
 
-/* ⛔ UNIKIT-THEME-MAP:BEGIN — apps/web/app/globals.css 생성 블록과 동일(수동 수집). */
+/* ⛔ UNIKIT-THEME-MAP:BEGIN — bun run generate:design이 생성. 수동 수정 금지. */
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -35,14 +33,20 @@
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
 
+  /* --radius(0.5rem) 파생(02-design §2.2). xl은 Tailwind 기본값(0.75rem) 유지. */
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 }
 /* UNIKIT-THEME-MAP:END */
 
-/* ⛔ UNIKIT-TOKENS:BEGIN — apps/web/app/globals.css 생성 블록과 동일(수동 수집). */
+/* ⛔ UNIKIT-TOKENS:BEGIN — bun run generate:design이 생성. 수동 수정 금지. */
 @layer base {
   :root {
     --background: 0 0% 100%;
@@ -56,7 +60,7 @@
     --secondary: 240 4.8% 95.9%;
     --secondary-foreground: 240 5.9% 10%;
     --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
+    --muted-foreground: 240 3.8% 45%;
     --accent: 240 4.8% 95.9%;
     --accent-foreground: 240 5.9% 10%;
     --destructive: 0 72.2% 50.6%;
@@ -65,6 +69,11 @@
     --input: 240 5.9% 90%;
     --ring: 240 5.9% 10%;
     --radius: 0.5rem;
+    --chart-1: 221 70% 42%;
+    --chart-2: 160 62% 30%;
+    --chart-3: 32 88% 42%;
+    --chart-4: 258 50% 45%;
+    --chart-5: 346 62% 42%;
   }
 
   .dark {
@@ -83,11 +92,16 @@
     --accent: 240 3.7% 15.9%;
     --accent-foreground: 0 0% 98%;
     --destructive: 0 72% 65%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive-foreground: 240 5.9% 10%;
     --border: 240 3.7% 15.9%;
     --input: 240 3.7% 15.9%;
     --ring: 240 4.9% 83.9%;
     --radius: 0.5rem;
+    --chart-1: 217 82% 66%;
+    --chart-2: 160 55% 52%;
+    --chart-3: 38 88% 60%;
+    --chart-4: 255 60% 72%;
+    --chart-5: 347 70% 66%;
   }
 }
 /* UNIKIT-TOKENS:END */

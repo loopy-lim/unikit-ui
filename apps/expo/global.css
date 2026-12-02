@@ -21,7 +21,6 @@
  * 차트 팔레트(--color-chart-1..5)는 2026-11-28 토큰 편입 이후 생성 블록이 소유한다
  * — 아래 @theme inline 매핑(--color-chart-N: hsl(var(--chart-N)))과 @variant 값
  * 블록이 chart 토큰을 함께 생성한다(예전 앱 소유 @theme 정의는 제거됨 — 이중 정의 금지).
- * 프리셋 스위치는 웹과 달리 인라인 CSS 변수가 없어 기본(zinc) 팔레트로 동작한다.
  */
 
 /* ⛔ UNIKIT-THEME-MAP:BEGIN — bun run generate:design이 생성. 수동 수정 금지. */
@@ -73,7 +72,7 @@
       --secondary: 240 4.8% 95.9%;
       --secondary-foreground: 240 5.9% 10%;
       --muted: 240 4.8% 95.9%;
-      --muted-foreground: 240 3.8% 46.1%;
+      --muted-foreground: 240 3.8% 45%;
       --accent: 240 4.8% 95.9%;
       --accent-foreground: 240 5.9% 10%;
       --destructive: 0 72.2% 50.6%;
@@ -105,7 +104,7 @@
       --accent: 240 3.7% 15.9%;
       --accent-foreground: 0 0% 98%;
       --destructive: 0 72% 65%;
-      --destructive-foreground: 0 0% 98%;
+      --destructive-foreground: 240 5.9% 10%;
       --border: 240 3.7% 15.9%;
       --input: 240 3.7% 15.9%;
       --ring: 240 4.9% 83.9%;

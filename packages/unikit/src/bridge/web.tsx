@@ -1,3 +1,4 @@
+export { ThemeVariables } from "./web-theme";
 import { Slot } from "./slot";
 import {
   createMotionValue,

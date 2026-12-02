@@ -28,6 +28,13 @@ const openEditor = async (page: Page, emptyLineIndex?: number) => {
   }, markdown);
 };
 
+test("WebView 테마 메시지는 문서를 다시 열지 않고 프리셋과 스킴을 바꾼다", async ({ page }) => {
+  await openEditor(page);
+  await page.evaluate(() => window.__mdReceive?.(JSON.stringify({ type: "theme", dark: true, preset: "blue" })));
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(2, 6, 23)");
+  await expect(page.locator(".tiptap p").first()).toHaveText("Paragraph 1 text");
+});
+
 const gapBelowSelection = (page: Page) => page.evaluate(() => {
   const selection = window.getSelection();
   const viewport = document.querySelector("#editor")?.getBoundingClientRect();

@@ -1,3 +1,4 @@
+export { ScopedVariables as ThemeVariables } from "uniwind";
 import { Dimensions, Platform, Share } from "react-native";
 
 import { Slot } from "./slot";

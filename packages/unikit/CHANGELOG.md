@@ -6,6 +6,9 @@
 
 ### 추가
 
+- 웹과 RN에서 `UnikitThemeProvider`의 `defaultPreset`과 `useUnikitTheme().setPreset()`으로 색 프리셋을 바꿀 수 있어요. Expo 아이콘·차트와 네이티브 에디터에도 적용돼요.
+- 라이트 보조 텍스트와 다크 위험 버튼의 전경색을 조정했어요. 네 앱의 CSS 매핑과 네 테마 양쪽 스킴의 시맨틱 텍스트 대비를 `audit:design`으로 검사해요.
+
 - `unikit-motion-css`로 모션 전용 CSS의 `@keyframes`·`animation`·`transition`을 미리 컴파일해 `installReanimatedMotion(sheet)`에 넘길 수 있어요. UniKit `View`는 네이티브에서 Reanimated 4, 웹에서 원본 CSS로 같은 `.motion-*` 클래스를 재생해요. 기존 무인자 설치도 그대로 동작해요.
 
 ### 변경

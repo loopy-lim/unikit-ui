@@ -51,6 +51,13 @@ tags:
 - takeScreenshot: dark-top
 - tapOn: "색 테마 전환"
 - takeScreenshot: light-restored
+- tapOn: "프리셋 전환: zinc"
+- assertVisible: "프리셋 전환: blue"
+- takeScreenshot: preset-blue
+- tapOn: "프리셋 전환: blue"
+- tapOn: "프리셋 전환: emerald"
+- tapOn: "프리셋 전환: amber"
+- assertVisible: "프리셋 전환: zinc"
 
 # 카탈로그 검색 — 포커스 이동 + "dialog" 필터 결과
 - tapOn: "컴포넌트 검색"

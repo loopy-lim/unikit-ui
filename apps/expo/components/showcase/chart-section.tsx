@@ -63,8 +63,8 @@ function configsFor(p: ChartPalette) {
 
 /** 스킴 반응형 설정 훅 — 다크 전환 시 차트 팔레트도 함께 바뀐다. */
 function useChartConfigs() {
-  const { colorScheme } = useUnikitTheme();
-  return useMemo(() => configsFor(chartPalette(colorScheme)), [colorScheme]);
+  const { tokens } = useUnikitTheme();
+  return useMemo(() => configsFor(chartPalette(tokens)), [tokens]);
 }
 
 /** 막대 차트 데이터(단일 시리즈) — 웹 쇼케이스와 동일 */

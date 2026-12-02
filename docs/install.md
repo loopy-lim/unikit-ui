@@ -73,6 +73,8 @@ export default function Home() {
 }
 ```
 
+**런타임 색 프리셋(미게시)** — 앱 루트의 `UnikitThemeProvider`에 `defaultPreset="blue"`를 주거나 하위 컴포넌트에서 `useUnikitTheme().setPreset("emerald")`를 호출해요. 웹·RN 모두 `zinc`(기본)·`blue`·`emerald`·`amber`를 지원해요. `zinc`로 돌아가면 앱의 CSS가 다시 적용돼요. `tokens`는 현재 라이브러리 프리셋의 값이며 앱이 CSS로 별도 지정한 값까지 읽지는 않아요. 프리셋 저장은 앱이 담당하고 반경·간격·글자 크기는 바꾸지 않아요.
+
 > **게시분 참고** — npm `@unikit-bridge/ui` 0.4.1 게시분(2026-11-17)은 62종(EditorToolbar 포함)과 에디터 엔진 진입점 `@unikit-bridge/ui/editor`, 행동 훈 진입점 `@unikit-bridge/ui/behaviors`까지 반영했고, 0.5.0(2026-11-24)은 여기에 아래 실험 진입점을 더했어요. 컴포넌트 소스를 직접 소유·수정하고 싶을 때는 아래 방법 2(레지스트리 복사)를 쓰세요 — 에디터 진입점은 엔진 HTML 번들이 빌드 산출물이라 npm 설치로만 제공돼요.
 
 **npm 전용 서브진입점(실험)** — 배럴·레지스트리에 등록되지 않은 진입점 세 가지가 더 있어요(Vercel UI SDK `@ui-sdk/core` 연동 실험 — docs/sdd/100 참조).
@@ -164,7 +166,7 @@ export default nextConfig;
 bunx shadcn@latest add https://ui.ll3.kr/r/theme.json -y
 ```
 
-`app/globals.css`의 `:root`(라이트)와 `.dark`(다크) 블록에 UniKit UI 디자인 토큰 20종(색 19 + radius)이 자동으로 주입돼요. 이때 CLI가 값을 `hsl(...)` 함수 형태로 감싸 넣기도 하는데, 값 자체는 UniKit UI 토큰과 동일해요. 토큰별 값이 궁금하면 [packages/unikit/docs/tokens.md](../packages/unikit/docs/tokens.md)를 보세요. `<html>` 등 조상 요소에 `dark` 클래스를 붙이면 전체 토큰이 다크 값으로 전환돼요.
+`app/globals.css`의 `:root`(라이트)와 `.dark`(다크) 블록에 UniKit UI 디자인 토큰 25종(시맨틱 색 19 + 차트 색 5 + radius)이 자동으로 주입돼요. 이때 CLI가 값을 `hsl(...)` 함수 형태로 감싸 넣기도 하는데, 값 자체는 UniKit UI 토큰과 동일해요. 토큰별 값이 궁금하면 [packages/unikit/docs/tokens.md](../packages/unikit/docs/tokens.md)를 보세요. `<html>` 등 조상 요소에 `dark` 클래스를 붙이면 전체 토큰이 다크 값으로 전환돼요.
 
 오버레이 등장 애니메이션(웹)이 필요하면 같은 방식으로 `animations` 항목도 받을 수 있어요. `dialog`·`sheet`·`popover`·`drawer`·`alert-dialog`는 레지스트리 의존으로 자동 포함돼요:
 
