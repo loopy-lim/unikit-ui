@@ -1,0 +1,12 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.unikitstarlight'
+version = '0.0.0'
+
+android {
+  namespace 'expo.modules.unikitstarlight'
+  defaultConfig { consumerProguardFiles 'consumer-rules.pro' }
+}

@@ -1,0 +1,5 @@
+@keyframes unikit-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.motion-pulse-bench { animation: unikit-pulse 2s ease-in-out infinite; }
