@@ -10,7 +10,7 @@ import type { SdkDocumentClass, SdkWindowClass } from "./ui-sdk-document";
 import { SdkCanvas } from "./ui-sdk-canvas";
 import { SdkResizeObserver, setSdkScrollOffset, type SdkScrollRequest } from "./ui-sdk-layout";
 import { appendSdkChildren, compareSdkTreePosition, findSdkDescendants, isSdkTreeMember, removeSdkElement, sdkMatchesSelector } from "./ui-sdk-tree";
-import { replaceSdkObserver, sdkMutation, SdkMutationObserver } from "./ui-sdk-mutation";
+import { assertSdkObserverGlobalsReplaceable, replaceSdkObserver, sdkMutation, SdkMutationObserver } from "./ui-sdk-mutation";
 import {
   getSdkActiveElement,
   sdkElementConnected,
@@ -153,13 +153,12 @@ export function bindSdkPart(
   domAttrs: Attrs,
   tag = "unknown",
 ): { element: SdkElement; unbind: () => void } {
-  let element: SdkElement;
-  let bindRef: (el: unknown) => void;
+  assertSdkObserverGlobalsReplaceable();
   const restoreMutation = replaceSdkObserver("MutationObserver", SdkMutationObserver);
   let restoreResize: (() => void) | undefined;
   try {
     restoreResize = replaceSdkObserver("ResizeObserver", SdkResizeObserver);
-    element = new SdkElement(tag);
+    const element = new SdkElement(tag);
 
     const agentLabel = props["aria-label"] ?? props.accessibilityLabel;
     if (typeof agentLabel === "string" && agentLabel !== "") {
@@ -171,28 +170,30 @@ export function bindSdkPart(
         element.setAttribute(name, value);
       }
     }
+    const bindRef = ref(part as never, HOST) as (el: unknown) => void;
     sdkParts.set(element, { part });
     try {
-      bindRef = ref(part as never, HOST) as (el: unknown) => void;
       bindRef(element);
-    } catch (cause) {
-      const locked = [!restoreMutation && "MutationObserver", !restoreResize && "ResizeObserver"].filter(Boolean);
-      if (locked.length) throw new Error(`Cannot bind native UI SDK slot with locked ${locked.join(" and ")}`, { cause });
-      throw cause;
+    } catch (error) {
+      sdkParts.delete(element);
+      throw error;
     }
+    return {
+      element,
+      unbind() {
+        if (getSdkActiveElement() === element) sdkSetFocus(null);
+        sdkParts.delete(element);
+        try {
+          bindRef(null);
+        } finally {
+          element.remove();
+        }
+      },
+    };
   } finally {
     restoreResize?.();
-    restoreMutation?.();
+    restoreMutation();
   }
-  return {
-    element,
-    unbind() {
-      if (getSdkActiveElement() === element) sdkSetFocus(null);
-      sdkParts.delete(element);
-      bindRef(null);
-      element.remove();
-    },
-  };
 }
 
 let sdkSequence = 0;
@@ -306,7 +307,7 @@ export class SdkElement extends SdkEventTarget {
 
   compareDocumentPosition(other: unknown): number {
     if (!isSdkElement(other) || other === this) return 0;
-    return compareSdkTreePosition(this, other) ?? (other.#sequence > this.#sequence ? 4 : 2);
+    return compareSdkTreePosition(this, other, element => element.#sequence);
   }
 
   contains(other: unknown): boolean {
@@ -367,7 +368,7 @@ export class SdkElement extends SdkEventTarget {
   }
 
   focus() {
-    sdkSetFocus(this);
+    if (!isSdkTreeMember(this) || this.isConnected) sdkSetFocus(this);
   }
   blur() {
     if (getSdkActiveElement() === this) sdkSetFocus(null);

@@ -1,5 +1,5 @@
 import type { SdkElement } from "./ui-sdk-element";
-import { getSdkActiveElement } from "./ui-sdk-state";
+import { getSdkActiveElement, sdkSetFocus } from "./ui-sdk-state";
 import { sdkMutation } from "./ui-sdk-mutation";
 
 const treeMembers = new WeakSet<SdkElement>();
@@ -12,10 +12,14 @@ function branch(element: SdkElement): SdkElement[] {
   return path.reverse();
 }
 
-export function compareSdkTreePosition(a: SdkElement, b: SdkElement): number | undefined {
+export function compareSdkTreePosition(
+  a: SdkElement,
+  b: SdkElement,
+  sequence: (element: SdkElement) => number,
+): number {
   const left = branch(a);
   const right = branch(b);
-  if (left[0] !== right[0]) return undefined;
+  if (left[0] !== right[0]) return sequence(left[0]) < sequence(right[0]) ? 4 : 2;
   let i = 1;
   while (i < left.length && i < right.length && left[i] === right[i]) i++;
   if (i === left.length) return 4 | 16;
@@ -23,13 +27,21 @@ export function compareSdkTreePosition(a: SdkElement, b: SdkElement): number | u
   const siblings = left[i - 1].children;
   const first = siblings.indexOf(left[i]);
   const second = siblings.indexOf(right[i]);
-  return first < 0 || second < 0 ? undefined : first < second ? 4 : 2;
+  if (first === -1 && second === -1) return sequence(left[i]) < sequence(right[i]) ? 4 : 2;
+  return second === -1 || first !== -1 && first < second ? 4 : 2;
+}
+
+function clearSdkDetachedFocus(root: SdkElement): void {
+  const active = getSdkActiveElement();
+  if (active && root.contains(active) && !active.isConnected) sdkSetFocus(null);
 }
 
 export function appendSdkChildren(parent: SdkElement, children: SdkElement[]): void {
   for (const child of children) {
     if (child.contains(parent)) throw new Error("A UI SDK element cannot contain itself");
-    child.remove();
+    const parentWasConnected = parent.isConnected;
+    const wasConnected = child.isConnected;
+    const oldParent = unlinkSdkChild(child);
     const previous = parent.children.at(-1);
     if (previous) previous.nextElementSibling = child;
     child.previousElementSibling = previous;
@@ -37,21 +49,33 @@ export function appendSdkChildren(parent: SdkElement, children: SdkElement[]): v
     parent.children.push(child);
     treeMembers.add(child);
     treeMembers.add(parent);
-    sdkMutation({ target: parent, type: "childList", addedNodes: [child], removedNodes: [] });
+    const affected = parentWasConnected !== parent.isConnected ? parent : wasConnected !== child.isConnected ? child : undefined;
+    if (oldParent) sdkMutation({ target: oldParent, type: "childList", addedNodes: [], removedNodes: [child] });
+    sdkMutation({ target: parent, type: "childList", addedNodes: [child], removedNodes: [] }, affected);
+    if (affected) clearSdkDetachedFocus(affected);
   }
 }
 
-export function removeSdkElement(element: SdkElement): void {
+function unlinkSdkChild(element: SdkElement): SdkElement | undefined {
   const parent = element.parentElement;
-  const siblings = parent?.children;
-  const index = siblings?.indexOf(element) ?? -1;
-  if (parent && index >= 0) {
-    parent.children.splice(index, 1);
-    sdkMutation({ target: parent, type: "childList", addedNodes: [], removedNodes: [element] });
+  if (parent) {
+    const index = parent.children.indexOf(element);
+    if (index >= 0) parent.children.splice(index, 1);
   }
   if (element.previousElementSibling) element.previousElementSibling.nextElementSibling = element.nextElementSibling;
   if (element.nextElementSibling) element.nextElementSibling.previousElementSibling = element.previousElementSibling;
   element.parentElement = element.previousElementSibling = element.nextElementSibling = undefined;
+  return parent;
+}
+
+export function removeSdkElement(element: SdkElement): void {
+  const wasConnected = element.isConnected;
+  const parent = unlinkSdkChild(element);
+  if (parent) {
+    const disconnected = wasConnected && !element.isConnected ? element : undefined;
+    sdkMutation({ target: parent, type: "childList", addedNodes: [], removedNodes: [element] }, disconnected);
+  }
+  clearSdkDetachedFocus(element);
 }
 
 export function findSdkDescendants(root: SdkElement, predicate: (element: SdkElement) => boolean): SdkElement[] {

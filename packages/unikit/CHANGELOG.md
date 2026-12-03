@@ -23,6 +23,10 @@
 - `View`·`Text`·`Pressable`·`TextInput`·`Image`를 React Strict DOM 0.0.55로 연결했어요. 웹은 패키지에서 StyleX 결과를 미리 컴파일하므로 앱은 기존 Tailwind 설정을 그대로 써요. 네이티브에서는 `View`·`Text`를 RN 호스트로 직접 렌더해 사용하지 않을 RSD 스타일을 계산하지 않아요. `Pressable`·`TextInput`·`Image`의 RSD 어댑터와 uniwind `className` 처리는 유지해요.
 - **호환성 변경:** React 19가 필요해요. 네이티브 앱에는 `react-strict-dom@0.0.55`도 설치하세요.
 
+### 수정
+
+- UI SDK 네이티브 가상 DOM은 관찰자 전역이 잠겨 있으면 슬롯을 연결하기 전에 실패해요. 가상 하위 트리를 떼면 그 안의 초점을 비우고 키 탐색 대상에서도 제외해요.
+
 ## [0.6.0] - 2026-12-01
 
 ### 제거

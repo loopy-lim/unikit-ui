@@ -11,9 +11,15 @@ type Change = {
 
 const watchers = new WeakMap<MutationTarget, Set<(change: Change, direct: boolean) => void>>();
 
-export function sdkMutation(change: Change): void {
+export function sdkMutation(change: Change, connectionChanged?: SdkElement): void {
   for (let target: MutationTarget | null | undefined = change.target; target; target = target.parentNode) {
     for (const notify of watchers.get(target) ?? []) notify(change, target === change.target);
+  }
+  if (!connectionChanged) return;
+  const pending = [connectionChanged];
+  for (let element = pending.pop(); element; element = pending.pop()) {
+    for (const notify of watchers.get(element) ?? []) notify(change, true);
+    for (const child of element.children) pending.push(child);
   }
 }
 
@@ -31,6 +37,7 @@ export class SdkMutationObserver {
       if (change.type === "attributes") {
         if (!(options.attributes ?? options.attributeFilter) || options.attributeFilter && !options.attributeFilter.includes(change.attributeName ?? "")) return;
       } else if (!options[change.type]) return;
+      if (this.records.at(-1) === change) return;
       this.records.push(change);
       if (this.queued) return;
       this.queued = true;
@@ -59,11 +66,22 @@ export class SdkMutationObserver {
   }
 }
 
-export function replaceSdkObserver(key: "MutationObserver" | "ResizeObserver", value: unknown): (() => void) | undefined {
+const observerKeys = ["MutationObserver", "ResizeObserver"] as const;
+
+export function assertSdkObserverGlobalsReplaceable(): void {
+  const locked = observerKeys.filter(key => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, key);
+    return descriptor ? !descriptor.configurable && !descriptor.writable : !Object.isExtensible(globalThis);
+  });
+  if (locked.length) {
+    throw new Error(`The native UI SDK virtual DOM requires replaceable observer globals; locked: ${locked.join(", ")}`);
+  }
+}
+
+export function replaceSdkObserver(key: (typeof observerKeys)[number], value: unknown): () => void {
   const target = globalThis as Record<string, unknown>;
   const saved = Object.getOwnPropertyDescriptor(target, key);
-  if (saved && !saved.configurable && !saved.writable) return undefined;
-  if (saved?.writable) target[key] = value;
+  if (saved?.writable) Object.defineProperty(target, key, { value });
   else Object.defineProperty(target, key, { configurable: true, writable: true, enumerable: saved?.enumerable, value });
   return () => {
     if (saved) Object.defineProperty(target, key, saved);

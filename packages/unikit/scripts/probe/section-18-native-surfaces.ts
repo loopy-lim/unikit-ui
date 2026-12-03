@@ -43,12 +43,12 @@ function pixelBytes(png: Uint8Array) {
 
 export async function run(): Promise<void> {
   console.log("(18) 네이티브 표면 — 색상 영역·스크롤 왕복·토스트 수명");
-  for (const mode of ["writable", "readonly"]) {
+  for (const mode of ["writable", "configurable", "accessor"]) {
     const probe = fileURLToPath(new URL("./observer-descriptor.ts", import.meta.url));
     const result = spawnSync(process.execPath, [probe, mode], { encoding: "utf8" });
-    hard(`Observer: 재정의할 수 없는 ${mode} 전역에서 설치·바인딩·복원`, result.status === 0, result.stderr.trim());
+    hard(`Observer: ${mode} 전역에서 설치·바인딩·복원`, result.status === 0, result.stderr.trim());
   }
-  for (const mode of ["snapshot", "mixed-tabs", "browser", "MutationObserver", "ResizeObserver"]) {
+  for (const mode of ["snapshot", "mixed-tabs", "detached-tabs", "browser", "MutationObserver", "ResizeObserver", "late-lock"]) {
     const probe = fileURLToPath(new URL("./native-dom-contract.ts", import.meta.url));
     const result = spawnSync(process.execPath, [probe, mode], { encoding: "utf8" });
     hard(`Native DOM: ${mode}`, result.status === 0, result.stderr.trim());
@@ -112,6 +112,7 @@ export async function run(): Promise<void> {
 
   const scroll = unwatched(() => scrollArea({ id: "probe-scroll", type: "always" }));
   const scroller = mount(scroll);
+  const requests: number[] = [];
   try {
     scroller.part("root");
     const viewport = scroller.part("viewport");
@@ -124,7 +125,6 @@ export async function run(): Promise<void> {
     setSdkScrollOffset(viewport, 0, 120);
     await settle();
     hard("Scroll Area: 호스트 스크롤이 썸을 이동", scrollbar.style.getPropertyValue("--scroll-area-thumb-offset") === "30px");
-    const requests: number[] = [];
     viewport.scrollObserver = ({ y }) => requests.push(y);
     scroll.api.scrollToEnd({ behavior: "instant" });
     scroll.api.scrollToStart({ behavior: "instant" });
@@ -134,6 +134,9 @@ export async function run(): Promise<void> {
     hard("Scroll Area: 콘텐츠 축소 후 넘침 해제", scroll.get().overflowY === false);
   } finally {
     scroller.dispose();
+    const before = requests.length;
+    scroll.api.scrollToEnd({ behavior: "instant" });
+    hard("Scroll Area: 해제한 뷰포트에 이동 요청 미전달", requests.length === before);
   }
 
   const toaster = createToaster({ overlays: createOverlays() });
@@ -206,9 +209,10 @@ export async function run(): Promise<void> {
     await settle();
     hard("Label: 같은 ID로 교체한 입력의 이름 복구", !input.isConnected && replacement.getAttribute("aria-labelledby") === text.id && accessibleName(replacement) === "알림 이름");
   } finally {
+    labeller.dispose();
+    hard("Label: 해제하면 입력에 남은 이름 연결 제거", replacement.getAttribute("aria-labelledby") === null);
     replacement.remove();
     input.blur();
     input.remove();
-    labeller.dispose();
   }
 }
