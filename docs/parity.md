@@ -35,4 +35,6 @@ UniKit이 가져오는 디자인 언어는 한 가지 색 팔레트가 아니에
 - 웹 `/parity/overlays`와 Expo `unikitexpo:///parity-overlays`에서는 세 모달의 명시적 Portal·Overlay 조합을 실행해요. 웹은 단일 모달 트리와 스크롤 잠금·초점 복귀를 검사해요. Android 에뮬레이터와 iPhone 17 시뮬레이터(iOS 26.2)에서는 Dialog·Drawer가 배경 탭으로 닫히고 AlertDialog는 열린 채 유지되는지 확인한 뒤, 달력에서 15일을 선택했어요.
 - 웹 `/parity/reference`는 고정 shadcn 원본을, 웹 `/parity`와 Expo `unikitexpo:///parity`는 공유 UniKit 예제를 실행해요. 웹은 320px 라이트·다크를 각각 [스냅샷](../apps/web/tests/parity.spec.ts-snapshots)으로 보존해요. 웹과 RN의 픽셀을 직접 비교하지 않아요. Android와 iOS 워크플로는 [같은 Maestro 흐름](../.maestro/z-parity.yaml)을 실행하고 결과와 화면을 저장해요. iOS 설정 화면은 가장자리에서 뒤로 갈 수 있고 화면 안쪽의 가로 드래그는 슬라이더가 받아요. iPhone 17 시뮬레이터에서 목록 간격 선택, 볼륨 30→100 변경과 확정 1회, 다이얼로그 닫기, 테마 전환을 확인했어요. 네이티브 스크린샷 자동 diff, 스크린리더 검사, 전체 변형 재생은 아직 검사에 없어요.
 
+iOS CI는 Expo 빌드 전에 [`ios-test-home.tsx`](../fixtures/parity/ios-test-home.tsx)를 테스트 체크아웃의 `apps/expo/app/index.tsx`에 복사해요. Maestro는 이 화면의 링크를 탭해 설정·오버레이·캘린더에 들어가므로 iOS의 외부 앱 열기 확인창에 의존하지 않아요. 로컬 iOS 재현도 별도 체크아웃에서 같은 파일을 복사한 뒤 앱을 빌드·설치하고, `maestro --device "$SIM_UDID" test .maestro/z-parity.yaml .maestro/z-parity-overlays.yaml`을 실행해요. Android는 기존 딥링크로 진입하고 두 플랫폼의 화면·조작 단언은 같아요.
+
 브라우저에서 원본 JSX를 수정 없이 쓰는 호환성이 필요하면 shadcn 설치본을 사용하는 게 안전해요. UniKit은 공통 API로 조립하고 문서에서 정한 네이티브 상호작용을 쓰는 경로예요. 공통 브리지에서 해결할 수 있는 접근성·입력·안전 영역 차이부터 줄이고, 외부 엔진 API까지 같은 것처럼 내보내지 않아요.
