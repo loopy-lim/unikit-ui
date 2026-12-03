@@ -31,6 +31,7 @@
     },
     "plugins": [
       "expo-router",
+      "../../scripts/with-workspace-bundle-inputs.cjs",
       "../../scripts/with-preferred-refresh-rate.cjs",
       [
         "expo-splash-screen",
