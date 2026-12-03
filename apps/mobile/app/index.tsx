@@ -1,6 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
-import { Alert } from "react-native";
+import { Alert, FlatList } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Empty,
@@ -11,9 +11,9 @@ import {
   Button,
   useUnikitTheme,
 } from "@unikit-bridge/ui";
-import { Pressable, ScrollView, Text, View } from "@unikit-bridge/ui/primitives";
+import { Pressable, Text, View } from "@unikit-bridge/ui/primitives";
 
-import { deleteDoc, listDocs, type DocMeta } from "../lib/storage";
+import { deleteDoc, listDocs, readDocPreview, type DocMeta } from "../lib/storage";
 
 const formatMonthDay = (ms: number): string => {
   if (!ms) return "";
@@ -21,6 +21,26 @@ const formatMonthDay = (ms: number): string => {
   const d = new Date(ms);
   return `${d.getMonth() + 1}월 ${d.getDate()}일`;
 };
+
+function DocumentPreview({ doc }: { doc: DocMeta }) {
+  const [result, setResult] = useState<{ doc: DocMeta; text: string }>();
+  useEffect(() => {
+    let active = true;
+    const show = (text: string) => {
+      if (active) setResult({ doc, text });
+    };
+    readDocPreview(doc.name, () => !active).then(
+      (preview) => show(preview || "(빈 문서)"),
+      () => show("미리보기를 읽을 수 없어"),
+    );
+    return () => { active = false; };
+  }, [doc]);
+  return (
+    <Text className="mt-1 line-clamp-1 text-sm text-muted-foreground">
+      {result?.doc === doc ? result.text : " "}
+    </Text>
+  );
+}
 
 export default function DocumentList() {
   const [docs, setDocs] = useState<DocMeta[]>([]);
@@ -30,7 +50,12 @@ export default function DocumentList() {
 
   useFocusEffect(
     useCallback(() => {
-      setDocs(listDocs());
+      try {
+        setDocs(listDocs());
+      } catch {
+        setDocs([]);
+        Alert.alert("문서 목록을 읽을 수 없어");
+      }
     }, []),
   );
 
@@ -49,8 +74,12 @@ export default function DocumentList() {
         text: "삭제",
         style: "destructive",
         onPress: () => {
-          deleteDoc(doc.name);
-          setDocs(listDocs());
+          try {
+            deleteDoc(doc.name);
+            setDocs((current) => current.filter((item) => item.name !== doc.name));
+          } catch {
+            Alert.alert("문서를 삭제할 수 없어");
+          }
         },
       },
     ]);
@@ -86,26 +115,26 @@ export default function DocumentList() {
           </Empty>
         </View>
       ) : (
-        <ScrollView contentContainerClassName="pb-8">
-          {docs.map((doc) => (
+        <FlatList
+          data={docs}
+          keyExtractor={(doc) => doc.name}
+          contentContainerStyle={{ paddingBottom: 32 }}
+          renderItem={({ item: doc }) => (
             <Pressable
-              key={doc.name}
               onPress={() => openEditor(doc.name)}
               onLongPress={() => confirmDelete(doc)}
               className="border-b border-border px-4 py-4 web:hover:bg-accent active:bg-accent"
             >
               <Text className="text-base font-medium text-foreground">{doc.title}</Text>
-              <Text className="mt-1 line-clamp-1 text-sm text-muted-foreground">
-                {doc.preview || "(빈 문서)"}
-              </Text>
-              {formatMonthDay(doc.mtimeMs) ? (
+              <DocumentPreview doc={doc} />
+              {doc.mtimeMs ? (
                 <Text className="mt-0.5 text-xs text-muted-foreground">
                   {formatMonthDay(doc.mtimeMs)}
                 </Text>
               ) : null}
             </Pressable>
-          ))}
-        </ScrollView>
+          )}
+        />
       )}
     </View>
   );

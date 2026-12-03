@@ -117,6 +117,28 @@ test("auto-height editor reports its content height, grows with the document and
   await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("unikit-auto-height"))).toBe(false);
 });
 
+test("긴 문서의 각 변경 메시지는 즉시 전체 Markdown 및 글자 수와 일치한다", async ({ page }) => {
+  await openEditor(page);
+  const paragraphs = Array.from({ length: 70 }, (_, i) => `문단 ${i} · **강조**와 [링크](https://example.org/)`);
+  for (const tail of ["## 끝 😀", "- 하나\n- 둘", "```js\nconst x = 1\n```", "<p></p>\n\n<p></p>"]) {
+    await send(page, { type: "set", markdown: [...paragraphs, tail].join("\n\n") });
+    await page.locator(".tiptap p").first().click();
+    const check = async (action: () => Promise<unknown>) => {
+      const before = await changeCount(page);
+      await action();
+      expect(await changeCount(page)).toBe(before + 1);
+      const { received, expected } = await page.evaluate(() => {
+        const { editor } = document.querySelector(".tiptap") as HTMLElement & { editor: { getMarkdown(): string; state: { doc: { textContent: string } } } };
+        return { received: window.editorMessages.filter(m => m.type === "change").at(-1), expected: { type: "change", markdown: editor.getMarkdown(), chars: editor.state.doc.textContent.length } };
+      });
+      expect(received).toEqual(expected);
+    };
+    await check(() => page.keyboard.insertText("수정😀"));
+    await check(() => send(page, { type: "command", command: "undo" }));
+    await check(() => send(page, { type: "command", command: "redo" }));
+  }
+});
+
 test("full-height editor never reports content height", async ({ page }) => {
   await openEditor(page);
   await send(page, { type: "set", markdown: Array.from({ length: 80 }, (_, i) => `Row ${i + 1}`).join("\n\n") });

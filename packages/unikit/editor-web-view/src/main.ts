@@ -4,6 +4,7 @@ import { EditorState } from "@tiptap/pm/state";
 import { Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
+import { createMarkdownSnapshot } from "./markdown";
 
 type RnToWebViewMessage =
   | { type: "init"; markdown: string; dark: boolean; preset?: string; placeholder?: string; autoHeight?: boolean }
@@ -119,10 +120,11 @@ const sendState = () => {
   sendStateIfChanged();
 };
 
+const markdownSnapshot = createMarkdownSnapshot(editor);
 editor.on("update", () => {
   post({
     type: "change",
-    markdown: editor.getMarkdown(),
+    markdown: markdownSnapshot(),
     chars: editor.state.doc.textContent.length,
   });
 });

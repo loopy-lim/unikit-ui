@@ -49,10 +49,12 @@ export default function EditorScreen() {
   const initialFile =
     typeof params.file === "string" && isValidDocName(params.file) ? params.file : null;
   const initialTitle = initialFile ? initialFile.replace(/\.md$/, "") : NEW_DOC_DEFAULT_TITLE;
-  const initialRef = useRef<{ markdown: string; file: string | null }>({
-    markdown: initialFile ? (readDoc(initialFile) ?? "") : "",
-    file: initialFile,
-  });
+  const [initialRef] = useState(() => ({
+    current: {
+      markdown: initialFile ? (readDoc(initialFile) ?? "") : "",
+      file: initialFile,
+    },
+  }));
   const fileNameRef = useRef<string | null>(initialRef.current.file);
   const contentRef = useRef(initialRef.current.markdown);
   const dirtyRef = useRef(false);
