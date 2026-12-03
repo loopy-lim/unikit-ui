@@ -48,6 +48,11 @@ export async function run(): Promise<void> {
     const result = spawnSync(process.execPath, [probe, mode], { encoding: "utf8" });
     hard(`Observer: 재정의할 수 없는 ${mode} 전역에서 설치·바인딩·복원`, result.status === 0, result.stderr.trim());
   }
+  for (const mode of ["snapshot", "mixed-tabs", "browser", "MutationObserver", "ResizeObserver"]) {
+    const probe = fileURLToPath(new URL("./native-dom-contract.ts", import.meta.url));
+    const result = spawnSync(process.execPath, [probe, mode], { encoding: "utf8" });
+    hard(`Native DOM: ${mode}`, result.status === 0, result.stderr.trim());
+  }
   const Observer = sdkMutationObserver(class { observe() {} disconnect() {} });
   const observer = new Observer(() => {});
   const observed = new SdkElement("div");

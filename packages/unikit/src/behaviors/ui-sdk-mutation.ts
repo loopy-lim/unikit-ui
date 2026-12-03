@@ -59,10 +59,10 @@ export class SdkMutationObserver {
   }
 }
 
-export function replaceSdkObserver(key: "MutationObserver" | "ResizeObserver", value: unknown): () => void {
+export function replaceSdkObserver(key: "MutationObserver" | "ResizeObserver", value: unknown): (() => void) | undefined {
   const target = globalThis as Record<string, unknown>;
   const saved = Object.getOwnPropertyDescriptor(target, key);
-  if (saved && !saved.configurable && !saved.writable) return () => {};
+  if (saved && !saved.configurable && !saved.writable) return undefined;
   if (saved?.writable) target[key] = value;
   else Object.defineProperty(target, key, { configurable: true, writable: true, enumerable: saved?.enumerable, value });
   return () => {

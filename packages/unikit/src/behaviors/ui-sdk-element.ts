@@ -172,11 +172,17 @@ export function bindSdkPart(
       }
     }
     sdkParts.set(element, { part });
-    bindRef = ref(part as never, HOST) as (el: unknown) => void;
-    bindRef(element);
+    try {
+      bindRef = ref(part as never, HOST) as (el: unknown) => void;
+      bindRef(element);
+    } catch (cause) {
+      const locked = [!restoreMutation && "MutationObserver", !restoreResize && "ResizeObserver"].filter(Boolean);
+      if (locked.length) throw new Error(`Cannot bind native UI SDK slot with locked ${locked.join(" and ")}`, { cause });
+      throw cause;
+    }
   } finally {
     restoreResize?.();
-    restoreMutation();
+    restoreMutation?.();
   }
   return {
     element,
@@ -219,7 +225,7 @@ export class SdkElement extends SdkEventTarget {
     return sdkDocumentRef.document as SdkDocumentClass;
   }
 
-  get parentNode(): SdkElement | null {
+  get parentNode(): SdkElement | SdkDocumentClass | null {
     return this.parentElement ?? null;
   }
 
@@ -372,7 +378,14 @@ export class SdkElement extends SdkEventTarget {
   }
 
   readonly children: SdkElement[] = [];
-  get childNodes() { return this.text ? [{ nodeType: 3, nodeValue: this.text }, ...this.children] : this.children; }
+  get textNode() {
+    const text = this.text;
+    return text ? { nodeType: 3 as const, parentElement: this, nodeValue: text, textContent: text, data: text } : null;
+  }
+  get childNodes() {
+    const text = this.textNode;
+    return text ? [text, ...this.children] : this.children;
+  }
   append(...children: SdkElement[]) { appendSdkChildren(this, children); }
   remove() { removeSdkElement(this); }
   private text = "";

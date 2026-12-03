@@ -19,6 +19,12 @@ import { findSdkDescendants } from "./ui-sdk-tree";
 export class SdkDocumentClass extends SdkEventTarget {
   readonly sdkVirtualElement = true;
 
+  readonly parentNode = null;
+  readonly parentElement = null;
+  contains(node: unknown): boolean {
+    return this.body.contains(node);
+  }
+
   readonly body: SdkElement = new SdkElement("body");
   private readonly announcers = new Set<(text: string) => void>();
 
@@ -81,13 +87,15 @@ export class SdkDocumentClass extends SdkEventTarget {
   }
 
   createTreeWalker(root?: SdkElement) {
-    function* textNodes(element: SdkElement): Generator<{ parentElement: SdkElement; textContent: string }> {
-      if (element.textContent) yield { parentElement: element, textContent: element.textContent };
+    type TextNode = NonNullable<SdkElement["textNode"]>;
+    function* textNodes(element: SdkElement): Generator<TextNode> {
+      const text = element.textNode;
+      if (text) yield text;
       for (const child of element.children) yield* textNodes(child);
     }
     const texts = isSdkElement(root) ? textNodes(root) : null;
     return {
-      currentNode: undefined as { parentElement: SdkElement; textContent: string } | undefined,
+      currentNode: undefined as TextNode | undefined,
       nextNode() {
         this.currentNode = texts?.next().value;
         return this.currentNode ?? null;
@@ -181,11 +189,11 @@ let sdkEventGlobalsInstalled = false;
 export function installSdkEventGlobals(): void {
   const g = globalThis as Record<string, unknown>;
   if (sdkEventGlobalsInstalled) return;
-  replaceSdkObserver("MutationObserver", sdkMutationObserver(g.MutationObserver));
   Object.defineProperty(SdkDocument.body, "parentNode", { configurable: true, get: () => SdkDocument });
   sdkEventGlobalsInstalled = true;
   if (typeof g.Document === "function" && g.document instanceof g.Document) return;
 
+  replaceSdkObserver("MutationObserver", sdkMutationObserver(g.MutationObserver));
   installSdkFormGlobals();
 
   for (const name of [
