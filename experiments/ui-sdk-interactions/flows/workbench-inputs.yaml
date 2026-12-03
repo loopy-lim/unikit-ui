@@ -1,0 +1,15 @@
+appId: com.anonymous.unikitexpo
+name: "Native controls: number-input"
+---
+- launchApp:
+    permissions: {}
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open sdk-interaction-workbench
+- tapOn: Case number-input
+- assertVisible: number-input = 4
+- tapOn: Increase quantity
+- assertVisible: number-input = 6
+- tapOn: Decrease quantity
+- assertVisible: number-input = 4

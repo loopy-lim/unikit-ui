@@ -221,6 +221,22 @@ export default function Index() {
             </Text>
           </Pressable>
         </Link>
+        <Link href="./uisdk-disclosure" asChild>
+          <Pressable className="mb-2 rounded-2xl border border-border/50 bg-card px-4 py-3 active:bg-muted/50 active:opacity-85">
+            <Text className="font-sans text-sm font-semibold text-foreground">
+              열고 닫기 — Accordion·Collapsible
+            </Text>
+            <Text className="mt-0.5 font-sans text-xs text-muted-foreground">
+              항목 전환과 접기 동작을 UI SDK 커널로 구동해요.
+            </Text>
+          </Pressable>
+        </Link>
+        <Link href="./uisdk-native-surfaces" asChild>
+          <Pressable className="mb-2 rounded-2xl border border-border/50 bg-card px-4 py-3 active:bg-muted/50 active:opacity-85">
+            <Text className="font-sans text-sm font-semibold text-foreground">네이티브 표면 — 색상·스크롤·토스트·라벨</Text>
+            <Text className="mt-0.5 font-sans text-xs text-muted-foreground">색상 영역, 스크롤 위치, 알림, 입력 초점을 확인해요.</Text>
+          </Pressable>
+        </Link>
         <Link href="/uisdk-agent" asChild>
           <Pressable
             className="mb-2 rounded-2xl border border-border/50 bg-card px-4 py-3 active:bg-muted/50 active:opacity-85"

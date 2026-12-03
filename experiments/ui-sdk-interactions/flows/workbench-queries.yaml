@@ -1,0 +1,35 @@
+appId: com.anonymous.unikitexpo
+name: "Native text input: autocomplete · combobox · command"
+---
+- launchApp:
+    permissions: {}
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open sdk-interaction-workbench
+- scrollUntilVisible:
+    element: Case autocomplete
+    direction: DOWN
+- tapOn: Case autocomplete
+- tapOn:
+    id: sdk-interaction-input
+- inputText: design
+- assertVisible: autocomplete = design
+- tapOn: Back to cases
+- scrollUntilVisible:
+    element: Case combobox
+    direction: DOWN
+- tapOn: Case combobox
+- tapOn:
+    id: sdk-interaction-input
+- inputText: mobile
+- assertVisible: combobox = mobile
+- tapOn: Back to cases
+- scrollUntilVisible:
+    element: Case command
+    direction: DOWN
+- tapOn: Case command
+- tapOn:
+    id: sdk-interaction-input
+- inputText: docs
+- assertVisible: command = docs

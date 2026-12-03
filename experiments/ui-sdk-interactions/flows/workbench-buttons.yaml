@@ -1,0 +1,40 @@
+appId: com.anonymous.unikitexpo
+name: "Native controls: alert-dialog · calendar · carousel · drawer · tooltip"
+---
+- launchApp:
+    permissions: {}
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open sdk-interaction-workbench
+- tapOn: Case alert-dialog
+- assertVisible: alert-dialog = false
+- tapOn: Open alert
+- assertVisible: alert-dialog = true
+- tapOn: Dismiss alert
+- assertVisible: alert-dialog = false
+- tapOn: Back to cases
+- tapOn: Case calendar
+- tapOn: Select December 15
+- assertVisible: calendar = 2026-12-15
+- tapOn: Back to cases
+- tapOn: Case carousel
+- assertVisible: carousel = false
+- tapOn: Toggle playback
+- assertVisible: carousel = true
+- tapOn: Toggle playback
+- assertVisible: carousel = false
+- tapOn: Back to cases
+- tapOn: Case drawer
+- assertVisible: drawer = false
+- tapOn: Open drawer
+- assertVisible: drawer = true
+- tapOn: Dismiss drawer
+- assertVisible: drawer = false
+- tapOn: Back to cases
+- tapOn: Case tooltip
+- assertVisible: tooltip = false
+- tapOn: Toggle tooltip
+- assertVisible: tooltip = true
+- tapOn: Toggle tooltip
+- assertVisible: tooltip = false

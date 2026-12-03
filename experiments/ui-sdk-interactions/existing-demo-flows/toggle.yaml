@@ -1,0 +1,16 @@
+appId: com.anonymous.unikitexpo
+name: Toggle·Checkbox — 누름과 해제
+---
+- launchApp: { permissions: {} }
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open uisdk-toggle
+- tapOn: 기본 토글
+- assertVisible: '기본 토글 onPressedChange\(true\)'
+- tapOn: 기본 토글
+- assertVisible: '기본 토글 onPressedChange\(false\)'
+- tapOn: '체크박스\(root\+indicator\)'
+- assertVisible: '체크박스\(root\+indicator\) onCheckedChange\(true\)'
+- tapOn: '체크박스\(root\+indicator\)'
+- assertVisible: '체크박스\(root\+indicator\) onCheckedChange\(false\)'

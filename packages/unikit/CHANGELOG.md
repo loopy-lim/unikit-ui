@@ -6,6 +6,7 @@
 
 ### 추가
 
+- UI SDK 네이티브 렌더러에 Color Picker의 픽셀 출력, Scroll Area의 크기·스크롤 위치 동기화, Toast의 알림 영역, Label의 가상 트리 연결을 추가했어요. Expo 실험 화면의 Android 동작과 53종 전체 슬롯 바인딩을 확인했어요.
 - 웹과 RN에서 `UnikitThemeProvider`의 `defaultPreset`과 `useUnikitTheme().setPreset()`으로 색 프리셋을 바꿀 수 있어요. Expo 아이콘·차트와 네이티브 에디터에도 적용돼요.
 - 라이트 보조 텍스트와 다크 위험 버튼의 전경색을 조정했어요. 네 앱의 CSS 매핑과 네 테마 양쪽 스킴의 시맨틱 텍스트 대비를 `audit:design`으로 검사해요.
 
@@ -13,6 +14,7 @@
 
 ### 변경
 
+- UI SDK 카탈로그에 Accordion·Collapsible의 Android 화면 검증을 반영했어요. Expo 실험 메뉴에서 UI SDK 코어로 동작하는 항목 전환과 접기를 체험할 수 있어요. 기존 UniKit 컴포넌트의 API와 동작은 그대로예요.
 - 네이티브 Markdown 편집기는 긴 제목·문단 문서에서 바뀌지 않은 블록의 Markdown을 재사용해요. `onChange`는 전처럼 입력마다 최신 문서 전체를 전달해요.
 - 명령 팔레트에서 같은 검색어로 그룹마다 전체 목록을 다시 훑지 않아요. 방향키와 Enter도 이미 계산한 검색 결과를 사용해요.
 - 네이티브 모션과 드래그에서 리렌더 때 버려지던 애니메이션 값과 제스처 응답기를 만들지 않아요.

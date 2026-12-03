@@ -1,0 +1,36 @@
+appId: com.anonymous.unikitexpo
+name: "Native selection 1"
+---
+- launchApp:
+    permissions: {}
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open sdk-interaction-workbench
+- scrollUntilVisible:
+    element: Case date-picker
+    direction: DOWN
+- tapOn: Case date-picker
+- tapOn: Apply date preset
+- assertVisible: date-picker = 2026-06-17
+- tapOn: Back to cases
+- scrollUntilVisible:
+    element: Case listbox
+    direction: DOWN
+- tapOn: Case listbox
+- tapOn: Choose notes
+- assertVisible: listbox = notes
+- tapOn: Back to cases
+- scrollUntilVisible:
+    element: Case menu
+    direction: DOWN
+- tapOn: Case menu
+- tapOn: Open menu
+- assertVisible: menu = true
+- tapOn: Back to cases
+- scrollUntilVisible:
+    element: Case navigation-menu
+    direction: DOWN
+- tapOn: Case navigation-menu
+- tapOn: Open docs section
+- assertVisible: navigation-menu = docs

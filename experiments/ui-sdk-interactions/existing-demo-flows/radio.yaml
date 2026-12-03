@@ -1,0 +1,14 @@
+appId: com.anonymous.unikitexpo
+name: Radio — 누름과 이동
+---
+- launchApp:
+    permissions: {}
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open uisdk-roving
+- tapOn: 라디오 ↓ 키
+- assertVisible: 'onValueChange\("b"\) 이유:list-navigation'
+- tapOn: 라디오 A
+- assertVisible: 'value «a» · stop .*'
+- assertVisible: 'onValueChange\("a"\) 이유:item-press'

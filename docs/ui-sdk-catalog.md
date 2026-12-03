@@ -10,10 +10,8 @@
 - **이중 유지 35종** — UniKit 62종과 동일 기능(에픽 표기 34종 — 재계산에서
   trigger-menu↔context-menu 대응 포함). 양쪽 중 어느 한쪽이 바뀌면 계약이
   갈라져요 — 프로브가 소스·배럴 재수출 존재를 검사해요.
-- **screen 12종** — 에뮬레이터 기기 화면까지 실증(button·checkbox·dialog·
-  field·input·popover·radio·segmented-control·slider·switch·tabs·toggle —
-  `apps/expo/app/uisdk-*.tsx`). 나머지 41종은 소속 커널 패밀리 전부가
-  프로브 (1)–(13)으로 검증된 «패밀리» 근거.
+- **Android 화면 실증 18종** — 이전 14종에 Color Picker·Scroll Area·Toast·Label을 추가했어요. [개폐 스모크](../.maestro/z-ui-sdk-disclosure.yaml)와 [네이티브 표면 스모크](../.maestro/z-ui-sdk-native-surfaces.yaml)를 다시 실행할 수 있어요.
+- **나머지 35종** — 프로브 (1)–(13)의 커널 패밀리 검증과 (17)의 기본 슬롯 바인딩 결과를 참고할 수 있어요. 개별 컴포넌트의 전체 터치·키보드·보조기기 동작까지 검증한 것은 아니에요.
 - **커널 패밀리 의존(이행적)** — form 32종·gesture 10종·modality 43종·motion 24종·popup 16종·press 4종·roving 36종.
 
 ## 패밀리
@@ -32,7 +30,7 @@
 
 | @ui-sdk/core | 팩토리 | 패밀리(이행적) | UniKit 동일 기능 | RN 근거 | 비고 |
 |---|---|---|---|---|---|
-| `accordion` | `accordion` | form·modality·motion | accordion | 패밀리 |  |
+| `accordion` | `accordion` | form·modality·motion | accordion | 화면 | 기본 항목·단일 개방·비활성 항목 |
 | `alert-dialog` | `alertDialog` | modality·motion·popup·roving | alert-dialog | 패밀리 | dialog 모듈 내 별도 export |
 | `autocomplete` | `autocomplete` | form·modality·motion·popup·roving | — | 패밀리 |  |
 | `avatar` | `avatar` | press | avatar | 패밀리 |  |
@@ -40,8 +38,8 @@
 | `calendar` | `calendar` | form·modality·roving | calendar | 패밀리 |  |
 | `carousel` | `carousel` | gesture·modality·motion·roving | carousel | 패밀리 |  |
 | `checkbox` | `checkbox` | form·modality·motion·roving | checkbox | 화면 |  |
-| `collapsible` | `collapsible` | form·modality·motion | collapsible | 패밀리 |  |
-| `color-picker` | `colorPicker` | form·gesture·modality·roving | — | 패밀리 |  |
+| `collapsible` | `collapsible` | form·modality·motion | collapsible | 화면 | 누르기 개폐 |
+| `color-picker` | `colorPicker` | form·gesture·modality·roving | — | 화면 | OKLCH 영역 디코딩·터치 값 변경 |
 | `combobox` | `combobox` | form·modality·motion·popup·roving | combobox | 패밀리 |  |
 | `command` | `command` | form·modality·motion·popup·roving | command | 패밀리 |  |
 | `date-input` | `dateInput` | form·modality | — | 패밀리 |  |
@@ -53,7 +51,7 @@
 | `hover-card` | `hoverCard` | modality·motion·popup·roving | hover-card | 패밀리 |  |
 | `image-cropper` | `imageCropper` | gesture·modality | — | 패밀리 |  |
 | `input` | `input` | form·modality | input | 화면 |  |
-| `label` | `label` | form | label | 패밀리 |  |
+| `label` | `label` | form | label | 화면 | 대상 탐색·네이티브 입력 초점 |
 | `listbox` | `listbox` | form·modality·motion·roving | — | 패밀리 |  |
 | `menu` | `menu` | gesture·modality·motion·popup·roving | dropdown-menu | 패밀리 | 이름 상이(UniKit dropdown-menu) |
 | `menubar` | `menubar` | popup·roving | menubar | 패밀리 |  |
@@ -68,7 +66,7 @@
 | `radio` | `radioGroup` | form·modality·motion·roving | radio-group | 화면 | 이름 상이(UniKit radio-group) |
 | `rating` | `rating` | form·modality·roving | — | 패밀리 |  |
 | `resizable` | `resizable` | form·gesture·modality·roving | resizable | 패밀리 |  |
-| `scroll-area` | `scrollArea` | gesture·roving | scroll-area | 패밀리 |  |
+| `scroll-area` | `scrollArea` | gesture·roving | scroll-area | 화면 | 뷰포트 측정·썸 위치·처음/끝 이동 |
 | `segmented-control` | `segmentedControl` | form·modality·roving | — | 화면 |  |
 | `select` | `select` | form·modality·motion·popup·roving | select | 패밀리 |  |
 | `separator` | `separator` | press | separator | 패밀리 |  |
@@ -77,7 +75,7 @@
 | `tabs` | `tabs` | modality·motion·roving | tabs | 화면 |  |
 | `time-input` | `timeInput` | form·modality | — | 패밀리 | date-input 모듈 내 export |
 | `timeline` | `timeline` | roving | — | 패밀리 |  |
-| `toast` | `toast` | gesture·modality·motion·popup·roving | sonner | 패밀리 | UniKit은 sonner 포팅 |
+| `toast` | `toast` | gesture·modality·motion·popup·roving | sonner | 화면 | `toastRegion` 발행·닫기, UniKit은 sonner 포팅 |
 | `toggle` | `toggle` | form·modality·roving | toggle | 화면 |  |
 | `token-input` | `tokenInput` | form·modality·motion·roving | — | 패밀리 |  |
 | `toolbar` | `toolbar` | form·roving | — | 패밀리 |  |
@@ -97,3 +95,16 @@
 
 `@ui-sdk/core` 버전을 올리면 (2)·(4)가 커널 재배치·신규 export를 잡아요 —
 카탈로그를 고치고 프로브를 다시 맞추는 것이 승급 절차예요(M0 계약).
+
+## 슬롯 바인딩과 네이티브 화면 연결
+
+프로브 (16)은 Accordion의 항목 전환·비활성 처리와 Collapsible의 개폐를 확인해요. (17)은 53종의 364슬롯 전체를 연결하고 해제해요. Toast는 알림 발행 함수 `toast`가 아닌 UI 파트를 가진 `toastRegion`을 연결해요. (18)은 픽셀·스크롤 왕복·알림 수명·입력 라벨의 상태 변화까지 확인해요. 기본 바인딩 결과는 기기 검증이나 전체 동작 검증으로 세지 않아요.
+
+| 슬롯 | 네이티브 연결 |
+|---|---|
+| `color-picker/area-canvas` | `useSdkPart(instance, "area-canvas", props, "canvas")`로 픽셀을 구독해요. Expo 예제는 `sdkCanvasDataUri`와 네이티브 `Image`를 사용해요. 일반 Canvas API를 제공하지는 않아요. |
+| `scroll-area/viewport`, `scroll-area/scrollbar` | `setSdkRect`, `setSdkScrollContent`, `setSdkScrollOffset`으로 레이아웃과 위치를 전달해요. `scrollObserver`는 커널의 이동 요청을 네이티브 `ScrollView`로 돌려줘요. |
+| `toast/region`, `toast/root` | 가상 문서에 영역과 본문을 연결하고, 루트와 안쪽 콘텐츠의 `onLayout`을 각각 대응하는 요소에 전달해요. 콘텐츠 높이만 바뀌어도 토스트 스택을 갱신할 수 있어요. `SdkDocument.subscribeAnnouncements`로 공지 문구를 네이티브 접근성 API에 넘겨요. |
+| `label/root` | 가상 트리에서 `for` 대상을 찾고 트리 변경 시 연결을 다시 계산해요. `focusObserver`로 실제 입력에 초점을 주고, 입력의 `onFocus`와 `onBlur`도 가상 요소에 전달해요. |
+
+별도 Release 진단 화면에서 Android 에뮬레이터와 iPhone 17 시뮬레이터의 Hermes로 각각 53종의 364슬롯을 연결했어요. 앱 조작 테스트는 [별도 테스트 모음](../experiments/ui-sdk-interactions/README.md)에 두고, 실제 터치·입력 결과와 합성 이벤트 결과를 구분해 저장해요. iPhone 검증 빌드는 내부 macOS VM의 Xcode 26.0에서 Expo Swift 호환 수정과 테스트용 진입 화면을 사용했어요. 이 수정은 저장소 의존성에 반영하지 않았어요.

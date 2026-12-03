@@ -7,6 +7,10 @@ import {
   type SdkSyntheticEventInit,
 } from "./ui-sdk-event";
 import type { SdkDocumentClass, SdkWindowClass } from "./ui-sdk-document";
+import { SdkCanvas } from "./ui-sdk-canvas";
+import { SdkResizeObserver, setSdkScrollOffset, type SdkScrollRequest } from "./ui-sdk-layout";
+import { appendSdkChildren, findSdkDescendants, removeSdkElement, sdkMatchesSelector } from "./ui-sdk-tree";
+import { sdkMutation, SdkMutationObserver } from "./ui-sdk-mutation";
 import {
   getSdkActiveElement,
   sdkElementConnected,
@@ -149,13 +153,19 @@ export function bindSdkPart(
   domAttrs: Attrs,
   tag = "unknown",
 ): { element: SdkElement; unbind: () => void } {
-  const globalScope = globalThis as { MutationObserver?: unknown };
-  const saved = globalScope.MutationObserver;
+  const globalScope = globalThis as { MutationObserver?: unknown; ResizeObserver?: unknown };
+  const savedMutation = Object.getOwnPropertyDescriptor(globalScope, "MutationObserver");
+  const savedResize = Object.getOwnPropertyDescriptor(globalScope, "ResizeObserver");
 
-  globalScope.MutationObserver = SilentObserver;
   let element: SdkElement;
   let bindRef: (el: unknown) => void;
+  let replacedResize = false;
+  let replacedMutation = false;
   try {
+    Object.defineProperty(globalScope, "MutationObserver", { configurable: true, writable: true, value: SdkMutationObserver });
+    replacedMutation = true;
+    Object.defineProperty(globalScope, "ResizeObserver", { configurable: true, writable: true, value: SdkResizeObserver });
+    replacedResize = true;
     element = new SdkElement(tag);
 
     const agentLabel = props["aria-label"] ?? props.accessibilityLabel;
@@ -172,7 +182,14 @@ export function bindSdkPart(
     bindRef = ref(part as never, HOST) as (el: unknown) => void;
     bindRef(element);
   } finally {
-    globalScope.MutationObserver = saved;
+    if (replacedResize) {
+      if (savedResize) Object.defineProperty(globalScope, "ResizeObserver", savedResize);
+      else delete globalScope.ResizeObserver;
+    }
+    if (replacedMutation) {
+      if (savedMutation) Object.defineProperty(globalScope, "MutationObserver", savedMutation);
+      else delete globalScope.MutationObserver;
+    }
   }
   return {
     element,
@@ -180,16 +197,9 @@ export function bindSdkPart(
       if (getSdkActiveElement() === element) sdkSetFocus(null);
       sdkParts.delete(element);
       bindRef(null);
+      element.remove();
     },
   };
-}
-
-class SilentObserver {
-  observe() {}
-  disconnect() {}
-  takeRecords() {
-    return [];
-  }
 }
 
 let sdkSequence = 0;
@@ -200,53 +210,14 @@ function sdkCssEscape(value: string): string {
 
 export { sdkCssEscape };
 
-function sdkMatchesSelector(element: SdkElement, selector: string): boolean {
-  return selector.split(",").some((group) => {
-    const text = group.trim();
-    const parts = text.match(/[a-zA-Z][\w-]*|\[[^\]]*\]|:[\w-]+(?:\([^)]*\))?/g) ?? [];
-    if (parts.map((part) => part.replace(/\s+/g, "")).join("") !== text.replace(/\s+/g, "")) {
-      return false;
-    }
-    let index = 0;
-    const first = parts[0];
-    if (first !== undefined && /^[a-zA-Z]/.test(first)) {
-      if (first.toUpperCase() !== element.tagName) return false;
-      index = 1;
-    }
-    for (; index < parts.length; index++) {
-      const part = parts[index];
-      if (part === ":focus") {
-        if (getSdkActiveElement() !== element) return false;
-        continue;
-      }
-      if (part === ":disabled") {
-        if (!element.hasAttribute("disabled")) return false;
-        continue;
-      }
-      let negate = false;
-      let inner = part;
-      if (part.startsWith(":not(") && part.endsWith(")")) {
-        negate = true;
-        inner = part.slice(5, -1);
-      }
-      const attribute = inner.match(/^\[\s*([\w-]+)\s*(?:=\s*["']?([^"'\]]*?)["']?\s*)?\]$/);
-      if (!attribute) return false;
-      const has =
-        element.hasAttribute(attribute[1]) &&
-        (attribute[2] === undefined || element.getAttribute(attribute[1]) === attribute[2]);
-      if (has === negate) return false;
-    }
-    return true;
-  });
-}
-
 export class SdkElement extends SdkEventTarget {
 
   get isConnected() {
-    return sdkElementConnected();
+    return sdkElementConnected() || this.ownerDocument?.body.contains(this) || false;
   }
 
   nodeType = 1;
+  readonly sdkVirtualElement = true;
   tagName: string;
 
   localName: string;
@@ -278,6 +249,9 @@ export class SdkElement extends SdkEventTarget {
   scrollHeight = 0;
   scrollLeft = 0;
   scrollTop = 0;
+  scrollObserver?: (request: SdkScrollRequest) => void;
+
+  readonly canvas?: SdkCanvas;
 
   focusObserver?: () => void;
   blurObserver?: () => void;
@@ -299,17 +273,30 @@ export class SdkElement extends SdkEventTarget {
     super();
     this.tagName = tag.toUpperCase();
     this.localName = tag.toLowerCase();
+    if (this.localName === "canvas") this.canvas = new SdkCanvas();
+  }
+
+  get width() { return this.canvas?.width ?? 0; }
+  set width(width: number) { if (this.canvas) this.canvas.width = width; }
+  get height() { return this.canvas?.height ?? 0; }
+  set height(height: number) { if (this.canvas) this.canvas.height = height; }
+  getContext(...args: Parameters<SdkCanvas["getContext"]>) {
+    return this.canvas?.getContext(...args) ?? null;
   }
 
   setAttribute(name: string, value = "") {
-    this.attributes.set(name, String(value));
-    if (name === "id") this.id = String(value);
+    const text = String(value);
+    if (this.attributes.get(name) === text) return;
+    this.attributes.set(name, text);
+    if (name === "id") this.id = text;
     if (name === "tabindex") this.tabIndex = Number(value);
+    sdkMutation({ target: this, type: "attributes", attributeName: name });
   }
   removeAttribute(name: string) {
-    this.attributes.delete(name);
+    if (!this.attributes.delete(name)) return;
     if (name === "id") this.id = "";
     if (name === "tabindex") this.tabIndex = -1;
+    sdkMutation({ target: this, type: "attributes", attributeName: name });
   }
   toggleAttribute(name: string, force?: boolean) {
     const present = force ?? !this.attributes.has(name);
@@ -353,19 +340,25 @@ export class SdkElement extends SdkEventTarget {
     }
     return null;
   }
-  querySelector() {
-    return null;
+  querySelector(selector: string): SdkElement | null {
+    return this.querySelectorAll(selector)[0] ?? null;
   }
 
-  querySelectorAll() {
-    return [] as unknown[];
+  querySelectorAll(selector: string): SdkElement[] {
+    return findSdkDescendants(this, node => node.matches(selector));
   }
 
   getRootNode() {
     return this.ownerDocument;
   }
 
-  scrollTo() {}
+  scrollTo({ left = this.scrollLeft, top = this.scrollTop, behavior }: { left?: number; top?: number; behavior?: string } = {}) {
+    const span = Math.max(0, this.scrollWidth - this.clientWidth);
+    const x = Math.max(-span, Math.min(span, left));
+    const y = Math.max(0, Math.min(Math.max(0, this.scrollHeight - this.clientHeight), top));
+    setSdkScrollOffset(this, x, y);
+    this.scrollObserver?.({ x, y, animated: behavior === "smooth" });
+  }
 
   getAnimations() {
     return [];
@@ -391,8 +384,18 @@ export class SdkElement extends SdkEventTarget {
     this.dispatchEvent(sdkSyntheticEvent("click", { detail: 0, isTrusted: false }));
   }
 
-  childNodes: unknown[] = [];
-  children: unknown[] = [];
+  readonly children: SdkElement[] = [];
+  get childNodes() { return this.children; }
+  append(...children: SdkElement[]) { appendSdkChildren(this, children); }
+  remove() { removeSdkElement(this); }
+  private text = "";
+  get textContent() { return this.text; }
+  set textContent(text: string) {
+    if (this.text === text) return;
+    this.text = text;
+    sdkMutation({ target: this, type: "characterData" });
+    if (text && this.hasAttribute("data-ui-sdk-announcer") && this.isConnected) this.ownerDocument.publishAnnouncement(text);
+  }
 
   checkVisibility() {
     return (
@@ -403,7 +406,7 @@ export class SdkElement extends SdkEventTarget {
   }
 
   getBoundingClientRect() {
-    if (!sdkElementMeasuresRect()) {
+    if (!sdkElementMeasuresRect() && this.rect.width === 0 && this.rect.height === 0) {
       return { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
     }
     const styleLeft = this.style.left;

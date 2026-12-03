@@ -28,6 +28,9 @@ export type { SdkPartOutput } from "./ui-sdk-hooks";
 export { useSdkPart, useSdkPrimitive, useSdkSnapshot } from "./ui-sdk-hooks";
 export type { SdkStyleObserver } from "./ui-sdk-state";
 export { SdkStyle } from "./ui-sdk-state";
+export type { SdkCanvasFrame } from "./ui-sdk-canvas";
+export { sdkCanvasDataUri, sdkCanvasPng } from "./ui-sdk-canvas";
+export { setSdkScrollContent, setSdkScrollOffset } from "./ui-sdk-layout";
 export {
   installSdkFormGlobals,
   setSdkElementAgentMode,

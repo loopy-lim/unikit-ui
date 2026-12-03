@@ -12,10 +12,24 @@ import {
   sdkDispatch,
 } from "./ui-sdk-element";
 import { getSdkActiveElement, installSdkFormGlobals, readSdkViewport, SdkStyle } from "./ui-sdk-state";
+import { SdkResizeObserver } from "./ui-sdk-layout";
+import { sdkMutationObserver } from "./ui-sdk-mutation";
+import { findSdkDescendants } from "./ui-sdk-tree";
 
 export class SdkDocumentClass extends SdkEventTarget {
+  readonly sdkVirtualElement = true;
 
   readonly body: SdkElement = new SdkElement("body");
+  private readonly announcers = new Set<(text: string) => void>();
+
+  subscribeAnnouncements(announce: (text: string) => void): () => void {
+    this.announcers.add(announce);
+    return () => { this.announcers.delete(announce); };
+  }
+
+  publishAnnouncement(text: string): void {
+    for (const announce of this.announcers) announce(text);
+  }
 
   readonly documentElement: SdkElement = new SdkElement("html");
   pointerLockElement: unknown = null;
@@ -52,22 +66,33 @@ export class SdkDocumentClass extends SdkEventTarget {
   getSelection() {
     return null;
   }
-  getElementById(): SdkElement | null {
-    return null;
+  getElementById(id?: string): SdkElement | null {
+    return id ? findSdkDescendants(this.body, node => node.id === id)[0] ?? null : null;
   }
-  querySelector(): SdkElement | null {
-    return null;
+  querySelector(selector: string): SdkElement | null {
+    return this.body.querySelector(selector);
   }
-  querySelectorAll(): SdkElement[] {
-    return [];
+  querySelectorAll(selector: string): SdkElement[] {
+    return this.body.querySelectorAll(selector);
   }
 
   createElement(tag: string): SdkElement {
     return new SdkElement(tag);
   }
 
-  createTreeWalker() {
-    return { nextNode: () => null };
+  createTreeWalker(root?: SdkElement) {
+    function* textNodes(element: SdkElement): Generator<{ parentElement: SdkElement; textContent: string }> {
+      if (element.textContent) yield { parentElement: element, textContent: element.textContent };
+      for (const child of element.children) yield* textNodes(child);
+    }
+    const texts = isSdkElement(root) ? textNodes(root) : null;
+    return {
+      currentNode: undefined as { parentElement: SdkElement; textContent: string } | undefined,
+      nextNode() {
+        this.currentNode = texts?.next().value;
+        return this.currentNode ?? null;
+      },
+    };
   }
   dispatchEvent(event: SdkEvent): boolean {
     sdkDispatch(this, event);
@@ -77,12 +102,20 @@ export class SdkDocumentClass extends SdkEventTarget {
 
 export class SdkWindowClass extends SdkEventTarget {
   visualViewport: unknown = null;
+  readonly ResizeObserver = SdkResizeObserver;
   get document(): SdkDocumentClass {
     return SdkDocument;
   }
 
   getComputedStyle(element: unknown): SdkStyle {
-    if (isSdkElement(element)) return element.style;
+    if (isSdkElement(element)) return new Proxy(element.style, {
+      get(style, key, receiver) {
+        const inline = Reflect.get(style, key, receiver);
+        if (key === "boxSizing") return inline || "border-box";
+        if ((key === "height" || key === "width") && (!inline || inline === "auto")) return `${element.rect[key]}px`;
+        return inline;
+      },
+    });
     const style = (element as { style?: unknown } | null | undefined)?.style;
     return typeof style === "object" && style !== null && "setProperty" in style
       ? (style as SdkStyle)
@@ -147,6 +180,8 @@ let sdkEventGlobalsInstalled = false;
 export function installSdkEventGlobals(): void {
   const g = globalThis as Record<string, unknown>;
   if (sdkEventGlobalsInstalled) return;
+  g.MutationObserver = sdkMutationObserver(g.MutationObserver);
+  Object.defineProperty(SdkDocument.body, "parentNode", { configurable: true, get: () => SdkDocument });
   sdkEventGlobalsInstalled = true;
   if (typeof g.Document === "function" && g.document instanceof g.Document) return;
 

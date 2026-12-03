@@ -1,0 +1,13 @@
+appId: com.anonymous.unikitexpo
+name: Tabs — 항목 누름과 키 패드 이동
+---
+- launchApp: { permissions: {} }
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open uisdk-roving
+- tapOn: 'B 탭 — tabindex .*'
+- assertVisible: 'onValueChange\("b"\) 이유:item-press'
+- tapOn: 탭 → 키
+- assertVisible: 'onValueChange\("c"\) 이유:list-navigation'
+- assertVisible: 'value «c» .*포커스 tab c'

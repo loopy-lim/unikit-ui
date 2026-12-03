@@ -1,0 +1,86 @@
+import type { SdkElement } from "./ui-sdk-element";
+
+type MutationTarget = { readonly parentNode?: MutationTarget | null; readonly nodeType?: number };
+type Change = {
+  target: MutationTarget;
+  type: "attributes" | "childList" | "characterData";
+  attributeName?: string;
+  addedNodes?: SdkElement[];
+  removedNodes?: SdkElement[];
+};
+
+const watchers = new WeakMap<MutationTarget, Set<(change: Change, direct: boolean) => void>>();
+
+export function sdkMutation(change: Change): void {
+  for (let target: MutationTarget | null | undefined = change.target; target; target = target.parentNode) {
+    for (const notify of watchers.get(target) ?? []) notify(change, target === change.target);
+  }
+}
+
+export class SdkMutationObserver {
+  private readonly subscriptions = new Map<MutationTarget, () => void>();
+  private records: Change[] = [];
+  private queued = false;
+
+  constructor(private readonly callback: (records: Change[]) => void) {}
+
+  observe(target: MutationTarget, options: MutationObserverInit): void {
+    this.subscriptions.get(target)?.();
+    const notify = (change: Change, direct: boolean) => {
+      if (!direct && !options.subtree) return;
+      if (change.type === "attributes") {
+        if (!(options.attributes ?? options.attributeFilter) || options.attributeFilter && !options.attributeFilter.includes(change.attributeName ?? "")) return;
+      } else if (!options[change.type]) return;
+      this.records.push(change);
+      if (this.queued) return;
+      this.queued = true;
+      queueMicrotask(() => {
+        this.queued = false;
+        const records = this.takeRecords();
+        if (records.length) this.callback(records);
+      });
+    };
+    const list = watchers.get(target) ?? new Set();
+    list.add(notify);
+    watchers.set(target, list);
+    this.subscriptions.set(target, () => list.delete(notify));
+  }
+
+  takeRecords(): Change[] {
+    const records = this.records;
+    this.records = [];
+    return records;
+  }
+
+  disconnect(): void {
+    for (const stop of this.subscriptions.values()) stop();
+    this.subscriptions.clear();
+    this.records = [];
+  }
+}
+
+export function sdkMutationObserver(native: unknown) {
+  return class Observer {
+    private readonly virtual: SdkMutationObserver;
+    private readonly real?: MutationObserver;
+
+    constructor(callback: (records: (Change | MutationRecord)[], observer: unknown) => void) {
+      this.virtual = new SdkMutationObserver(records => callback(records, this));
+      if (typeof native === "function") this.real = new (native as typeof MutationObserver)(records => callback(records, this));
+    }
+
+    observe(target: MutationTarget, options: MutationObserverInit): void {
+      if ("sdkVirtualElement" in target) this.virtual.observe(target, options);
+      else this.real?.observe(target as Node, options);
+    }
+
+    disconnect(): void {
+      this.virtual.disconnect();
+      this.real?.disconnect();
+    }
+
+    takeRecords() {
+      return [...this.virtual.takeRecords(), ...(this.real?.takeRecords() ?? [])];
+    }
+  };
+}

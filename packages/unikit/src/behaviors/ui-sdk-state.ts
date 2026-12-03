@@ -1,5 +1,6 @@
 import { SdkEvent, sdkSyntheticEvent } from "./ui-sdk-event";
 import type { SdkElement } from "./ui-sdk-element";
+import { notifySdkResize } from "./ui-sdk-layout";
 
 let sdkActiveElement: SdkElement | null = null;
 
@@ -118,6 +119,7 @@ export function setSdkRect(
   height: number,
 ): void {
   const rect = element.rect;
+  const resized = rect.width !== width || rect.height !== height;
   rect.x = x;
   rect.y = y;
   rect.width = width;
@@ -126,6 +128,7 @@ export function setSdkRect(
   rect.left = x;
   rect.right = x + width;
   rect.bottom = y + height;
+  if (resized) notifySdkResize(element);
 }
 
 export type SdkViewportReader = () => { width: number; height: number };
