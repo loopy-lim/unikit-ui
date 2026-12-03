@@ -206,7 +206,7 @@ const useDrag = (options: UseDragOptions): UseDragResult => {
   const tracked = useTrackedOffset(options.track, originRef);
   const trackedRef = useRef(tracked);
   trackedRef.current = tracked;
-  const panRef = useRef(
+  const [pan] = useState(() =>
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => false,
@@ -248,7 +248,7 @@ const useDrag = (options: UseDragOptions): UseDragResult => {
       },
     }),
   );
-  const panHandlers = panRef.current.panHandlers as Record<string, unknown>;
+  const panHandlers = pan.panHandlers as Record<string, unknown>;
   return {
     dragHandlers: tracked?.touchHandlers
       ? { ...panHandlers, ...tracked.touchHandlers }

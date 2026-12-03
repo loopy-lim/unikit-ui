@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { AccessibilityInfo, Animated, Easing, View as RNView, type ViewInstance, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Animated, Easing, useAnimatedValue, View as RNView, type ViewInstance, type ViewStyle } from "react-native";
 import { useResolveClassNames } from "uniwind";
 
 import {
@@ -174,13 +174,11 @@ function CoreAnimatedView({
   const targetScale = extracted.scale;
   const durationMs = parseDurationMs(className, 200);
 
-  const presenceProgress = useRef(
-    new Animated.Value(reducedMotion || !preset ? 1 : 0),
-  ).current;
-  const transOpacity = useRef(new Animated.Value(targetOpacity)).current;
-  const transX = useRef(new Animated.Value(targetTx)).current;
-  const transY = useRef(new Animated.Value(targetTy)).current;
-  const transScale = useRef(new Animated.Value(targetScale)).current;
+  const presenceProgress = useAnimatedValue(reducedMotion || !preset ? 1 : 0);
+  const transOpacity = useAnimatedValue(targetOpacity);
+  const transX = useAnimatedValue(targetTx);
+  const transY = useAnimatedValue(targetTy);
+  const transScale = useAnimatedValue(targetScale);
   const prevTargets = useRef({
     opacity: targetOpacity,
     tx: targetTx,

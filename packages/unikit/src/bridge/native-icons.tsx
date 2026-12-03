@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Animated, View as RNView, type ViewStyle } from "react-native";
+import { Animated, useAnimatedValue, View as RNView, type ViewStyle } from "react-native";
 import { useResolveClassNames } from "uniwind";
 import {
   AlertCircleIcon as LucideAlertCircleIcon,
@@ -73,7 +73,7 @@ function wrapNativeLucide(Icon: LucideIcon, defaultClassName = "size-4") {
     const hasTransition = hasNativeTransitionClass(className);
     const durationMs = parseDurationMs(className, 200);
     const reducedMotion = useReducedMotionNative();
-    const rotateVal = useRef(new Animated.Value(targetDeg)).current;
+    const rotateVal = useAnimatedValue(targetDeg);
     const prevDegRef = useRef(targetDeg);
 
     useEffect(() => {
