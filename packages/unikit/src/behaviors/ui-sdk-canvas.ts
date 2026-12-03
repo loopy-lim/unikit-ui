@@ -5,6 +5,14 @@ export type SdkCanvasFrame = {
   colorSpace: "srgb" | "display-p3";
 };
 
+function frameByteLength(width: number, height: number, length?: number): number {
+  const pixels = width * height;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || pixels > 1_048_576 || (length !== undefined && length !== pixels * 4)) {
+    throw new RangeError("Invalid UI SDK canvas frame");
+  }
+  return pixels * 4;
+}
+
 export class SdkCanvas {
   width = 0;
   height = 0;
@@ -16,10 +24,7 @@ export class SdkCanvas {
     const colorSpace = options?.colorSpace ?? "srgb";
     return {
       createImageData: (width: number, height: number): SdkCanvasFrame => {
-        if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width * height > 1_048_576) {
-          throw new RangeError("Unsupported UI SDK canvas size");
-        }
-        return { width, height, data: new Uint8ClampedArray(width * height * 4), colorSpace };
+        return { width, height, data: new Uint8ClampedArray(frameByteLength(width, height)), colorSpace };
       },
       putImageData: (frame: SdkCanvasFrame, x: number, y: number) => {
         if (x !== 0 || y !== 0 || frame.width !== this.width || frame.height !== this.height) {
@@ -79,8 +84,8 @@ function zlibStore(bytes: Uint8Array) {
 }
 
 export function sdkCanvasPng({ width, height, data, colorSpace }: SdkCanvasFrame): Uint8Array {
+  frameByteLength(width, height, data.length);
   const stride = width * 4;
-  if (data.length !== stride * height || width < 1 || height < 1) throw new RangeError("Invalid UI SDK canvas frame");
   const scanlines = new Uint8Array((stride + 1) * height);
   for (let row = 0; row < height; row++) {
     scanlines.set(data.subarray(row * stride, (row + 1) * stride), row * (stride + 1) + 1);

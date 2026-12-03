@@ -14,16 +14,26 @@
 1. 테스트에 사용할 별도 체크아웃의 Expo(Android/iOS) 네이티브 프로젝트를 준비하고 의존성을 `bun install --frozen-lockfile`로 설치해요.
 2. `bash experiments/ui-sdk-interactions/stage.sh install /path/to/checkout`으로 테스트 전용 홈과 Workbench 라우트를 복사해요. 기존 홈은 백업돼요. 이 상태의 빌드를 배포하지 않아요.
 3. 저장소의 Android/iOS Expo 빌드 절차를 실행한 뒤 대상 에뮬레이터 또는 시뮬레이터를 명시해 설치해요.
-4. 아래 예제처럼 Maestro 결과를 별도 폴더에 저장해요.
+4. 저장소 루트에서 `work`를 빈 작업 폴더로 정해요. 아래 명령을 `platform=android`와 `platform=ios`로 한 번씩 실행해요. `SERIAL`은 해당 기기의 식별자예요.
 
 ```sh
 suite=experiments/ui-sdk-interactions
-out=e2e-evidence/ui-sdk-interactions/android
-mkdir -p "$out"
+work=e2e-evidence/ui-sdk-interactions-work
+out=e2e-evidence/ui-sdk-interactions
+platform=android
+mkdir -p "$work"
 maestro --device "$SERIAL" test "$suite"/flows/*.yaml "$suite"/existing-demo-flows/*.yaml \
-  --test-output-dir "$out/maestro" --format junit --output "$out/junit.xml"
+  --test-output-dir "$work/$platform-final" --format junit --output "$work/$platform-final.xml" \
+  >"$work/$platform-final.log" 2>&1
 ```
 
-5. `bash experiments/ui-sdk-interactions/stage.sh remove /path/to/checkout`으로 일반 앱 홈을 복원하고 테스트 라우트를 제거해요.
+5. 양쪽 결과를 모은 뒤 카탈로그와 보고서를 생성해요. 플랫폼별 JUnit과 로그도 `$out/android`와 `$out/ios`에 복사돼요.
+
+```sh
+bun -e 'import { SDK_CATALOG } from "./packages/unikit/src/behaviors/ui-sdk-catalog.ts"; console.log(JSON.stringify(SDK_CATALOG.map(entry => entry.sdk)))' >"$work/catalog.json"
+python3 -B "$suite/report.py" "$work" "$out"
+```
+
+6. `bash experiments/ui-sdk-interactions/stage.sh remove /path/to/checkout`으로 일반 앱 홈을 복원하고 테스트 라우트를 제거해요.
 
 iPhone 17(x86_64) VM에서 Xcode 26.0을 쓸 때는 [`expo-jsi-xcode26-simulator.patch`](expo-jsi-xcode26-simulator.patch)를 **VM 테스트 사본**에만 적용했어요. 이 테스트의 결과는 패치 없는 iOS 제품 빌드가 통과했다는 뜻은 아니에요.

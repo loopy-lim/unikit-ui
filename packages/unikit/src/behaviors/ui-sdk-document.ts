@@ -13,7 +13,7 @@ import {
 } from "./ui-sdk-element";
 import { getSdkActiveElement, installSdkFormGlobals, readSdkViewport, SdkStyle } from "./ui-sdk-state";
 import { SdkResizeObserver } from "./ui-sdk-layout";
-import { sdkMutationObserver } from "./ui-sdk-mutation";
+import { replaceSdkObserver, sdkMutationObserver, SdkMutationObserver } from "./ui-sdk-mutation";
 import { findSdkDescendants } from "./ui-sdk-tree";
 
 export class SdkDocumentClass extends SdkEventTarget {
@@ -103,6 +103,7 @@ export class SdkDocumentClass extends SdkEventTarget {
 export class SdkWindowClass extends SdkEventTarget {
   visualViewport: unknown = null;
   readonly ResizeObserver = SdkResizeObserver;
+  readonly MutationObserver = SdkMutationObserver;
   get document(): SdkDocumentClass {
     return SdkDocument;
   }
@@ -180,7 +181,7 @@ let sdkEventGlobalsInstalled = false;
 export function installSdkEventGlobals(): void {
   const g = globalThis as Record<string, unknown>;
   if (sdkEventGlobalsInstalled) return;
-  g.MutationObserver = sdkMutationObserver(g.MutationObserver);
+  replaceSdkObserver("MutationObserver", sdkMutationObserver(g.MutationObserver));
   Object.defineProperty(SdkDocument.body, "parentNode", { configurable: true, get: () => SdkDocument });
   sdkEventGlobalsInstalled = true;
   if (typeof g.Document === "function" && g.document instanceof g.Document) return;

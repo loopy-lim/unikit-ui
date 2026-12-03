@@ -80,10 +80,10 @@ export function installSdkFormGlobals(): void {
     "HTMLMeterElement",
     "HTMLOutputElement",
     "HTMLProgressElement",
-    "Node",
   ]) {
     if (typeof g[name] !== "function") g[name] = class {};
   }
+  if (typeof g.Node !== "function") g.Node = class { static ELEMENT_NODE = 1; static TEXT_NODE = 3; };
   if (typeof g.Event !== "function") g.Event = SdkEvent;
 }
 

@@ -2,6 +2,30 @@ import type { SdkElement } from "./ui-sdk-element";
 import { getSdkActiveElement } from "./ui-sdk-state";
 import { sdkMutation } from "./ui-sdk-mutation";
 
+const treeMembers = new WeakSet<SdkElement>();
+
+export const isSdkTreeMember = (element: SdkElement) => treeMembers.has(element);
+
+function branch(element: SdkElement): SdkElement[] {
+  const path: SdkElement[] = [];
+  for (let node: SdkElement | undefined = element; node; node = node.parentElement) path.push(node);
+  return path.reverse();
+}
+
+export function compareSdkTreePosition(a: SdkElement, b: SdkElement): number | undefined {
+  const left = branch(a);
+  const right = branch(b);
+  if (left[0] !== right[0]) return undefined;
+  let i = 1;
+  while (i < left.length && i < right.length && left[i] === right[i]) i++;
+  if (i === left.length) return 4 | 16;
+  if (i === right.length) return 2 | 8;
+  const siblings = left[i - 1].children;
+  const first = siblings.indexOf(left[i]);
+  const second = siblings.indexOf(right[i]);
+  return first < 0 || second < 0 ? undefined : first < second ? 4 : 2;
+}
+
 export function appendSdkChildren(parent: SdkElement, children: SdkElement[]): void {
   for (const child of children) {
     if (child.contains(parent)) throw new Error("A UI SDK element cannot contain itself");
@@ -11,6 +35,8 @@ export function appendSdkChildren(parent: SdkElement, children: SdkElement[]): v
     child.previousElementSibling = previous;
     child.parentElement = parent;
     parent.children.push(child);
+    treeMembers.add(child);
+    treeMembers.add(parent);
     sdkMutation({ target: parent, type: "childList", addedNodes: [child], removedNodes: [] });
   }
 }

@@ -9,8 +9,8 @@ import {
 import type { SdkDocumentClass, SdkWindowClass } from "./ui-sdk-document";
 import { SdkCanvas } from "./ui-sdk-canvas";
 import { SdkResizeObserver, setSdkScrollOffset, type SdkScrollRequest } from "./ui-sdk-layout";
-import { appendSdkChildren, findSdkDescendants, removeSdkElement, sdkMatchesSelector } from "./ui-sdk-tree";
-import { sdkMutation, SdkMutationObserver } from "./ui-sdk-mutation";
+import { appendSdkChildren, compareSdkTreePosition, findSdkDescendants, isSdkTreeMember, removeSdkElement, sdkMatchesSelector } from "./ui-sdk-tree";
+import { replaceSdkObserver, sdkMutation, SdkMutationObserver } from "./ui-sdk-mutation";
 import {
   getSdkActiveElement,
   sdkElementConnected,
@@ -153,19 +153,12 @@ export function bindSdkPart(
   domAttrs: Attrs,
   tag = "unknown",
 ): { element: SdkElement; unbind: () => void } {
-  const globalScope = globalThis as { MutationObserver?: unknown; ResizeObserver?: unknown };
-  const savedMutation = Object.getOwnPropertyDescriptor(globalScope, "MutationObserver");
-  const savedResize = Object.getOwnPropertyDescriptor(globalScope, "ResizeObserver");
-
   let element: SdkElement;
   let bindRef: (el: unknown) => void;
-  let replacedResize = false;
-  let replacedMutation = false;
+  const restoreMutation = replaceSdkObserver("MutationObserver", SdkMutationObserver);
+  let restoreResize: (() => void) | undefined;
   try {
-    Object.defineProperty(globalScope, "MutationObserver", { configurable: true, writable: true, value: SdkMutationObserver });
-    replacedMutation = true;
-    Object.defineProperty(globalScope, "ResizeObserver", { configurable: true, writable: true, value: SdkResizeObserver });
-    replacedResize = true;
+    restoreResize = replaceSdkObserver("ResizeObserver", SdkResizeObserver);
     element = new SdkElement(tag);
 
     const agentLabel = props["aria-label"] ?? props.accessibilityLabel;
@@ -182,14 +175,8 @@ export function bindSdkPart(
     bindRef = ref(part as never, HOST) as (el: unknown) => void;
     bindRef(element);
   } finally {
-    if (replacedResize) {
-      if (savedResize) Object.defineProperty(globalScope, "ResizeObserver", savedResize);
-      else delete globalScope.ResizeObserver;
-    }
-    if (replacedMutation) {
-      if (savedMutation) Object.defineProperty(globalScope, "MutationObserver", savedMutation);
-      else delete globalScope.MutationObserver;
-    }
+    restoreResize?.();
+    restoreMutation();
   }
   return {
     element,
@@ -213,7 +200,7 @@ export { sdkCssEscape };
 export class SdkElement extends SdkEventTarget {
 
   get isConnected() {
-    return sdkElementConnected() || this.ownerDocument?.body.contains(this) || false;
+    return this.ownerDocument?.body.contains(this) || (!isSdkTreeMember(this) && sdkElementConnected());
   }
 
   nodeType = 1;
@@ -313,7 +300,7 @@ export class SdkElement extends SdkEventTarget {
 
   compareDocumentPosition(other: unknown): number {
     if (!isSdkElement(other) || other === this) return 0;
-    return other.#sequence > this.#sequence ? 4 : 2;
+    return compareSdkTreePosition(this, other) ?? (other.#sequence > this.#sequence ? 4 : 2);
   }
 
   contains(other: unknown): boolean {
@@ -385,7 +372,7 @@ export class SdkElement extends SdkEventTarget {
   }
 
   readonly children: SdkElement[] = [];
-  get childNodes() { return this.children; }
+  get childNodes() { return this.text ? [{ nodeType: 3, nodeValue: this.text }, ...this.children] : this.children; }
   append(...children: SdkElement[]) { appendSdkChildren(this, children); }
   remove() { removeSdkElement(this); }
   private text = "";

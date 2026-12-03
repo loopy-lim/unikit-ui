@@ -59,10 +59,24 @@ export class SdkMutationObserver {
   }
 }
 
+export function replaceSdkObserver(key: "MutationObserver" | "ResizeObserver", value: unknown): () => void {
+  const target = globalThis as Record<string, unknown>;
+  const saved = Object.getOwnPropertyDescriptor(target, key);
+  if (saved && !saved.configurable && !saved.writable) return () => {};
+  if (saved?.writable) target[key] = value;
+  else Object.defineProperty(target, key, { configurable: true, writable: true, enumerable: saved?.enumerable, value });
+  return () => {
+    if (saved) Object.defineProperty(target, key, saved);
+    else delete target[key];
+  };
+}
+
+type HostObserver = Pick<MutationObserver, "observe" | "disconnect"> & Partial<Pick<MutationObserver, "takeRecords">>;
+
 export function sdkMutationObserver(native: unknown) {
   return class Observer {
     private readonly virtual: SdkMutationObserver;
-    private readonly real?: MutationObserver;
+    private readonly real?: HostObserver;
 
     constructor(callback: (records: (Change | MutationRecord)[], observer: unknown) => void) {
       this.virtual = new SdkMutationObserver(records => callback(records, this));
@@ -80,7 +94,7 @@ export function sdkMutationObserver(native: unknown) {
     }
 
     takeRecords() {
-      return [...this.virtual.takeRecords(), ...(this.real?.takeRecords() ?? [])];
+      return [...this.virtual.takeRecords(), ...(this.real?.takeRecords?.() ?? [])];
     }
   };
 }

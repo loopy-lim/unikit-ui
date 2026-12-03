@@ -1,10 +1,14 @@
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { tabs } from "@ui-sdk/core/tabs";
+import { sdkMutationObserver } from "../../src/behaviors/ui-sdk-mutation";
 import { inflateSync } from "node:zlib";
 import { colorPicker } from "@ui-sdk/core/color-picker";
 import { label } from "@ui-sdk/core/label";
 import { scrollArea } from "@ui-sdk/core/scroll-area";
 import { createOverlays } from "@ui-sdk/core/overlays";
 import { createToaster, toastRegion } from "@ui-sdk/core/toast";
-import { SdkDocument, SdkElement, sdkCanvasPng, setSdkScrollContent, setSdkScrollOffset, type SdkCanvasFrame, type SdkPrimitiveInstance } from "@unikit-bridge/ui/behaviors/ui-sdk-renderer";
+import { SdkDocument, SdkElement, sdkCanvasDataUri, sdkCanvasPng, setSdkScrollContent, setSdkScrollOffset, type SdkCanvasFrame, type SdkPrimitiveInstance } from "@unikit-bridge/ui/behaviors/ui-sdk-renderer";
 import { attrs, bindSdkPart, commit, fireSdkEvent, hard, keep, release, setSdkRect, settle, unwatched, type Attrs } from "./harness";
 
 function mount(instance: SdkPrimitiveInstance) {
@@ -39,6 +43,41 @@ function pixelBytes(png: Uint8Array) {
 
 export async function run(): Promise<void> {
   console.log("(18) 네이티브 표면 — 색상 영역·스크롤 왕복·토스트 수명");
+  for (const mode of ["writable", "readonly"]) {
+    const probe = fileURLToPath(new URL("./observer-descriptor.ts", import.meta.url));
+    const result = spawnSync(process.execPath, [probe, mode], { encoding: "utf8" });
+    hard(`Observer: 재정의할 수 없는 ${mode} 전역에서 설치·바인딩·복원`, result.status === 0, result.stderr.trim());
+  }
+  const Observer = sdkMutationObserver(class { observe() {} disconnect() {} });
+  const observer = new Observer(() => {});
+  const observed = new SdkElement("div");
+  observer.observe(observed, { attributes: true });
+  observed.setAttribute("id", "observed");
+  hard("MutationObserver: 호스트 takeRecords 없이 가상 레코드 소비", observer.takeRecords()[0]?.target === observed && observer.takeRecords().length === 0);
+  observer.disconnect();
+
+  const tabset = unwatched(() => tabs({ id: "probe-reorder", defaultValue: "a" }));
+  const tabMount = mount(tabset);
+  try {
+    const list = tabMount.part("list");
+    const [a, b, c] = ["a", "b", "c"].map(value => tabMount.part("tab", { value }));
+    SdkDocument.body.append(list);
+    list.append(a, b, c);
+    await settle();
+    list.append(b);
+    fireSdkEvent(list, "keydown", { key: "ArrowRight", target: a });
+    await settle();
+    hard("Tabs: 재배치한 뒤 오른쪽 키로 다음 형제 선택", tabset.get().value === "c");
+  } finally {
+    tabMount.dispose();
+  }
+  for (const encode of [sdkCanvasPng, sdkCanvasDataUri]) {
+    hard(`${encode.name}: 소수·상한 초과·길이 불일치 거부`, [[1.5, 1, 6], [1, 1.5, 6], [1025, 1024, 1025 * 1024 * 4], [1, 1, 3]].every(([width, height, length]) => {
+      try { encode({ width, height, data: new Uint8ClampedArray(length), colorSpace: "srgb" }); }
+      catch (error) { return error instanceof RangeError; }
+      return false;
+    }));
+  }
   const globalResize = Object.getOwnPropertyDescriptor(globalThis, "ResizeObserver");
   const color = mount(unwatched(() => colorPicker({ id: "probe-color", space: "oklch", defaultValue: "#4f46e5" })));
   try {
@@ -134,16 +173,21 @@ export async function run(): Promise<void> {
   const labeller = mount(unwatched(() => label({ id: "probe-dynamic-label" })));
   const input = new SdkElement("input");
   input.id = "probe-dynamic-input";
+  const replacement = new SdkElement("input");
+  replacement.id = input.id;
+  const { accessibleName } = await import(new URL("./testing/aria.js", import.meta.resolve("@ui-sdk/core/testing")).href);
   let focused = 0;
   input.focusObserver = () => focused++;
   try {
     const text = labeller.part("root", {}, "label");
+    text.textContent = "알림 이름";
     text.setAttribute("for", input.id);
     SdkDocument.body.append(text);
     await settle();
     SdkDocument.body.append(input);
     await settle();
     hard("Label: 늦게 연결한 컨트롤의 이름을 갱신", input.getAttribute("aria-labelledby") === text.id);
+    hard("Label: 연결된 입력의 접근 가능한 이름", accessibleName(input) === "알림 이름");
     fireSdkEvent(text, "click");
     hard("Label: 누르면 연결된 컨트롤에 포커스 전달", focused === 1);
     input.blur();
@@ -152,7 +196,12 @@ export async function run(): Promise<void> {
     input.setAttribute("aria-label", "직접 지정한 이름");
     await settle();
     hard("Label: 직접 지정한 이름을 덮어쓰지 않음", input.getAttribute("aria-labelledby") === null);
+    input.remove();
+    SdkDocument.body.append(replacement);
+    await settle();
+    hard("Label: 같은 ID로 교체한 입력의 이름 복구", !input.isConnected && replacement.getAttribute("aria-labelledby") === text.id && accessibleName(replacement) === "알림 이름");
   } finally {
+    replacement.remove();
     input.blur();
     input.remove();
     labeller.dispose();

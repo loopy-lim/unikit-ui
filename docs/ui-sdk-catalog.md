@@ -10,7 +10,7 @@
 - **이중 유지 35종** — UniKit 62종과 동일 기능(에픽 표기 34종 — 재계산에서
   trigger-menu↔context-menu 대응 포함). 양쪽 중 어느 한쪽이 바뀌면 계약이
   갈라져요 — 프로브가 소스·배럴 재수출 존재를 검사해요.
-- **Android 화면 실증 18종** — 이전 14종에 Color Picker·Scroll Area·Toast·Label을 추가했어요. [개폐 스모크](../.maestro/z-ui-sdk-disclosure.yaml)와 [네이티브 표면 스모크](../.maestro/z-ui-sdk-native-surfaces.yaml)를 다시 실행할 수 있어요.
+- **Android 화면 실증 18종** — 기존 12종에 Accordion·Collapsible·Color Picker·Label·Scroll Area·Toast를 추가했어요. [개폐 스모크](../.maestro/z-ui-sdk-disclosure.yaml)와 [네이티브 표면 스모크](../.maestro/z-ui-sdk-native-surfaces.yaml)를 다시 실행할 수 있어요.
 - **나머지 35종** — 프로브 (1)–(13)의 커널 패밀리 검증과 (17)의 기본 슬롯 바인딩 결과를 참고할 수 있어요. 개별 컴포넌트의 전체 터치·키보드·보조기기 동작까지 검증한 것은 아니에요.
 - **커널 패밀리 의존(이행적)** — form 32종·gesture 10종·modality 43종·motion 24종·popup 16종·press 4종·roving 36종.
 
