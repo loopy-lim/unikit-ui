@@ -15,7 +15,7 @@ import {
   type ChartDatum,
   type ChartScale,
 } from "./geometry";
-import type { ChartContextValue } from "./context";
+import type { SelectionRect } from "./context";
 
 export type ChartInteractionOptions = {
   interactive: boolean;
@@ -29,7 +29,7 @@ export type ChartInteractionOptions = {
   chipY: number;
   nearest: (x: number, y: number) => number | null;
   setActiveIndex: Dispatch<SetStateAction<number | null>>;
-  setSelectionRect: Dispatch<SetStateAction<ChartContextValue["selectionRect"]>>;
+  setSelectionRect: Dispatch<SetStateAction<SelectionRect>>;
   setBrushWindow: Dispatch<SetStateAction<[number, number] | null>>;
   setZoomDomain: Dispatch<SetStateAction<{ min: number; max: number } | null>>;
   resetDomain: () => void;

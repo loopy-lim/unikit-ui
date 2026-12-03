@@ -1,10 +1,12 @@
-import { ChartCircle, ChartPath, ChartRect, ChartText } from "@unikit-bridge/ui/chart/primitives";
+import { useContext } from "react";
+import { ChartBarRects, ChartCircle, ChartPath, ChartText } from "@unikit-bridge/ui/chart/primitives";
 import type { BridgeColorScheme } from "@unikit-bridge/ui/primitives";
 
 import { cn } from "../../lib/utils";
 
 
 import {
+  ActiveIndexContext,
   resolveSeriesColor,
   seriesIndex,
   seriesScale,
@@ -55,44 +57,28 @@ export function ChartBarSeries({ dataKey, className, radius = 4, stackId, yAxisI
   const barWidth = Math.max(2, scale.bandWidth * 0.6);
 
   const zeroValue = Math.max(scale.yMin, Math.min(scale.yMax, 0));
-  return (
-    <>
-      {ctx.data.map((datum, index) => {
-        const value = datum[dataKey];
-        if (typeof value !== "number" || !Number.isFinite(value)) return null;
-        const segment = stackId ? ctx.barStacks[dataKey]?.[index] : null;
-        if (stackId && !segment) return null;
-        const base = segment?.base ?? 0;
-        const topValue = segment
-          ? Math.max(base, base + segment.value)
-          : Math.max(value, zeroValue);
-        const bottomValue = segment
-          ? Math.min(base, base + segment.value)
-          : Math.min(value, zeroValue);
-
-        const top = scale.yAt(topValue);
-        const bottom = scale.yAt(bottomValue);
-        const barHeight = Math.max(0, bottom - top);
-        return (
-          <ChartRect
-            key={index}
-            x={scale.xAt(index) - barWidth / 2}
-            y={top}
-            width={barWidth}
-            height={barHeight}
-            rx={radius}
-            className={cn(color.className, className)}
-            fill={color.color}
-          />
-        );
-      })}
-    </>
-  );
+  const bars = [];
+  for (let index = 0; index < ctx.data.length; index++) {
+    const value = ctx.data[index][dataKey];
+    if (typeof value !== "number" || !Number.isFinite(value)) continue;
+    const segment = stackId ? ctx.barStacks[dataKey]?.[index] : null;
+    if (stackId && !segment) continue;
+    const base = segment?.base ?? zeroValue;
+    const end = segment ? base + value : value;
+    const y = scale.yAt(Math.max(base, end));
+    const height = Math.max(0, scale.yAt(Math.min(base, end)) - y);
+    bars.push({ index, x: scale.xAt(index) - barWidth / 2, y, height });
+  }
+  return <ChartBarRects bars={bars} width={barWidth} rx={radius} className={cn(color.className, className)} fill={color.color} />;
 }
 
-function activePointOf(ctx: ChartContextValue, points: SeriesPoint[]): SeriesPoint | null {
-  if (ctx.activeIndex == null) return null;
-  return points.find((point) => point.index === ctx.activeIndex) ?? null;
+function ActiveMarker({ dataKey, scale, className, fill }: { dataKey: string; scale: ChartScale; className: string; fill?: string }) {
+  const ctx = useChart("ActiveMarker");
+  const index = useContext(ActiveIndexContext);
+  if (index == null) return null;
+  const value = ctx.data[index]?.[dataKey];
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return <ChartCircle cx={scale.xAt(index)} cy={scale.yAt(value)} r={4} className={className} fill={fill} />;
 }
 
 export type ChartLineSeriesProps = {
@@ -112,7 +98,6 @@ export function ChartLineSeries({ dataKey, className, strokeWidth = 2, yAxisId }
   const stroke = resolveSeriesColor(ctx.config, dataKey, index, "stroke", ctx.colorScheme);
   const dot = resolveSeriesColor(ctx.config, dataKey, index, "fill", ctx.colorScheme);
   const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(" ");
-  const active = activePointOf(ctx, points);
   return (
     <>
       <ChartPath
@@ -122,9 +107,7 @@ export function ChartLineSeries({ dataKey, className, strokeWidth = 2, yAxisId }
         strokeWidth={strokeWidth}
         fill="none"
       />
-      {active ? (
-        <ChartCircle cx={active.x} cy={active.y} r={4} className={dot.className} fill={dot.color} />
-      ) : null}
+      <ActiveMarker dataKey={dataKey} scale={scale} className={dot.className} fill={dot.color} />
     </>
   );
 }
@@ -150,7 +133,6 @@ export function ChartAreaSeries({ dataKey, className, strokeWidth = 2, yAxisId }
   const last = points[points.length - 1];
   const lineD = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(" ");
   const areaD = `${lineD} L${last.x} ${baseline} L${first.x} ${baseline} Z`;
-  const active = activePointOf(ctx, points);
   return (
     <>
 
@@ -166,16 +148,7 @@ export function ChartAreaSeries({ dataKey, className, strokeWidth = 2, yAxisId }
         strokeWidth={strokeWidth}
         fill="none"
       />
-      {active ? (
-
-        <ChartCircle
-          cx={active.x}
-          cy={active.y}
-          r={4}
-          className={dotOf(ctx, dataKey, ctx.colorScheme)}
-          fill={stroke.color}
-        />
-      ) : null}
+      <ActiveMarker dataKey={dataKey} scale={scale} className={dotOf(ctx, dataKey, ctx.colorScheme)} fill={stroke.color} />
     </>
   );
 }
@@ -256,6 +229,7 @@ export type ChartRadialSeriesProps = {
 
 export function ChartRadialSeries({ dataKey, className, strokeWidth = 2 }: ChartRadialSeriesProps) {
   const ctx = useChart("ChartRadialSeries");
+  const activeIndex = useContext(ActiveIndexContext);
   const radar = ctx.radar;
   const d = radar?.seriesD[dataKey];
   if (!radar || !d) return null;
@@ -263,7 +237,7 @@ export function ChartRadialSeries({ dataKey, className, strokeWidth = 2 }: Chart
   const fill = resolveSeriesColor(ctx.config, dataKey, index, "fill", ctx.colorScheme);
   const stroke = resolveSeriesColor(ctx.config, dataKey, index, "stroke", ctx.colorScheme);
   const active =
-    ctx.activeIndex == null ? null : radar.seriesPoints[dataKey]?.[ctx.activeIndex] ?? null;
+    activeIndex == null ? null : radar.seriesPoints[dataKey]?.[activeIndex] ?? null;
   return (
     <>
 

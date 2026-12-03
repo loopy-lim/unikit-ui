@@ -1,9 +1,10 @@
+import { useContext } from "react";
 import { ChartLine, ChartRect, ChartText } from "@unikit-bridge/ui/chart";
 
 import { cn } from "@unikit-bridge/ui";
 
 
-import { seriesScale, useChart } from "./context";
+import { SelectionRectContext, seriesScale, useChart } from "./context";
 import { buildReferenceLine, formatChartValue } from "./geometry";
 
 export type ChartGridProps = {
@@ -192,7 +193,8 @@ export type ChartBrushProps = {
 
 export function ChartBrush({ className, fill }: ChartBrushProps) {
   const ctx = useChart("ChartBrush");
-  const { scale, selectionRect, brushWindow, fullData } = ctx;
+  const { scale, brushWindow, fullData } = ctx;
+  const selectionRect = useContext(SelectionRectContext);
   const baseline = scale.plotTop + scale.plotHeight;
   const fullStep = fullData.length > 0 ? scale.plotWidth / fullData.length : scale.plotWidth;
   const bandX = (index: number) => scale.plotLeft + fullStep * index;
@@ -239,8 +241,8 @@ export type ChartZoomProps = {
 };
 
 export function ChartZoom({ className, fill }: ChartZoomProps) {
-  const ctx = useChart("ChartZoom");
-  const { selectionRect } = ctx;
+  useChart("ChartZoom");
+  const selectionRect = useContext(SelectionRectContext);
   if (!selectionRect) return null;
   return (
     <ChartRect

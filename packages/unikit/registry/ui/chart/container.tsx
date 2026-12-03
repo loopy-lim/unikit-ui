@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -21,6 +22,8 @@ import { cn } from "@/lib/utils";
 import { classifyChartChildren, type AxisChildMeta, type PieChildMeta, type SeriesChildMeta } from "./children";
 import {
   ChartContext,
+  ChartFeedback,
+  ChartFeedbackDispatch,
   DEFAULT_Y_AXIS_ID,
   INITIAL_DIMENSION,
   RESET_CHIP,
@@ -30,7 +33,7 @@ import {
   type ChartConfig,
   type ChartContextValue,
 } from "./context";
-import { useChartInteraction } from "./interaction";
+import { useChartInteraction, type ChartInteractionOptions } from "./interaction";
 import {
   CHART_PADDING_AXIS_RIGHT,
   chartPlotBox,
@@ -78,7 +81,12 @@ export type ChartContainerProps = Omit<ViewProps, "children"> & {
   children?: ReactNode;
 };
 
-export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
+function GestureSurface({ interaction, ...props }: ViewProps & { interaction: ChartInteractionOptions }) {
+  const { wrapperRef, dragHandlers } = useChartInteraction(interaction);
+  return <View {...props} ref={wrapperRef} {...(interaction.interactive ? dragHandlers as ViewProps : {})} />;
+}
+
+const ChartBody = forwardRef<BridgeViewRef, ChartContainerProps>(
   (
     {
       config,
@@ -94,7 +102,7 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
     },
     ref,
   ) => {
-    const [activeIndex, setActiveIndex] = useState<number | null>(null);
+    const { setActiveIndex, setSelectionRect } = useContext(ChartFeedbackDispatch)!;
     const colorScheme = useColorScheme();
 
     const [fluidWidth, setFluidWidth] = useState(0);
@@ -135,7 +143,6 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
 
     const [brushWindow, setBrushWindow] = useState<[number, number] | null>(null);
     const [zoomDomain, setZoomDomain] = useState<{ min: number; max: number } | null>(null);
-    const [selectionRect, setSelectionRect] = useState<ChartContextValue["selectionRect"]>(null);
     const resetDomain = () => {
       setBrushWindow(null);
       setZoomDomain(null);
@@ -270,7 +277,7 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
     const chipX = scale.plotLeft + scale.plotWidth - RESET_CHIP.width - RESET_CHIP.offset;
     const chipY = scale.plotTop + RESET_CHIP.offset;
 
-    const { wrapperRef, dragHandlers } = useChartInteraction({
+    const interaction = {
       interactive,
       zoomed,
       scale,
@@ -286,7 +293,7 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
       setBrushWindow,
       setZoomDomain,
       resetDomain,
-    });
+    } satisfies ChartInteractionOptions;
 
     return (
       <ChartContext.Provider
@@ -301,10 +308,8 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
           radar: radarGeometry,
           fullData: data,
           brushWindow: windowRange,
-          selectionRect,
           zoomed,
           seriesKeys,
-          activeIndex,
           width: canvasWidth,
           height: canvasHeight,
           colorScheme,
@@ -321,8 +326,8 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
           )}
           {...props}
         >
-          <View
-            ref={wrapperRef}
+          <GestureSurface
+            interaction={interaction}
             className={cn(
               "relative",
 
@@ -340,7 +345,6 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
                   }
                 : undefined
             }
-            {...(interactive ? (dragHandlers as ViewProps) : {})}
           >
             <ChartSurface
               width={canvasWidth}
@@ -429,11 +433,15 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
             <View pointerEvents="box-none" className="absolute inset-0">
               {overlayChildren}
             </View>
-          </View>
+          </GestureSurface>
           {flowChildren}
         </View>
       </ChartContext.Provider>
     );
   },
 );
+export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>((props, ref) => (
+  <ChartFeedback><ChartBody {...props} ref={ref} /></ChartFeedback>
+));
+
 ChartContainer.displayName = "ChartContainer";

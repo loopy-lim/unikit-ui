@@ -39,6 +39,14 @@ export type ChartRectProps = {
   onPress?: (point: ChartPoint) => void;
 };
 
+export type ChartBarRectsProps = {
+  bars: ReadonlyArray<{ index: number; x: number; y: number; height: number }>;
+  width: number;
+  rx: number;
+  className?: string;
+  fill?: string;
+};
+
 export type ChartTextProps = {
   x: number;
   y: number;

@@ -57,16 +57,20 @@ const chartConfig = {
   desktop: { label: "데스크톱", color: "#18181b" },
 } satisfies ChartConfig;
 
-const chartData: ChartDatum[] = Array.from({ length: 12 }, (_, index) => ({
+const makeChartData = (length: number): ChartDatum[] => Array.from({ length }, (_, index) => ({
   month: `${index + 1}월`,
   desktop: 120 + ((index * 37) % 140),
 }));
+
+const chartData = makeChartData(12);
+const denseChartData = makeChartData(2048);
 
 const scrollRows = Array.from({ length: 40 }, (_, index) => `목록 항목 ${index + 1}`);
 const slideColors = ["#2dd4bf", "#fb7185", "#fbbf24", "#a78bfa"];
 
 export default function PerfLab() {
   const insets = useSafeAreaInsets();
+  const [dense, setDense] = useState(false);
   const [stall, setStall] = useState(false);
   const [sliderValue, setSliderValue] = useState(40);
   const sliderMoves = useRef(0);
@@ -80,6 +84,9 @@ export default function PerfLab() {
           style={[styles.toggle, stall && styles.toggleOn]}
         >
           {stall ? `JS 멈춤 켬 ${STALL_MS}/${STALL_PERIOD_MS}ms` : "JS 멈춤 끔"}
+        </RNText>
+        <RNText testID="perf-chart-size" accessibilityRole="button" onPress={() => setDense(value => !value)} style={styles.toggle}>
+          {dense ? "차트 2048행" : "차트 12행"}
         </RNText>
       </RNView>
 
@@ -119,7 +126,7 @@ export default function PerfLab() {
       </RNView>
 
       <RNView testID="perf-row-chart" style={styles.rowChart}>
-        <ChartContainer config={chartConfig} data={chartData} width="fluid" height={176}>
+        <ChartContainer key={dense ? "dense" : "small"} config={chartConfig} data={dense ? denseChartData : chartData} width="fluid" height={176}>
           <ChartBarSeries dataKey="desktop" />
           <ChartBrush />
         </ChartContainer>
@@ -158,9 +165,8 @@ export default function PerfLab() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#ffffff" },
-  toolbar: { height: 56, justifyContent: "center", paddingHorizontal: 16 },
+  toolbar: { height: 56, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16 },
   toggle: {
-    alignSelf: "flex-start",
     color: "#18181b",
     borderWidth: 1,
     borderColor: "#71717b",

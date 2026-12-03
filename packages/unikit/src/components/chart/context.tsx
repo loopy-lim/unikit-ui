@@ -1,4 +1,4 @@
-import { createContext, useContext, type ComponentType, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type Dispatch, type SetStateAction, type ComponentType, type ReactNode } from "react";
 import type { BridgeColorScheme } from "@unikit-bridge/ui/primitives";
 
 import { formatChartValue, type ChartDatum, type ChartScale } from "./geometry";
@@ -39,16 +39,35 @@ export type ChartContextValue = {
 
   brushWindow: [number, number] | null;
 
-  selectionRect: { x: number; y: number; width: number; height: number } | null;
-
   zoomed: boolean;
 
   seriesKeys: string[];
-  activeIndex: number | null;
   width: number;
   height: number;
   colorScheme: BridgeColorScheme;
 };
+
+export type SelectionRect = { x: number; y: number; width: number; height: number } | null;
+export const ActiveIndexContext = createContext<number | null>(null);
+export const SelectionRectContext = createContext<SelectionRect>(null);
+export type ChartFeedbackActions = {
+  setActiveIndex: Dispatch<SetStateAction<number | null>>;
+  setSelectionRect: Dispatch<SetStateAction<SelectionRect>>;
+};
+export const ChartFeedbackDispatch = createContext<ChartFeedbackActions | null>(null);
+
+export function ChartFeedback({ children }: { children: ReactNode }) {
+  const [active, setActiveIndex] = useState<number | null>(null);
+  const [rect, setSelectionRect] = useState<SelectionRect>(null);
+  const actions = useMemo(() => ({ setActiveIndex, setSelectionRect }), []);
+  return (
+    <ChartFeedbackDispatch.Provider value={actions}>
+      <ActiveIndexContext.Provider value={active}>
+        <SelectionRectContext.Provider value={rect}>{children}</SelectionRectContext.Provider>
+      </ActiveIndexContext.Provider>
+    </ChartFeedbackDispatch.Provider>
+  );
+}
 
 export const ChartContext = createContext<ChartContextValue | null>(null);
 
