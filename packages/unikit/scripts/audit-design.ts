@@ -46,11 +46,12 @@ const report = (id: string, ok: boolean, summary: string, violations: Violation[
   }
 };
 
-function walk(dir: string, exts: string[], acc: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    const p = path.join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, exts, acc);
-    else if (exts.some((e) => name.endsWith(e))) acc.push(p);
+function walk(dir: string, exts: string[], skipDir?: (p: string) => boolean, acc: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory() || (entry.isSymbolicLink() && statSync(p).isDirectory())) {
+      if (!skipDir?.(p)) walk(p, exts, skipDir, acc);
+    } else if (exts.some((e) => entry.name.endsWith(e))) acc.push(p);
   }
   return acc;
 }
@@ -65,6 +66,7 @@ function lines(p: string) {
 
 /** 파서 기반 주석 범위 수집 — 토큰 사이 trivia 갭 전수(문자열·템플릿·JSX 텍스트 내부는 미포함). (j)용. */
 function collectCommentRanges(text: string, isTsx: boolean): Array<[number, number]> {
+  if (!text.includes("//") && !text.includes("/*")) return [];
   const sf = ts.createSourceFile(
     "f." + (isTsx ? "tsx" : "ts"),
     text,
@@ -430,28 +432,19 @@ runRegistryCopyAudit(PKG, report);
 // ── (k) 소스 파일 500줄 상한 (생성물 제외 — 분리·축소 경계 장치) ─────────────
 {
   const MAX = 500;
+  const generatedDirs = new Set(["node_modules", ".next", "out", "dist", "android", "ios"]);
+  const skipGenerated = (p: string) => generatedDirs.has(path.basename(p)) || p.endsWith(`${path.sep}public${path.sep}r`) || p.endsWith(`${path.sep}expo${path.sep}web`);
   const dirs = [
     ...[path.join(PKG, "src"), path.join(PKG, "registry"), path.join(PKG, "test"), path.join(PKG, "scripts")].flatMap((d) =>
-      walk(d, [".ts", ".tsx"]),
+      walk(d, [".ts", ".tsx"], skipGenerated),
     ),
     ...[
       path.join(REPO, "apps", "expo"),
       path.join(REPO, "apps", "web"),
       path.join(REPO, "apps", "desktop"),
       path.join(REPO, "apps", "mobile"),
-    ].flatMap((d) => walk(d, [".ts", ".tsx", ".mts", ".cts"])),
-  ].filter(
-    (f) =>
-      !f.endsWith("editor-html.ts") &&
-      !f.includes(`${path.sep}node_modules${path.sep}`) &&
-      !f.includes(`${path.sep}.next${path.sep}`) &&
-      !f.includes(`${path.sep}out${path.sep}`) &&
-      !f.includes(`${path.sep}dist${path.sep}`) &&
-      !f.includes(`${path.sep}public${path.sep}r${path.sep}`) &&
-      !f.includes(`${path.sep}android${path.sep}`) &&
-      !f.includes(`${path.sep}ios${path.sep}`) &&
-      !f.includes(`${path.sep}expo${path.sep}web${path.sep}`),
-  );
+    ].flatMap((d) => walk(d, [".ts", ".tsx", ".mts", ".cts"], skipGenerated)),
+  ].filter(f => !f.endsWith("editor-html.ts"));
   const vs: Violation[] = [];
   for (const f of dirs) {
     const count = readFileSync(f, "utf8").split("\n").length;
