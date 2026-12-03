@@ -34,9 +34,8 @@ import {
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, type DialogProps } from "../dialog";import {
   CommandContext,
-  matchesFilter,
-  textValueOf,
-  useCommandContext,
+  filterTokens,
+  indexCommandItems,
   type CommandContextValue,
   type CommandItemMeta,
 } from "./shared";
@@ -96,10 +95,10 @@ export const Command = forwardRef<BridgeViewRef, CommandProps>(
         }
       };
     }, []);
-    const items = useMemo(
-      () => Array.from(registry.current.values()),
-
-      [version],
+    const tokens = useMemo(() => filterTokens(filter, shouldFilter), [filter, shouldFilter]);
+    const { selectableItems, firstIndex, visibleGroups, hasMatch } = useMemo(
+      () => indexCommandItems(registry.current.values(), tokens),
+      [version, tokens],
     );
 
     const select = useCallback(
@@ -118,43 +117,19 @@ export const Command = forwardRef<BridgeViewRef, CommandProps>(
       [value],
     );
 
-    const selectableItems = useMemo(
-      () =>
-        items.filter(
-          (item) =>
-            !item.disabled &&
-            matchesFilter(filter, shouldFilter, item.value, item.keywords),
-        ),
-      [items, filter, shouldFilter],
-    );
-    const activeValue = useMemo(
-      () =>
-        selected !== null &&
-        selectableItems.some((item) => item.value === selected)
-          ? selected
-          : (selectableItems[0]?.value ?? null),
-      [selected, selectableItems],
-    );
+    const activeIndex = (selected === null ? undefined : firstIndex.get(selected)) ?? 0;
+    const activeItem = selectableItems[activeIndex];
+    const activeValue = activeItem?.value ?? null;
 
     const moveSelection = useCallback(
       (direction: 1 | -1) => {
         if (selectableItems.length === 0) return;
-        const index = selectableItems.findIndex(
-          (item) => item.value === activeValue,
-        );
-        const next =
-          index === -1
-            ? 0
-            : loop
-              ? (index + direction + selectableItems.length) %
-                selectableItems.length
-              : Math.min(
-                  selectableItems.length - 1,
-                  Math.max(0, index + direction),
-                );
+        const next = loop
+          ? (activeIndex + direction + selectableItems.length) % selectableItems.length
+          : Math.min(selectableItems.length - 1, Math.max(0, activeIndex + direction));
         select(selectableItems[next].value);
       },
-      [selectableItems, activeValue, loop, select],
+      [selectableItems, activeIndex, loop, select],
     );
 
     const handleKeyDown = useCallback(
@@ -169,13 +144,10 @@ export const Command = forwardRef<BridgeViewRef, CommandProps>(
             moveSelection(1);
             break;
           case "Enter": {
-            const chosen = selectableItems.find(
-              (item) => item.value === activeValue,
-            );
-            if (chosen) {
+            if (activeItem) {
               event.preventDefault();
-              select(chosen.value);
-              chosen.onSelect?.(chosen.value);
+              select(activeItem.value);
+              activeItem.onSelect?.(activeItem.value);
             }
             break;
           }
@@ -186,7 +158,7 @@ export const Command = forwardRef<BridgeViewRef, CommandProps>(
             break;
         }
       },
-      [moveSelection, selectableItems, activeValue, select, filter, setFilter],
+      [moveSelection, activeItem, select, filter, setFilter],
     );
 
     const baseId = useId();
@@ -195,8 +167,9 @@ export const Command = forwardRef<BridgeViewRef, CommandProps>(
       () => ({
         filter,
         setFilter,
-        shouldFilter,
-        items,
+        tokens,
+        visibleGroups,
+        hasMatch,
         registerItem,
         activeValue,
         select,
@@ -207,8 +180,9 @@ export const Command = forwardRef<BridgeViewRef, CommandProps>(
       [
         filter,
         setFilter,
-        shouldFilter,
-        items,
+        tokens,
+        visibleGroups,
+        hasMatch,
         registerItem,
         activeValue,
         select,

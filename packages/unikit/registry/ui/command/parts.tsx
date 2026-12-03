@@ -147,16 +147,7 @@ export type CommandEmptyProps = ViewProps;
 export const CommandEmpty = forwardRef<BridgeViewRef, CommandEmptyProps>(
   ({ className, children, ...props }, ref) => {
     const command = useCommandContext("CommandEmpty");
-    const hasMatch = command.items.some((item) =>
-      matchesFilter(
-        command.filter,
-        command.shouldFilter,
-        item.value,
-        item.keywords,
-      ),
-    );
-
-    if (hasMatch || command.version === 0) return null;
+    if (command.hasMatch || command.version === 0) return null;
     return (
       <View ref={ref} className={cn("py-6", className)} {...props}>
 
@@ -179,16 +170,7 @@ export const CommandGroup = forwardRef<BridgeViewRef, CommandGroupProps>(
     const command = useCommandContext("CommandGroup");
     const dialog = useContext(CommandDialogContext);
     const groupId = useId();
-    const hasVisible = command.items.some(
-      (item) =>
-        item.groupId === groupId &&
-        matchesFilter(
-          command.filter,
-          command.shouldFilter,
-          item.value,
-          item.keywords,
-        ),
-    );
+    const hasVisible = command.visibleGroups.has(groupId);
     return (
       <CommandGroupContext.Provider value={groupId}>
         <View
@@ -263,14 +245,7 @@ export const CommandItem = forwardRef<BridgePressableRef, CommandItemProps>(
       return registerItem(meta);
     }, [registerItem, id, resolvedValue, keywordsKey, disabled, groupId]);
 
-    if (
-      !matchesFilter(
-        command.filter,
-        command.shouldFilter,
-        resolvedValue,
-        keywords,
-      )
-    ) {
+    if (!matchesFilter(command.tokens, resolvedValue, keywords)) {
       return null;
     }
 

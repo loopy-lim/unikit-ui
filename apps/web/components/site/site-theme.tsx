@@ -2,6 +2,8 @@
 
 import {
   createContext,
+  lazy,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -23,7 +25,7 @@ import {
 } from "@unikit-bridge/ui";
 import { Text, View } from "@unikit-bridge/ui/primitives";
 
-import { CommandSearch } from "../showcase/command-search";
+const CommandSearch = lazy(() => import("../showcase/command-search-dialog"));
 
 export type SiteThemePreset = "zinc" | PresetKey;
 export type SiteRadius = "0rem" | "0.3rem" | "0.5rem" | "0.75rem" | "1rem";
@@ -93,6 +95,8 @@ function SiteThemeBridge({ children }: { children: ReactNode }) {
   const { colorScheme, setColorScheme, toggleColorScheme, preset, setPreset: setPresetState } = useUnikitTheme();
   const [radius, setRadiusState] = useState<SiteRadius>("0.5rem");
   const [commandOpen, setCommandOpen] = useState(false);
+  const [searchMounted, setSearchMounted] = useState(false);
+  useEffect(() => { if (commandOpen) setSearchMounted(true); }, [commandOpen]);
 
   useEffect(() => {
     try {
@@ -190,7 +194,7 @@ function SiteThemeBridge({ children }: { children: ReactNode }) {
   return (
     <SiteThemeContext.Provider value={value}>
       {children}
-      <CommandSearch open={commandOpen} onOpenChange={setCommandOpen} />
+      {(commandOpen || searchMounted) && <Suspense fallback={null}><CommandSearch open={commandOpen} onOpenChange={setCommandOpen} /></Suspense>}
       <Toaster position="bottom-right" richColors closeButton />
     </SiteThemeContext.Provider>
   );
