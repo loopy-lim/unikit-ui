@@ -148,7 +148,9 @@ APK는 워크트리에서 `assembleDebug -PreactNativeArchitectures=x86_64`로 �
 - Android(라이트로 시작): 길게 누르기마다 라이트 → 다크 → 라이트로 바뀌었어요. 네 시점 모두 같은 페이지(마커 유지)이고 본문 길이·실행 취소 가능·포커스가 유지됐으며 WebView 범위 `[0,396][780,1082]`와 키보드도 그대로였어요.
 - iOS: 같은 방법으로 라이트 → 다크 → 라이트. 전환 뒤에도 «되돌리기»가 활성이고(재로드되면 비활성) WebView 바닥이 461pt로 유지됐으며 스크롤 위치와 입력 중인 줄이 그대로 보였어요. 전환 사이에 입력도 정상이었어요.
 
-### 8.4 남은 것
+### 8.4 당시 남은 것
+
+이 회차에서 검증하지 못한 `ready` 미도착 백오프와 iOS 선택 핸들은 §10에서 재검증했어요.
 
 - `ready` 미도착 백오프 와이어링은 기기에서 다시 재지 않았어요. `recovery.ts`는 9d50042 이후 바뀌지 않았고 단위 테스트가 남아 있어요.
 - iOS 선택 핸들은 재지 않았어요. Maestro 2.12.1의 길게 누르기와 두 번 탭이 단어를 선택하지 않고 캐럿만 옮기며, 편집 메뉴 항목은 접근성 트리에 없어서 자동화로 선택을 만들 수 없었어요.
@@ -165,3 +167,8 @@ VM(Xcode 26.0 · Swift 6.2)에서 `apps/mobile` iOS 빌드가 `expo-modules-jsi`
 - **검증**: VM에서 원본 파일로 되돌린 빌드는 같은 오류로 실패하고(`xcodebuild-3.log`), `bun install --frozen-lockfile`이 패치를 적용한 빌드는 **BUILD SUCCEEDED**(`xcodebuild-4.log`)예요.
 - **유지**: bun 1.4.3은 범위 안의 `bun update expo-modules-jsi`에서 패치된 버전을 유지해요(`kept expo-modules-jsi@58.0.22 (patched, v58.0.24 available)`). 반면 의존 범위가 바뀌어 해석 버전이 달라지면 경고 없이 패치를 건너뛰어요(58.0.24로 올린 임시 프로젝트에서 패치 미적용, exit 0으로 확인). 그러면 Xcode 26.0에서 같은 오류가 재발할 수 있으니, 그때 `bun patch expo-modules-jsi` → `bun patch --commit 'node_modules/expo-modules-jsi'`으로 패치를 다시 만들거나 업스트림 수정을 확인한 뒤 `patchedDependencies`에서 지워요.
 - **독립 리뷰(Pi-codex `gpt-6.2-astra`, 새 컨텍스트 3회)**: 첫 회는 Swift 변경의 안전성에 PASS를 주고 문서의 근거 주장 3건(Swift 6 컴파일 주체, CI 비교 단정, bun 버전 변경 동작)을 FAIL로 짚었어요. 측정으로 바로잡은 뒤 두 번째 회는 `bun.lock`에서 패치 항목이 빠진 것을 찾았고(시험 뒤 `git checkout`으로 커밋 기준본이 되돌아온 것), 항목을 복원하고 `node_modules`을 지운 설치로 확인한 뒤 세 번째 회에서 **PASS**를 받았어요.
+
+## 10. 남은 시뮬레이터 검증 (2026-12-04, `0907837` 기준)
+
+- **iOS 선택 핸들** — Swift 패치를 적용한 `apps/mobile` Release 앱(`x86_64`)을 Xcode 26.0에서 새로 빌드했어요. 앱 소스에는 시험 계측이 없어요. iPhone 17(iOS 26.0)에서 54번째 줄을 편집하고 첫 키보드 사용 안내를 닫은 뒤, `keyboard` 단어를 두 번 탭했어요. 선택 핸들 두 개가 키보드 위에 모두 보였고, 오른쪽 핸들을 끌자 선택 범위가 `keyboard test`로 확장됐어요(`ios-double.png`, `ios-drag.png`).
+- **`ready` 미도착** — 별도 시험 빌드에서 0~5번 WebView의 `ready` 송신을 막고 화면에 페이지 키와 교체 시각을 표시했어요. Android 에뮬레이터(API 35, x86_64)는 10초 준비 타임아웃과 0·1·2·4·8초 백오프로 다섯 번 교체한 뒤 중단했고, 굵게 버튼은 비활성이었어요. 앱을 백그라운드로 보냈다가 다시 열자 6번 WebView가 `ready`를 보내 원래 본문을 복원했고 굵게 버튼이 다시 활성화됐어요(`android-watchdog-events.log`, `android-cap-still.xml`, `android-resumed.xml`). iOS 시뮬레이터에서도 다섯 번째 교체 뒤 화면의 페이지 키가 5로 유지되고 굵게 버튼은 비활성이었어요. 설정 앱을 열었다가 에디터로 돌아오자 원래 본문이 복원되고 굵게 버튼이 활성화됐어요(`ios-watchdog-runtime.log`, `ios-watchdog-cap-still.json`, `ios-watchdog-resumed.json`). 시험 계측은 커밋하지 않았어요.
