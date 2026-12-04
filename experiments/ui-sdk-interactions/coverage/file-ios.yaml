@@ -1,0 +1,25 @@
+appId: com.anonymous.unikitexpo
+name: iOS 시스템 파일 선택 · 취소와 제거
+---
+- stopApp
+- openLink: unikitexpo:///uisdk-cov-file
+- extendedWaitUntil:
+    visible: 텍스트 파일 선택
+    timeout: 60000
+- tapOn: 텍스트 파일 선택
+- assertVisible: 'Cancel|취소'
+- tapOn: 'Cancel|취소'
+- assertVisible: '결과: 선택 안 함'
+- assertVisible: '선택 수: 0'
+- tapOn: 텍스트 파일 선택
+- extendedWaitUntil:
+    visible: '^unikit-expo$'
+    timeout: 15000
+- tapOn:
+    point: '18%,30%'
+- assertVisible: '결과: picker'
+- assertVisible: '내용: unikit native picker 51'
+- assertVisible: '선택 수: 1'
+- tapOn: 선택 제거
+- assertVisible: '선택 수: 0'
+- assertVisible: '결과: remove-press'

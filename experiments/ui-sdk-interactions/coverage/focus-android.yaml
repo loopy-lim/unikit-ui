@@ -1,0 +1,27 @@
+appId: com.anonymous.unikitexpo
+name: Android Tab 포커스 · Timeline과 Toolbar
+---
+- stopApp
+- openLink: unikitexpo:///uisdk-cov-focus
+- extendedWaitUntil:
+    visible: { id: draft }
+    timeout: 60000
+- repeat:
+    times: 5
+    while:
+      notVisible: { id: draft, focused: true }
+    commands:
+      - pressKey: Tab
+- assertVisible: { id: draft, focused: true }
+- assertVisible: 'Timeline stop: draft'
+- pressKey: Tab
+- assertVisible: { id: review, focused: true }
+- assertVisible: 'Timeline stop: review'
+- pressKey: Tab
+- assertVisible: { id: bold, focused: true }
+- assertVisible: 'Toolbar stop: bold'
+- pressKey: Tab
+- assertVisible: { id: query, focused: true }
+- assertVisible: 'Toolbar stop: query'
+- inputText: 'needle'
+- assertVisible: '찾기: needle'

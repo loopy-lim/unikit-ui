@@ -45,6 +45,7 @@ function RootShell() {
           }}
         >
           <Stack.Screen name="parity" options={{ fullScreenGestureEnabled: false }} />
+          <Stack.Screen name="uisdk-slider" options={{ fullScreenGestureEnabled: false }} />
         </Stack>
         <ShowcaseToaster />
       </SafeAreaProvider>
