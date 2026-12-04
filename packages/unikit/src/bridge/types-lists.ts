@@ -25,6 +25,7 @@ export type SectionListProps<T = unknown> = Omit<
   renderSectionHeader?: (info: { section: SectionListSection<T> }) => ReactNode;
 
   stickySectionHeadersEnabled?: boolean;
+  windowSize?: number;
   ListHeaderComponent?: SectionListNode;
   ListEmptyComponent?: SectionListNode;
   ListFooterComponent?: SectionListNode;

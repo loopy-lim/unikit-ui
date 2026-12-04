@@ -137,6 +137,7 @@ const SectionList: SectionListComponent = ({
   keyExtractor,
   renderSectionHeader,
   stickySectionHeadersEnabled = true,
+  windowSize: _windowSize,
   ListHeaderComponent,
   ListEmptyComponent,
   ListFooterComponent,
