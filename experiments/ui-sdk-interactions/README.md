@@ -11,7 +11,7 @@
 
 ## 실행
 
-1. 테스트에 사용할 별도 체크아웃의 Expo(Android/iOS) 네이티브 프로젝트를 준비하고 의존성을 `bun install --frozen-lockfile`로 설치해요.
+1. 테스트에 사용할 별도 체크아웃의 Expo(Android/iOS) 네이티브 프로젝트를 준비하고 의존성을 `bun install --frozen-lockfile`로 설치해요. 이어서 테스트 사본에만 `(cd apps/expo && bun add --exact @formatjs/intl-numberformat@10.2.0)`을 실행해요.
 2. `bash experiments/ui-sdk-interactions/stage.sh install /path/to/checkout`으로 테스트 전용 홈과 Workbench 라우트를 복사해요. 기존 홈은 백업돼요. 이 상태의 빌드를 배포하지 않아요.
 3. 저장소의 Android/iOS Expo 빌드 절차를 실행한 뒤 대상 에뮬레이터 또는 시뮬레이터를 명시해 설치해요.
 4. 저장소 루트에서 `work`를 빈 작업 폴더로 정해요. 아래 명령을 `platform=android`와 `platform=ios`로 한 번씩 실행해요. `SERIAL`은 해당 기기의 식별자예요.
@@ -37,3 +37,16 @@ python3 -B "$suite/report.py" "$work" "$out"
 6. `bash experiments/ui-sdk-interactions/stage.sh remove /path/to/checkout`으로 일반 앱 홈을 복원하고 테스트 라우트를 제거해요.
 
 iPhone 17(x86_64) VM에서 Xcode 26.0을 쓸 때는 [`expo-jsi-xcode26-simulator.patch`](expo-jsi-xcode26-simulator.patch)를 **VM 테스트 사본**에만 적용했어요. 이 테스트의 결과는 패치 없는 iOS 제품 빌드가 통과했다는 뜻은 아니에요.
+
+## Number Input 재현
+
+이 테스트의 iOS Hermes는 `Intl.NumberFormat.prototype.formatToParts`를 제공하지 않아요. SDK는 첫 스텝에서 현재 입력을 파싱할 때 이 메서드를 호출해요. Workbench는 메서드가 없을 때만 Number Input 케이스를 열기 전에 FormatJS를 로드해요. 영어 로캘을 쓰는 테스트 전용 보완이며, 라이브러리나 일반 앱에는 적용하지 않아요.
+
+의존성을 설치한 테스트 사본에서 아래 명령을 각각 실행해요. 첫 명령은 `formatToParts` 호출에서 `TypeError`로 실패해야 해요. 다음 두 명령은 실제 SDK 슬롯에 합성 클릭을 보내 값 `4 → 6 → 4`와 `onValueCommit`의 값·이유·순서를 확인해요. 이 검사는 iOS 앱이 살아 있는지 확인하지 않으므로 별도로 `flows/workbench-inputs.yaml`을 시뮬레이터에서 실행해요.
+
+```sh
+probe=experiments/ui-sdk-interactions/number-input-probe.ts
+bun run "$probe" unpatched-apple-intl
+bun run "$probe" apple-intl
+bun run "$probe" native-intl
+```
