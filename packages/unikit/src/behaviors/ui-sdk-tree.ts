@@ -39,7 +39,6 @@ function clearSdkDetachedFocus(root: SdkElement): void {
 export function appendSdkChildren(parent: SdkElement, children: SdkElement[]): void {
   for (const child of children) {
     if (child.contains(parent)) throw new Error("A UI SDK element cannot contain itself");
-    const parentWasConnected = parent.isConnected;
     const wasConnected = child.isConnected;
     const oldParent = unlinkSdkChild(child);
     const previous = parent.children.at(-1);
@@ -49,10 +48,9 @@ export function appendSdkChildren(parent: SdkElement, children: SdkElement[]): v
     parent.children.push(child);
     treeMembers.add(child);
     treeMembers.add(parent);
-    const affected = parentWasConnected !== parent.isConnected ? parent : wasConnected !== child.isConnected ? child : undefined;
     if (oldParent) sdkMutation({ target: oldParent, type: "childList", addedNodes: [], removedNodes: [child] });
-    sdkMutation({ target: parent, type: "childList", addedNodes: [child], removedNodes: [] }, affected);
-    if (affected) clearSdkDetachedFocus(affected);
+    sdkMutation({ target: parent, type: "childList", addedNodes: [child], removedNodes: [] });
+    if (wasConnected && !child.isConnected) clearSdkDetachedFocus(child);
   }
 }
 
@@ -69,12 +67,8 @@ function unlinkSdkChild(element: SdkElement): SdkElement | undefined {
 }
 
 export function removeSdkElement(element: SdkElement): void {
-  const wasConnected = element.isConnected;
   const parent = unlinkSdkChild(element);
-  if (parent) {
-    const disconnected = wasConnected && !element.isConnected ? element : undefined;
-    sdkMutation({ target: parent, type: "childList", addedNodes: [], removedNodes: [element] }, disconnected);
-  }
+  if (parent) sdkMutation({ target: parent, type: "childList", addedNodes: [], removedNodes: [element] });
   clearSdkDetachedFocus(element);
 }
 

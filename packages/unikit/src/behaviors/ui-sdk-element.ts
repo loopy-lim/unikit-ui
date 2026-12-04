@@ -112,7 +112,7 @@ export function sdkDispatch(target: SdkNode, event: SdkEvent, container?: SdkEle
   if (!event.immediateStopped) runKernelHandlers(target, event);
   if (!event.bubbles || event.cancelBubble || event.immediateStopped) return finish();
   const ancestors = path.slice(1);
-  if (container && container !== target && !ancestors.includes(container)) {
+  if (container && container !== target && !ancestors.includes(container) && !sdkHasDeclaredParent(target)) {
     ancestors.unshift(container);
   }
   for (const node of ancestors) {
@@ -122,6 +122,10 @@ export function sdkDispatch(target: SdkNode, event: SdkEvent, container?: SdkEle
     if (event.immediateStopped || event.cancelBubble) break;
   }
   return finish();
+}
+
+function sdkHasDeclaredParent(target: SdkNode): boolean {
+  return isSdkElement(target) && target.parentElement !== undefined;
 }
 
 export function fireSdkEvent(
@@ -207,7 +211,9 @@ export { sdkCssEscape };
 export class SdkElement extends SdkEventTarget {
 
   get isConnected() {
-    return this.ownerDocument?.body.contains(this) || (!isSdkTreeMember(this) && sdkElementConnected());
+    let root: SdkElement = this;
+    while (root.parentElement) root = root.parentElement;
+    return (this.ownerDocument?.body.contains(root) ?? false) || (!isSdkTreeMember(root) && sdkElementConnected());
   }
 
   nodeType = 1;
@@ -368,7 +374,7 @@ export class SdkElement extends SdkEventTarget {
   }
 
   focus() {
-    if (!isSdkTreeMember(this) || this.isConnected) sdkSetFocus(this);
+    if (this.isConnected) sdkSetFocus(this);
   }
   blur() {
     if (getSdkActiveElement() === this) sdkSetFocus(null);

@@ -11,15 +11,9 @@ type Change = {
 
 const watchers = new WeakMap<MutationTarget, Set<(change: Change, direct: boolean) => void>>();
 
-export function sdkMutation(change: Change, connectionChanged?: SdkElement): void {
+export function sdkMutation(change: Change): void {
   for (let target: MutationTarget | null | undefined = change.target; target; target = target.parentNode) {
     for (const notify of watchers.get(target) ?? []) notify(change, target === change.target);
-  }
-  if (!connectionChanged) return;
-  const pending = [connectionChanged];
-  for (let element = pending.pop(); element; element = pending.pop()) {
-    for (const notify of watchers.get(element) ?? []) notify(change, true);
-    for (const child of element.children) pending.push(child);
   }
 }
 
