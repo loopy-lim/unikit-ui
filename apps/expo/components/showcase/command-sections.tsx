@@ -201,10 +201,10 @@ function SelectDemo() {
               <SelectValue placeholder="언어 선택" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ko" testID="demo-language-ko">한국어</SelectItem>
-              <SelectItem value="en" testID="demo-language-en">영어</SelectItem>
-              <SelectItem value="ja" testID="demo-language-ja">일본어</SelectItem>
-              <SelectItem value="etc" disabled>
+              <SelectItem className="min-h-14" value="ko" testID="demo-language-ko">한국어</SelectItem>
+              <SelectItem className="min-h-14" value="en" testID="demo-language-en">영어</SelectItem>
+              <SelectItem className="min-h-14" value="ja" testID="demo-language-ja">일본어</SelectItem>
+              <SelectItem className="min-h-14" value="etc" disabled>
                 기타 (준비 중)
               </SelectItem>
             </SelectContent>
