@@ -16,5 +16,8 @@
     "apps/*",
     "packages/unikit/editor-web-view",
     "packages/*"
-  ]
+  ],
+  "patchedDependencies": {
+    "expo-modules-jsi@58.0.22": "patches/expo-modules-jsi@58.0.22.patch"
+  }
 }
