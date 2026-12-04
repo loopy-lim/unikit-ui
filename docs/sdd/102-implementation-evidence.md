@@ -108,4 +108,67 @@ Pi-codex 재검토는 FAIL이었어요. 이전 WebView의 늦은 이벤트가 �
 
 같은 네이티브 컴포넌트를 가짜 타이머·React 렌더러·WebView/Keyboard 이벤트 스텁으로 실행했어요(`bun test /tmp/unikit-editor-pi-review/native.test.ts -t 'quiet first mount|late load-start|old events|replacement renderer loss|visible keyboard at mount|zero keyboard'`). 로드 시작 없이 타임아웃, `ready` 뒤 로드 시작, 교체 커밋 전후 퇴역 이벤트, 교체 직후 종료, 열린 키보드 초기 좌표, 0 좌표의 6개 시나리오가 **수정 전 6 실패 → 수정 후 6 통과**했어요. 현재 WebView만 준비 상태와 Markdown을 갱신할 수 있도록 키 검사를 복구 정책에 넣고, 저장소의 복구 단위 테스트에서 이 조건과 백오프를 검증해요.
 
-§2의 기계 검증은 수정 후 다시 실행했어요(Android APK 빌드 제외). Pi-codex 독립 리뷰어는 실제 코드와 수정 전후 로그를 대조해 지적한 4건의 수정에 **PASS**를 줬어요. 리뷰 환경에 셸이 없어 명령을 재실행하지는 않았어요. §3의 Android 캡처는 이 수정 전 스냅샷의 증거예요. 현 스냅샷의 Android·iOS 런타임은 **BLOCKED**, 루트 타입 검사는 범위 밖 GPUI 진단으로 **FAIL**이라 사이클 전체 승인으로 보지 않아요.
+§2의 기계 검증은 수정 후 다시 실행했어요(Android APK 빌드 제외). Pi-codex 독립 리뷰어는 실제 코드와 수정 전후 로그를 대조해 지적한 4건의 수정에 **PASS**를 줬어요. 리뷰 환경에 셸이 없어 명령을 재실행하지는 않았어요. §3의 Android 캡처는 이 수정 전 스냅샷의 증거예요. 이때는 런타임 재검증과 루트 타입 검사가 남아 있었고, §8에서 `30f1168` 기준으로 마무리했어요.
+
+## 8. 커밋 뒤 런타임 재검증 (2026-12-04, 기준 `origin/main` 30f1168)
+
+다른 세션이 작업 중인 트리를 두고 `30f1168`만 별도 워크트리로 꺼내 재측정해요. §8.1–8.2는 코드 그대로(iOS 빌드만 §9 패치 적용), §8.3은 임시 계측을 넣은 빌드예요.
+
+| 게이트(워크트리) | 결과 |
+|---|---|
+| 루트 `bun run typecheck` | 6개 패키지 모두 exit 0 |
+| `bun run audit:design` | 12/12 통과 |
+| `cd packages/unikit && bun test` | 137 pass / 0 fail |
+| 루트 `bun run test:visual` | 150 passed |
+
+### 8.1 Android (AVD `unikit` 읽기 전용 인스턴스 `emulator-5588`, 780×1688, DPR 2, WebView 124.0.6367.219)
+
+APK는 워크트리에서 `assembleDebug -PreactNativeArchitectures=x86_64`로 빌드하고 Metro도 같은 워크트리에서 띄웠어요. 캐럿 여백은 WebView 콘솔(CDP)로 DOM 직사각형을 읽어 CSS px로 재고, 키 입력은 Gboard의 Enter·글자 키를 좌표로 눌렀어요.
+
+- 키보드를 띄우면 WebView가 `[0,396][780,1082]`(높이 343 CSS px)로 줄고, 닫으면 622로 돌아와요.
+- 문서 중간(Line25)과 끝(Line54)에서 Enter·글자 키를 3회씩 누른 24개 표본(라이트 12·다크 12)의 캐럿 하단 여백이 **23.6–24.0 CSS px**이에요.
+- 키보드 위 가장자리의 단어를 길게 누르면 선택 영역 하단 여백이 35.7 CSS px이고 선택 핸들 두 개가 보여요.
+- 살아 있는 렌더러 프로세스를 `kill -9`하면 6초 안에 새 페이지가 뜨고 본문(1074자)이 복원돼요. «되돌리기»·«다시 실행»은 비활성, «굵게»는 활성이에요.
+- 다크 설정으로 «새 문서»를 연 30fps 녹화 94프레임에 밝은 프레임이 0장이에요(평균 휘도 0.047–0.055).
+
+### 8.2 iOS (macOS VM Xcode 26.0, iPhone 17 시뮬레이터 · iOS 26.0)
+
+`apps/mobile`을 Release x86_64로 빌드해 설치하고 Maestro 2.12.1로 조작했어요. 캐럿과 키보드 위치는 시뮬레이터 스크린샷(3x) 픽셀과 Maestro 뷰 계층으로 재고, 문서는 앱 컨테이너의 `Documents/markdown/`에 심었어요.
+
+- 키보드를 띄우면 WebView 컨테이너가 `[0,192][402,461]`(pt)이고 키보드 프레임 상단도 461pt예요. 도그푸딩 앱의 `KeyboardAvoidingView(padding)`이 먼저 올려주므로 라이브러리 여백은 0이에요.
+- 마지막 줄에 글자·Enter·글자를 입력한 뒤 캐럿 하단이 437.0pt로 WebView 바닥에서 **24.0pt** 위예요(라이트·다크).
+- 편집기에 포커스가 있는 채로 설정 앱으로 갔다가 돌아오면 키보드가 다시 뜨고 WebView 바닥은 461pt로 일치해요.
+- 디바이스의 WebContent 프로세스를 `kill -9`하면 6초 안에 새 WebContent가 뜨고 본문이 맨 위부터 복원돼요. «되돌리기»·«다시 실행»은 비활성이고 저장 파일에는 마지막 입력(`Line54 keyboardA`, `B Ctest`)이 남아 있어요.
+- 다크 설정으로 문서를 연 녹화 395프레임의 평균 휘도가 0.038~0.067로 밝은 프레임이 0장이에요.
+
+### 8.3 편집 중 테마 전환 (임시 계측)
+
+도그푸딩 앱에는 편집 화면에서 테마를 바꾸는 버튼이 없어서, 검증용 빌드에만 «문서 목록으로» 버튼의 길게 누르기에 `toggleColorScheme`을 연결했어요. 계측은 측정 뒤 걷었고 커밋에 들어가지 않아요.
+
+- Android(라이트로 시작): 길게 누르기마다 라이트 → 다크 → 라이트로 바뀌었어요. 네 시점 모두 같은 페이지(마커 유지)이고 본문 길이·실행 취소 가능·포커스가 유지됐으며 WebView 범위 `[0,396][780,1082]`와 키보드도 그대로였어요.
+- iOS: 같은 방법으로 라이트 → 다크 → 라이트. 전환 뒤에도 «되돌리기»가 활성이고(재로드되면 비활성) WebView 바닥이 461pt로 유지됐으며 스크롤 위치와 입력 중인 줄이 그대로 보였어요. 전환 사이에 입력도 정상이었어요.
+
+### 8.4 당시 남은 것
+
+이 회차에서 검증하지 못한 `ready` 미도착 백오프와 iOS 선택 핸들은 §10에서 재검증했어요.
+
+- `ready` 미도착 백오프 와이어링은 기기에서 다시 재지 않았어요. `recovery.ts`는 9d50042 이후 바뀌지 않았고 단위 테스트가 남아 있어요.
+- iOS 선택 핸들은 재지 않았어요. Maestro 2.12.1의 길게 누르기와 두 번 탭이 단어를 선택하지 않고 캐럿만 옮기며, 편집 메뉴 항목은 접근성 트리에 없어서 자동화로 선택을 만들 수 없었어요.
+- iOS 실기기는 재지 않았어요(이 머신에서 접근할 수 있는 건 시뮬레이터뿐이에요).
+
+## 9. Xcode 26.0 빌드 실패 — `expo-modules-jsi` Swift 6 진단 (2026-12-04)
+
+VM(Xcode 26.0 · Swift 6.2)에서 `apps/mobile` iOS 빌드가 `expo-modules-jsi`의 `JavaScriptObject.swift:946`에서 실패했어요: `sending 'slot' risks causing data races`.
+
+- **어디서 컴파일되나**: `ExpoModulesJSI.podspec`의 스크립트 단계(`:64–66`)가 `apple/scripts/build-xcframework.sh`를 돌려 SwiftPM 패키지 `apple/Package.swift`를 xcframework로 빌드하고, CocoaPods 타깃(`SWIFT_VERSION = 5.0`)은 그 결과를 링크해요. `Package.swift:167`이 `swiftLanguageModes: [.v6]`이라 이 컴파일만 Swift 6 모드예요. 실패 로그의 컴파일 명령에도 `-swift-version 6 -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature InferIsolatedConformances`가 있고 산출물은 `apple/.DerivedData/` 아래예요.
+- **진단 내용**: `withUnsafeTemporaryAllocation`이 준 포인터 `slot`을 `JavaScriptActor.assumeIsolated` 클로저가 캡처하고 클로저 뒤의 `body(slot.pointee)`가 다시 써요. Xcode 26.0의 지역 격리 검사가 이걸 데이터 경쟁으로 판정해요. 클로저는 같은 스레드에서 바로 불려요(`JavaScriptActor.swift:41–50`). 그래서 코드는 안전하지만 컴파일러가 그걸 증명하지 못해요.
+- **관측 둘**: VM(Xcode 26.0 · Swift 6.2)에서는 패치 없는 `apps/mobile` 빌드가 이 오류로 실패해요. CI(`ios-check.yml`, 러너 Xcode 26.6)에서는 패치 없는 `apps/expo` 빌드가 같은 `expo-modules-jsi` 58.0.22로 통과해요(실행 47258996826). 두 관측은 도구 연결과 앱이 둘 다 달라서 원인을 도구 연결 하나로 분리하진 않았어요. 같은 VM에서 다른 세션도 `apps/expo`에 같은 2줄 수정을 적용해 빌드했지만 원본 실패 로그는 남아 있지 않아요. VM에는 Xcode 26.0만 설치돼 있어요.
+- **해결**: `bun patch expo-modules-jsi`로 포인터를 클로저 밖에서 `UInt(bitPattern:)`로 바꿔 넘기고 안에서 같은 타입의 포인터로 되돌리는 2줄 변경을 `patches/expo-modules-jsi@58.0.22.patch`에 두고, `package.json`의 `patchedDependencies`로 `bun install`마다 적용해요. 독립 리뷰(Pi-codex)가 할당 범위·수명·`defer`·스레드 전제가 그대로라고 확인했어요. CI 결과가 바뀌지 않을 것으로 기대하지만 이 변경으로 CI를 돌리기 전까지는 확인된 값이 아니에요.
+- **검증**: VM에서 원본 파일로 되돌린 빌드는 같은 오류로 실패하고(`xcodebuild-3.log`), `bun install --frozen-lockfile`이 패치를 적용한 빌드는 **BUILD SUCCEEDED**(`xcodebuild-4.log`)예요.
+- **유지**: bun 1.4.3은 범위 안의 `bun update expo-modules-jsi`에서 패치된 버전을 유지해요(`kept expo-modules-jsi@58.0.22 (patched, v58.0.24 available)`). 반면 의존 범위가 바뀌어 해석 버전이 달라지면 경고 없이 패치를 건너뛰어요(58.0.24로 올린 임시 프로젝트에서 패치 미적용, exit 0으로 확인). 그러면 Xcode 26.0에서 같은 오류가 재발할 수 있으니, 그때 `bun patch expo-modules-jsi` → `bun patch --commit 'node_modules/expo-modules-jsi'`으로 패치를 다시 만들거나 업스트림 수정을 확인한 뒤 `patchedDependencies`에서 지워요.
+- **독립 리뷰(Pi-codex `gpt-6.2-astra`, 새 컨텍스트 3회)**: 첫 회는 Swift 변경의 안전성에 PASS를 주고 문서의 근거 주장 3건(Swift 6 컴파일 주체, CI 비교 단정, bun 버전 변경 동작)을 FAIL로 짚었어요. 측정으로 바로잡은 뒤 두 번째 회는 `bun.lock`에서 패치 항목이 빠진 것을 찾았고(시험 뒤 `git checkout`으로 커밋 기준본이 되돌아온 것), 항목을 복원하고 `node_modules`을 지운 설치로 확인한 뒤 세 번째 회에서 **PASS**를 받았어요.
+
+## 10. 남은 시뮬레이터 검증 (2026-12-04, `0907837` 기준)
+
+- **iOS 선택 핸들** — Swift 패치를 적용한 `apps/mobile` Release 앱(`x86_64`)을 Xcode 26.0에서 새로 빌드했어요. 앱 소스에는 시험 계측이 없어요. iPhone 17(iOS 26.0)에서 54번째 줄을 편집하고 첫 키보드 사용 안내를 닫은 뒤, `keyboard` 단어를 두 번 탭했어요. 선택 핸들 두 개가 키보드 위에 모두 보였고, 오른쪽 핸들을 끌자 선택 범위가 `keyboard test`로 확장됐어요(`ios-double.png`, `ios-drag.png`).
+- **`ready` 미도착** — 별도 시험 빌드에서 0~5번 WebView의 `ready` 송신을 막고 화면에 페이지 키와 교체 시각을 표시했어요. Android 에뮬레이터(API 35, x86_64)는 10초 준비 타임아웃과 0·1·2·4·8초 백오프로 다섯 번 교체한 뒤 중단했고, 굵게 버튼은 비활성이었어요. 앱을 백그라운드로 보냈다가 다시 열자 6번 WebView가 `ready`를 보내 원래 본문을 복원했고 굵게 버튼이 다시 활성화됐어요(`android-watchdog-events.log`, `android-cap-still.xml`, `android-resumed.xml`). iOS 시뮬레이터에서도 다섯 번째 교체 뒤 화면의 페이지 키가 5로 유지되고 굵게 버튼은 비활성이었어요. 설정 앱을 열었다가 에디터로 돌아오자 원래 본문이 복원되고 굵게 버튼이 활성화됐어요(`ios-watchdog-runtime.log`, `ios-watchdog-cap-still.json`, `ios-watchdog-resumed.json`). 시험 계측은 커밋하지 않았어요.
