@@ -1,0 +1,23 @@
+appId: com.anonymous.unikitexpo
+name: 패널 구분선 · 드래그와 양 끝 제한
+---
+- stopApp
+- openLink: unikitexpo:///uisdk-cov-resize
+- extendedWaitUntil:
+    visible: Divider ready
+    timeout: 60000
+- assertVisible: 'Panels: 50/50'
+- swipe:
+    from:
+      id: divider
+    direction: RIGHT
+    duration: 800
+- assertVisible: 'Commit: 80/20 drag'
+- assertVisible: 'Panels: 80/20'
+- swipe:
+    from:
+      id: divider
+    direction: LEFT
+    duration: 800
+- assertVisible: 'Commit: 20/80 drag'
+- assertVisible: 'Panels: 20/80'

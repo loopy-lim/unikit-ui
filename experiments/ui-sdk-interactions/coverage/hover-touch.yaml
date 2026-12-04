@@ -1,0 +1,11 @@
+appId: com.anonymous.unikitexpo
+name: Hover Card · 터치는 호버로 열지 않음
+---
+- stopApp
+- openLink: unikitexpo:///uisdk-cov-hover
+- extendedWaitUntil:
+    visible: { id: profile }
+    timeout: 60000
+- tapOn: { id: profile }
+- assertVisible: '누름: 1'
+- assertNotVisible: 프로필 카드 열림

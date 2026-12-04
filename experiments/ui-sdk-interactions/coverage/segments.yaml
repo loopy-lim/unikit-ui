@@ -1,0 +1,37 @@
+appId: com.anonymous.unikitexpo
+name: 날짜와 시각 · 네이티브 구간 입력
+---
+- stopApp
+- openLink: unikitexpo:///uisdk-cov-inputs
+- extendedWaitUntil:
+    visible: 'date: empty'
+    timeout: 60000
+- tapOn:
+    id: date-month
+- inputText: '12'
+- tapOn:
+    id: date-day
+- inputText: '25'
+- tapOn:
+    id: date-year
+- inputText: '1998'
+- assertVisible: 'date: 1998-12-25'
+- tapOn: { id: date-month }
+- inputText: '09'
+- assertVisible: 'date: 1998-09-25'
+- tapOn:
+    id: date-clear
+- assertVisible: 'date: empty'
+- tapOn:
+    id: time-hour
+- inputText: '09'
+- tapOn:
+    id: time-minute
+- inputText: '30'
+- assertVisible: 'time: 09:30'
+- tapOn: { id: time-hour }
+- inputText: '17'
+- assertVisible: 'time: 17:30'
+- tapOn:
+    id: time-clear
+- assertVisible: 'time: empty'
