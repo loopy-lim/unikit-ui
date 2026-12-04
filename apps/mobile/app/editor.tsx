@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { router, useLocalSearchParams } from "expo-router";
-import { Keyboard } from "react-native";
+import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
+import { AppState, Keyboard } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   EditorToolbar,
@@ -39,6 +39,9 @@ import {
 const SAVE_DEBOUNCE_MS = 500;
 const NEW_DOC_DEFAULT_TITLE = "새 문서";
 
+const isInactive = (state: typeof AppState.currentState) =>
+  state === "inactive" || state === "background";
+
 export default function EditorScreen() {
   const params = useLocalSearchParams<{ file?: string }>();
   // 엣지투엣지 창 — 상단·하단 여백은 상태 표시줄·제스처 바 실측 insets로 잡는다.
@@ -72,6 +75,8 @@ export default function EditorScreen() {
   const [saveState, setSaveState] = useState<"saved" | "pending">("saved");
   const [title, setTitle] = useState(initialTitle);
   const [androidKeyboardOpen, setAndroidKeyboardOpen] = useState(false);
+  const [leaveApproved, setLeaveApproved] = useState(false);
+  const leavePending = useRef(false);
 
   useEffect(() => {
     if (Platform.OS !== "android") return;
@@ -122,29 +127,20 @@ export default function EditorScreen() {
         setSaveState("saved");
         return true;
       }
-      const custom =
-        sanitizeDocTitle(titleRef.current) !== NEW_DOC_DEFAULT_TITLE
-          ? docNameFromTitle(titleRef.current)
-          : null;
-      if (custom && !docExists(custom)) {
-        fileNameRef.current = custom;
-        const clean = custom.replace(/\.md$/, "");
-        titleRef.current = clean;
-        setTitle(clean);
-      } else {
-        if (custom && docExists(custom)) {
-          toast.error("같은 이름의 문서가 이미 있어 새 이름으로 저장했어.");
-        }
-        const generated = nextDocName();
-        fileNameRef.current = generated;
-        const generatedTitle = generated.replace(/\.md$/, "");
-        titleRef.current = generatedTitle;
-        setTitle(generatedTitle);
-      }
       try {
-        writeDoc(fileNameRef.current, markdown);
+        const custom =
+          sanitizeDocTitle(titleRef.current) !== NEW_DOC_DEFAULT_TITLE
+            ? docNameFromTitle(titleRef.current)
+            : null;
+        const nameTaken = custom !== null && docExists(custom);
+        if (nameTaken) toast.error("같은 이름의 문서가 이미 있어 새 이름으로 저장했어.");
+        const name = custom && !nameTaken ? custom : nextDocName();
+        writeDoc(name, markdown);
+        fileNameRef.current = name;
+        titleRef.current = name.replace(/\.md$/, "");
+        setTitle(titleRef.current);
         dirtyRef.current = false;
-        initialRef.current = { markdown, file: fileNameRef.current };
+        initialRef.current = { markdown, file: name };
         setSaveState("saved");
         return true;
       } catch (err) {
@@ -198,14 +194,23 @@ export default function EditorScreen() {
     (markdown: string) => {
       contentRef.current = markdown;
       dirtyRef.current = true;
-      scheduleSave();
+      if (isInactive(AppState.currentState)) {
+        if (!flushSave()) setSaveState("pending");
+      } else {
+        scheduleSave();
+      }
     },
-    [scheduleSave],
+    [flushSave, scheduleSave],
   );
 
-  // 언마운트(시스템 뒤로 가기 포함) 직전 미저장 변경과 제목 변경을 확정 저장한다.
-  // goBack()이 이미 저장을 끝냈다면 dirtyRef·saveTimer가 비어 중복 저장하지 않고,
-  // 기존 문서를 비운 경우(contentRef.current === "")도 빠뜨리지 않는다.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (isInactive(state) && dirtyRef.current) flushSave();
+      else if (state === "active" && dirtyRef.current) scheduleSave();
+    });
+    return () => subscription.remove();
+  }, [flushSave, scheduleSave]);
+
   useEffect(() => {
     return () => {
       const hadTimer = saveTimer.current !== null;
@@ -254,10 +259,34 @@ export default function EditorScreen() {
     }
   }, [commitExistingRename]);
 
-  const goBack = useCallback(() => {
-    if (!flushSave()) return;
-    router.back();
-  }, [flushSave]);
+  usePreventRemove(!leaveApproved, async ({ repeat }) => {
+    if (leavePending.current) return;
+    leavePending.current = true;
+    let replayed = false;
+    try {
+      const editor = editorRef.current;
+      const synchronized = await editor?.synchronize?.();
+      if (!editor || editorRef.current !== editor || isInactive(AppState.currentState)) return;
+      if (!synchronized) {
+        toast.error("편집 내용을 확인하지 못했어. 입력을 마친 뒤 다시 시도해 줘.");
+        return;
+      }
+      if (!flushSave()) return;
+      setLeaveApproved(true);
+      repeat();
+      replayed = true;
+    } catch (err) {
+      toast.error(`편집 화면을 나갈 수 없어: ${String(err)}`);
+    } finally {
+      if (!replayed) leavePending.current = false;
+    }
+  });
+
+  useEffect(() => {
+    if (!leaveApproved) return;
+    leavePending.current = false;
+    setLeaveApproved(false);
+  }, [leaveApproved]);
 
   return (
     <KeyboardAvoidingView
@@ -270,7 +299,7 @@ export default function EditorScreen() {
         style={{ paddingTop: insets.top + 8 }}
       >
         <Pressable
-          onPress={goBack}
+          onPress={() => router.back()}
           aria-label="문서 목록으로"
           className="rounded-md px-2 py-1 active:bg-accent"
         >

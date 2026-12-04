@@ -16,6 +16,7 @@ export type MarkdownEditorHandle = {
   setMarkdown: (markdown: string) => void;
   runFormat: (format: EditorFormat) => void;
   runCommand: (command: EditorCommand) => void;
+  synchronize?: () => Promise<boolean>;
 };
 
 export type MarkdownEditorProps = {
