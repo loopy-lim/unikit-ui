@@ -9,7 +9,10 @@ name: "Native controls: number-input"
 - tapOn: Open sdk-interaction-workbench
 - tapOn: Case number-input
 - assertVisible: number-input = 4
+- assertVisible: number-input commit = none
 - tapOn: Increase quantity
 - assertVisible: number-input = 6
+- assertVisible: '^number-input commit 1 = 6 \(increment-press\)$'
 - tapOn: Decrease quantity
 - assertVisible: number-input = 4
+- assertVisible: '^number-input commit 2 = 4 \(decrement-press\)$'

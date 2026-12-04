@@ -14,20 +14,28 @@ import { waterfall } from "@ui-sdk/core/waterfall";
 import { calendar } from "@ui-sdk/core/calendar";
 import { carousel } from "@ui-sdk/core/carousel";
 import { drawer } from "@ui-sdk/core/drawer";
-import { numberInput } from "@ui-sdk/core/number-input";
+import { numberInput, type NumberInputValueChangeReason } from "@ui-sdk/core/number-input";
 import { otpInput } from "@ui-sdk/core/otp-input";
 import { pagination } from "@ui-sdk/core/pagination";
 import { passwordInput } from "@ui-sdk/core/password-input";
 import { tooltip } from "@ui-sdk/core/tooltip";
 import type { SdkPrimitiveInstance } from "@unikit-bridge/ui/behaviors/ui-sdk-renderer";
 
+export type NumberInputCommit = (value: number | null, reason: NumberInputValueChangeReason) => void;
+
 export type NativeCase = {
   sdk: string;
-  create(id: string): SdkPrimitiveInstance;
+  create(id: string, onCommit: NumberInputCommit): SdkPrimitiveInstance;
   slots: readonly { name: string; tag?: string; props?: Record<string, unknown> }[];
   controls: readonly ( { slot: string; label: string; input?: never } | { slot: string; label: string; input: true } )[];
   read(instance: SdkPrimitiveInstance): string;
 };
+
+export function installNumberInputFormat() {
+  if (typeof Intl.NumberFormat.prototype.formatToParts === "function") return;
+  require("@formatjs/intl-numberformat/polyfill-force.js");
+  require("@formatjs/intl-numberformat/locale-data/en.js");
+}
 
 const read = (field: string) => (instance: SdkPrimitiveInstance) => String((instance.get() as Record<string, unknown>)[field]);
 const query = { slots: [{ name: "input", tag: "input" }], controls: [{ slot: "input", label: "Search query", input: true }], read: read("query") } as const;
@@ -40,7 +48,13 @@ export const nativeCases: readonly NativeCase[] = [
   { sdk: "calendar", create: id => calendar({ id, defaultMonth: "2026-12", today: "2026-12-03" }), slots: [{ name: "root" }, { name: "day", tag: "button", props: { value: "2026-12-15" } }], controls: [{ slot: "day", label: "Select December 15" }], read: read("value") },
   { sdk: "carousel", create: id => carousel({ id, defaultPlaying: false }), slots: [{ name: "root" }, { name: "play-toggle", tag: "button" }], controls: [{ slot: "play-toggle", label: "Toggle playback" }], read: read("playing") },
   { sdk: "drawer", create: id => drawer({ id }), slots: [{ name: "trigger", tag: "button" }, { name: "close", tag: "button" }], controls: [{ slot: "trigger", label: "Open drawer" }, { slot: "close", label: "Dismiss drawer" }], read: read("open") },
-  { sdk: "number-input", create: id => numberInput({ id, defaultValue: 4, step: 2 }), slots: [{ name: "root" }, { name: "control", tag: "input" }, { name: "increment", tag: "button" }, { name: "decrement", tag: "button" }], controls: [{ slot: "increment", label: "Increase quantity" }, { slot: "decrement", label: "Decrease quantity" }], read: read("value") },
+  {
+    sdk: "number-input",
+    create: (id, onCommit) => numberInput({ id, locale: "en", defaultValue: 4, step: 2, onValueCommit: (value, details) => onCommit(value, details.reason) }),
+    slots: [{ name: "root" }, { name: "control", tag: "input" }, { name: "increment", tag: "button" }, { name: "decrement", tag: "button" }],
+    controls: [{ slot: "increment", label: "Increase quantity" }, { slot: "decrement", label: "Decrease quantity" }],
+    read: read("value"),
+  },
   { sdk: "otp-input", create: id => otpInput({ id, maxLength: 6 }), slots: [{ name: "root" }, { name: "control", tag: "input" }], controls: [{ slot: "control", label: "Enter code", input: true }], read: read("value") },
   { sdk: "pagination", create: id => pagination({ id, total: 50, pageSize: 10 }), slots: [{ name: "root" }, { name: "next", tag: "button" }, { name: "previous", tag: "button" }], controls: [{ slot: "next", label: "Next page" }, { slot: "previous", label: "Previous page" }], read: read("page") },
   { sdk: "password-input", create: id => passwordInput({ id }), slots: [{ name: "root" }, { name: "control", tag: "input" }, { name: "toggle", tag: "button" }], controls: [{ slot: "toggle", label: "Toggle password visibility" }], read: read("visible") },
