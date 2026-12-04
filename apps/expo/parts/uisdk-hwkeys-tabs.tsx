@@ -18,6 +18,7 @@ import {
   setSdkElementPopupMode,
   useSdkPart,
   useSdkPrimitive,
+  useSdkSnapshot,
   type SdkPrimitiveInstance,
 } from "@unikit-bridge/ui/behaviors/ui-sdk-renderer";
 
@@ -31,13 +32,20 @@ import {
   TAB_PROPS,
   sendKeyPair,
 } from "./uisdk-hwkeys-shared";
+import { HardwareKeyPressable } from "./uisdk-hwkeys-host";
+import { radioKeys } from "./uisdk-hwkeys-radio";
+
+const tabsKeys = ["ArrowLeft", "ArrowRight", "Home", "End", "Enter", " "];
+
+type Selection = { value: string; stop: string | null };
+const readSelection = (state: unknown) => (state as Selection).value;
+const readStop = (state: unknown) => (state as Selection).stop;
 
 export function HwTabsDemo({
   onKey,
 }: {
   onKey: (line: string) => void;
 }) {
-  const [value, setValue] = React.useState("a");
   const [focusLabel, setFocusLabel] = React.useState("(없음)");
 
   const elements = React.useRef(new Map<string, unknown>());
@@ -50,12 +58,12 @@ export function HwTabsDemo({
     defaultValue: "a",
     activation: "manual",
     onValueChange: (next: string | null, details: { reason: string }) => {
-      setValue(next ?? "");
       onKey(`tabs 값 «${next ?? ""}» 이유:${details.reason}`);
     },
   });
   const list = useSdkPart(instance, "list");
-  const state = () => instance.get() as { value: string; stop: string | null };
+  const value = useSdkSnapshot(instance, readSelection);
+  const stop = useSdkSnapshot(instance, readStop);
 
   // 발송 target — 실제 포커스 항목 우선(웹 keydown 계약), 없으면 stop 항목.
   const currentItem = () => {
@@ -63,7 +71,8 @@ export function HwTabsDemo({
     for (const element of elements.current.values()) {
       if (element === doc?.activeElement) return element;
     }
-    return elements.current.get(state().stop ?? state().value);
+    const { stop, value } = instance.get() as Selection;
+    return elements.current.get(stop ?? value);
   };
   const host = sdkKeyHostProps({
     event: () => ({ element: list.sdkElement, target: currentItem() }),
@@ -76,7 +85,8 @@ export function HwTabsDemo({
       <Text className="font-sans text-base font-bold text-foreground">
         TABS(수동 활성화) — 방향키는 포커스, Enter가 선택
       </Text>
-      <Pressable
+      <HardwareKeyPressable
+        keys={tabsKeys}
         accessibilityLabel="하드웨어 탭 목록"
         className="flex-row border-b border-border"
         {...host}
@@ -104,9 +114,9 @@ export function HwTabsDemo({
             onChanged={readFocus}
           />
         ))}
-      </Pressable>
+      </HardwareKeyPressable>
       <Text className="font-sans text-xs leading-4 text-muted-foreground">
-        value «{state().value}» · stop {state().stop === null ? "null" : `«${state().stop}»`} · 포커스 {focusLabel}
+        value «{value}» · stop {stop === null ? "null" : `«${stop}»`} · 포커스 {focusLabel}
       </Text>
     </View>
   );
@@ -154,7 +164,6 @@ export function HwTabItem({
 }
 
 export function HwRadioDemo({ onKey }: { onKey: (line: string) => void }) {
-  const [value, setValue] = React.useState("a");
   const [focusLabel, setFocusLabel] = React.useState("(없음)");
 
   const elements = React.useRef(new Map<string, unknown>());
@@ -166,19 +175,20 @@ export function HwRadioDemo({ onKey }: { onKey: (line: string) => void }) {
   const instance = useSdkPrimitive(radioGroup, {
     defaultValue: "a",
     onValueChange: (next: string | null, details?: { reason: string }) => {
-      setValue(next ?? "");
       onKey(`radio 값 «${next ?? ""}» 이유:${details?.reason ?? ""}`);
     },
   });
-  const group = useSdkPart(instance, "group");
-  const state = () => instance.get() as { value: string; stop: string | null };
+  useSdkPart(instance, "group");
+  const value = useSdkSnapshot(instance, readSelection, "group");
+  const stop = useSdkSnapshot(instance, readStop, "group");
 
   const currentItem = () => {
     const doc = (globalThis as { document?: { activeElement: unknown } }).document;
     for (const element of elements.current.values()) {
       if (element === doc?.activeElement) return element;
     }
-    return elements.current.get(state().stop ?? state().value);
+    const { stop, value } = instance.get() as Selection;
+    return elements.current.get(stop ?? value);
   };
   // radio keydown은 항목 요소에 직접(프로브 (11) 대조군과 같은 경로).
   const host = sdkKeyHostProps({
@@ -190,7 +200,8 @@ export function HwRadioDemo({ onKey }: { onKey: (line: string) => void }) {
   return (
     <View className="gap-2">
       <Text className="font-sans text-base font-bold text-foreground">RADIO — 값·포커스 동시 이동</Text>
-      <Pressable
+      <HardwareKeyPressable
+        keys={radioKeys}
         accessibilityLabel="하드웨어 라디오 목록"
         className="gap-1"
         {...host}
@@ -218,9 +229,9 @@ export function HwRadioDemo({ onKey }: { onKey: (line: string) => void }) {
             onChanged={readFocus}
           />
         ))}
-      </Pressable>
+      </HardwareKeyPressable>
       <Text className="font-sans text-xs leading-4 text-muted-foreground">
-        value «{state().value}» · stop {state().stop === null ? "null" : `«${state().stop}»`} · 포커스 {focusLabel}
+        value «{value}» · stop {stop === null ? "null" : `«${stop}»`} · 포커스 {focusLabel}
       </Text>
     </View>
   );

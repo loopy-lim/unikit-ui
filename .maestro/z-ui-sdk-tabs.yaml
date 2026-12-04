@@ -1,0 +1,19 @@
+appId: com.anonymous.unikitexpo
+name: UI SDK 탭 선택과 패널 전환
+---
+- runFlow:
+    file: helpers/open-demo-link.yaml
+    env:
+      DEMO_URL: unikitexpo:///uisdk-roving
+- extendedWaitUntil:
+    visible: 'A 패널 — 첫 번째 내용'
+    timeout: 60000
+- assertNotVisible: 'B 패널 — 두 번째 내용'
+- tapOn: 'B 탭 — tabindex .*'
+- assertVisible: 'value «b» · stop «b» · 포커스 tab b'
+- assertVisible: 'B 패널 — 두 번째 내용'
+- assertNotVisible: 'A 패널 — 첫 번째 내용'
+- tapOn: 탭 → 키
+- assertVisible: 'value «c» · stop «c» · 포커스 tab c'
+- assertVisible: 'C 패널 — 세 번째 내용'
+- assertNotVisible: 'B 패널 — 두 번째 내용'

@@ -1,0 +1,9 @@
+appId: com.anonymous.unikitexpo
+name: 슬라이더 · 시스템 취소 대기
+---
+- stopApp
+- openLink: unikitexpo:///uisdk-slider
+- extendedWaitUntil:
+    visible: 'value 20 · active null · data-dragging 없음'
+    timeout: 60000
+- assertNotVisible: 'onValueCommit.*drag'

@@ -33,6 +33,7 @@
       "expo-router",
       "../../scripts/with-workspace-bundle-inputs.cjs",
       "../../scripts/with-preferred-refresh-rate.cjs",
+      "../../scripts/with-pointer-events.cjs",
       [
         "expo-splash-screen",
         {

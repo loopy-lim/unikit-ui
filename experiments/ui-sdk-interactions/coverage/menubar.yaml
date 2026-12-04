@@ -1,0 +1,15 @@
+appId: com.anonymous.unikitexpo
+name: 메뉴 두 개 전환 · 선택 후 닫기
+---
+- stopApp
+- openLink: unikitexpo:///uisdk-cov-menubar
+- extendedWaitUntil:
+    visible: '선택: 없음'
+    timeout: 60000
+- tapOn: 파일 메뉴
+- assertVisible: 새 문서
+- tapOn: 편집 메뉴
+- assertNotVisible: 새 문서
+- tapOn: 복사
+- assertVisible: '선택: 복사'
+- assertNotVisible: 복사

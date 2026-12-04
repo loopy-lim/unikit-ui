@@ -24,6 +24,11 @@ import {
 installSdkEventGlobals();
 
 import { sendKeyPair } from "./uisdk-hwkeys-shared";
+import { HardwareKeyPressable, HardwareKeyView, hasIosHardwareKeys } from "./uisdk-hwkeys-host";
+
+const sliderKeys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+const dialogKeys = ["Tab", "Escape"];
+const dialogTriggerKeys = ["Enter", " ", "Escape"];
 
 function useKernelSnapshot<T>(instance: { subscribe: (notify: () => void) => () => void }, read: () => T): T {
   const subscribe = React.useCallback((notify: () => void) => instance.subscribe(notify), [instance]);
@@ -61,14 +66,15 @@ export function HwSliderDemo({ onKey }: { onKey: (line: string) => void }) {
       <Text className="font-sans text-base font-bold text-foreground">
         SLIDER — 방향키 값 조정(키보드 전용)
       </Text>
-      <Pressable
+      <HardwareKeyPressable
+        keys={sliderKeys}
         accessibilityLabel="하드웨어 슬라이더 트랙"
         className="h-10 justify-center"
         {...host}
         onKeyDown={(event) => {
           setLastKey(event.key);
-          const key = event.key;
-          sendKeyPair(thumbInput, key);
+          if (hasIosHardwareKeys) host.onKeyDown(event);
+          else sendKeyPair(thumbInput, event.key);
           onKey(`slider ↓${event.key}`);
         }}
       >
@@ -78,7 +84,7 @@ export function HwSliderDemo({ onKey }: { onKey: (line: string) => void }) {
             style={{ left: `${value}%` }}
           />
         </View>
-      </Pressable>
+      </HardwareKeyPressable>
       <Text className="font-sans text-xs leading-4 text-muted-foreground">
         value «{String(value)}» · ↓{lastKey ?? "-"} — ArrowLeft/Right가 ±step(step-key)
       </Text>
@@ -183,13 +189,16 @@ export function HwDialogContent({
           <Text className="font-sans text-xs text-white/70" />
         </Pressable>
       ) : null}
-      <View
+      <HardwareKeyView
         ref={contentHostRef}
+        keys={dialogKeys}
+        autoFocus
         accessibilityLabel="하드웨어 다이얼로그 콘텐츠"
         className="w-72 gap-3 rounded-2xl border border-border bg-background p-4"
         {...host}
         onKeyDown={(event) => {
-          sendKeyPair(content, event.key);
+          if (hasIosHardwareKeys) host.onKeyDown(event);
+          else sendKeyPair(content, event.key);
           onKey(`dialog ↓${event.key}`);
         }}
       >
@@ -205,7 +214,7 @@ export function HwDialogContent({
         >
           <Text className="font-sans text-xs font-semibold text-primary-foreground">닫기(close press)</Text>
         </Pressable>
-      </View>
+      </HardwareKeyView>
     </View>
   );
 }
@@ -254,14 +263,17 @@ export function HwDialogDemo({ onKey }: { onKey: (line: string) => void }) {
     <>
       <View className="gap-2">
         <Text className="font-sans text-base font-bold text-foreground">DIALOG — Escape 닫기(하드웨어)</Text>
-        <Pressable
+        <HardwareKeyPressable
+          keys={dialogTriggerKeys}
           accessibilityLabel="하드웨어 다이얼로그 열기"
           className="h-11 items-center justify-center rounded-xl bg-primary active:opacity-85"
           {...host}
           onKeyDown={(event) => {
-            // Enter·Space는 네이티브 클릭(Pressable onPress)이 한 번만 활성화
-            // — 커널 keydown으로도 보내면 이중 활성화가 돼 열렸다 곧바로 닫혀요.
-            if (event.key !== "Enter" && event.key !== " ") {
+            if (event.key === "Enter" || event.key === " ") {
+              if (hasIosHardwareKeys) openPress();
+            } else if (hasIosHardwareKeys) {
+              host.onKeyDown(event);
+            } else {
               sendKeyPair(trigger, event.key);
             }
             onKey(`dialog ↓${event.key}`);
@@ -271,7 +283,7 @@ export function HwDialogDemo({ onKey }: { onKey: (line: string) => void }) {
           <Text className="font-sans text-sm font-semibold text-primary-foreground">
             {open ? "열림(트리거)" : "다이얼로그 열기(Enter·터치)"}
           </Text>
-        </Pressable>
+        </HardwareKeyPressable>
         <Text className="mt-2 font-sans text-xs leading-4 text-muted-foreground">
           open {String(open)} · 잠금 overflow «{SdkDocument.documentElement.style.getPropertyValue("overflow")}»
         </Text>
