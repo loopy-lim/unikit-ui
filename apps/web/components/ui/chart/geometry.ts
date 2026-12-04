@@ -324,9 +324,10 @@ export function yPixelsToDomain(
 export function buildSelectionRect(
   a: { x: number; y: number },
   b: { x: number; y: number },
-  scale: ChartScale,
+  scale: Pick<ChartScale, "plotLeft" | "plotWidth" | "plotTop" | "plotHeight">,
   mode: "band" | "rect",
 ): { x: number; y: number; width: number; height: number } {
+  "worklet";
   const plotRight = scale.plotLeft + scale.plotWidth;
   const plotBottom = scale.plotTop + scale.plotHeight;
   const clampX = (v: number) => Math.min(plotRight, Math.max(scale.plotLeft, v));

@@ -24,7 +24,7 @@ export {
   type RadarAxisPoint,
   type RadarGeometry,
 } from "./polar";
-export { getChartColor, type ChartConfig } from "./context";
+export { getChartColor, type ChartConfig, type ChartGestureDriver } from "./context";
 export {
   ChartBarSeries,
   ChartLineSeries,

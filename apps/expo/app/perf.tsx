@@ -35,6 +35,7 @@ import {
   type ChartConfig,
   type ChartDatum,
 } from "../components/ui/chart";
+import { chartGestureDriver } from "../components/demo/chart-gesture-driver";
 
 const STALL_MS = 300;
 const STALL_PERIOD_MS = 700;
@@ -126,7 +127,7 @@ export default function PerfLab() {
       </RNView>
 
       <RNView testID="perf-row-chart" style={styles.rowChart}>
-        <ChartContainer key={dense ? "dense" : "small"} config={chartConfig} data={dense ? denseChartData : chartData} width="fluid" height={176}>
+        <ChartContainer key={dense ? "dense" : "small"} config={chartConfig} data={dense ? denseChartData : chartData} width="fluid" height={176} gestureDriver={chartGestureDriver}>
           <ChartBarSeries dataKey="desktop" />
           <ChartBrush />
         </ChartContainer>
