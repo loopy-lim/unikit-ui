@@ -53,10 +53,16 @@ export async function run(): Promise<void> {
     const result = spawnSync(process.execPath, [probe, mode], { encoding: "utf8" });
     hard(`Native DOM: ${mode}`, result.status === 0, result.stderr.trim());
   }
-  for (const mode of ["detached-group", "linked-group", "removed-leaf", "remaining-sibling", "ancestor-move", "same-parent-move", "late-tab-other-group", "mounted-after-settling", "linked-leaf", "implicit-slot-children", "detached-label-root", "text-content-replaces", "text-content-records", "transient-observer-lifecycle", "focusout-on-removal", "cross-parent-move", "observer-scope"]) {
-    const probe = fileURLToPath(new URL("./native-tree-contract.ts", import.meta.url));
-    const result = spawnSync(process.execPath, [probe, mode], { encoding: "utf8" });
-    hard(`Native tree: ${mode}`, result.status === 0, result.stderr.trim());
+  const treeProbes: Array<[string, string[]]> = [
+    ["native-tree-contract.ts", ["detached-group", "linked-group", "removed-leaf", "remaining-sibling", "ancestor-move", "same-parent-move", "late-tab-other-group", "mounted-after-settling", "linked-leaf", "implicit-slot-children", "detached-label-root", "text-content-replaces", "text-content-records", "transient-observer-lifecycle", "focusout-on-removal", "cross-parent-move", "observer-scope"]],
+    ["native-tree-fidelity.ts", ["implicit-label", "unbind-blurs-descendants", "focus-restoration", "focus-transfer-during-move", "two-observers", "text-replacement", "multi-append", "event-path"]],
+  ];
+  for (const [file, modes] of treeProbes) {
+    const probe = fileURLToPath(new URL(`./${file}`, import.meta.url));
+    for (const mode of modes) {
+      const result = spawnSync(process.execPath, [probe, mode], { encoding: "utf8" });
+      hard(`Native tree: ${mode}`, result.status === 0, result.stderr.trim());
+    }
   }
   const Observer = sdkMutationObserver(class { observe() {} disconnect() {} });
   const observer = new Observer(() => {});

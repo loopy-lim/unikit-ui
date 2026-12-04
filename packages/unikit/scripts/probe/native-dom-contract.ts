@@ -40,7 +40,7 @@ if (mode === "browser") {
     for (let attempt = 0; attempt < 2; attempt++) {
       assert.throws(installSdkEventGlobals, lockedObserverError);
       assert.deepEqual(descriptors(), before);
-      assert.equal(SdkDocument.body.parentNode, null);
+      assert.equal(SdkDocument.documentElement.parentNode, null);
     }
   }
   const labeller = unwatched(() => label({}));
@@ -103,7 +103,7 @@ if (mode === "browser") {
       const expected = [c, a, ...linked, legacy];
       assert.ok(expected.every(tab => tab.isConnected));
       assert.equal(detached.isConnected, false);
-      assert.equal(legacy.parentElement, undefined);
+      assert.equal(legacy.parentElement, SdkDocument.body);
       for (const [index, tab] of expected.entries()) {
         for (const next of expected.slice(index + 1)) {
           assert.equal(tab.compareDocumentPosition(next) & 4, 4);

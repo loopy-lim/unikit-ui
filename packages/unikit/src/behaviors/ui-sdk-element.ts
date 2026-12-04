@@ -9,11 +9,10 @@ import {
 import type { SdkDocumentClass, SdkWindowClass } from "./ui-sdk-document";
 import { SdkCanvas } from "./ui-sdk-canvas";
 import { SdkResizeObserver, setSdkScrollOffset, type SdkScrollRequest } from "./ui-sdk-layout";
-import { appendSdkChildren, compareSdkTreePosition, findSdkDescendants, isSdkTreeMember, linkSdkElement, removeSdkElement, replaceSdkContent, SdkTextNode, sdkMatchesSelector, sdkParentOf, sdkRootOf } from "./ui-sdk-tree";
+import { appendSdkChildren, compareSdkTreePosition, findSdkDescendants, linkSdkElement, removeSdkElement, replaceSdkContent, SdkTextNode, sdkMatchesSelector, sdkParentOf, sdkRootOf } from "./ui-sdk-tree";
 import { assertSdkObserverGlobalsReplaceable, replaceSdkObserver, sdkMutation, SdkMutationObserver } from "./ui-sdk-mutation";
 import {
   getSdkActiveElement,
-  sdkElementConnected,
   sdkElementMeasuresRect,
   sdkSetFocus,
   SdkStyle,
@@ -78,7 +77,7 @@ export function composedPathOf(target: unknown): SdkNode[] {
       at = at.parentElement;
       path.push(at);
     }
-    if (sdkReachesDocument(target)) path.push(sdkDocumentRef.document as SdkNode, sdkDocumentRef.window as SdkNode);
+    if (target.isConnected) path.push(sdkDocumentRef.document as SdkNode, sdkDocumentRef.window as SdkNode);
   } else if (target === sdkDocumentRef.document) {
     path.push(sdkDocumentRef.window as SdkNode);
   }
@@ -112,7 +111,7 @@ export function sdkDispatch(target: SdkNode, event: SdkEvent, container?: SdkEle
   if (!event.immediateStopped) runKernelHandlers(target, event);
   if (!event.bubbles || event.cancelBubble || event.immediateStopped) return finish();
   const ancestors = path.slice(1);
-  if (container && container !== target && !ancestors.includes(container) && isSdkBridgeTarget(target)) {
+  if (container && container !== target && !ancestors.includes(container) && isSdkElement(target) && target.isConnected) {
     ancestors.unshift(container);
   }
   for (const node of ancestors) {
@@ -122,15 +121,6 @@ export function sdkDispatch(target: SdkNode, event: SdkEvent, container?: SdkEle
     if (event.immediateStopped || event.cancelBubble) break;
   }
   return finish();
-}
-
-function sdkReachesDocument(element: SdkElement): boolean {
-  const root = sdkRootOf(element);
-  return (element.ownerDocument?.body.contains(root) ?? false) || (!isSdkTreeMember(root) && sdkParts.has(root));
-}
-
-function isSdkBridgeTarget(target: SdkNode): boolean {
-  return isSdkElement(target) && sdkParentOf(target) === undefined && sdkReachesDocument(target);
 }
 
 export function fireSdkEvent(
@@ -168,6 +158,7 @@ export function bindSdkPart(
   try {
     restoreResize = replaceSdkObserver("ResizeObserver", SdkResizeObserver);
     const element = new SdkElement(tag);
+    sdkDocumentRef.document?.body.append(element);
 
     const agentLabel = props["aria-label"] ?? props.accessibilityLabel;
     if (typeof agentLabel === "string" && agentLabel !== "") {
@@ -185,6 +176,7 @@ export function bindSdkPart(
       bindRef(element);
     } catch (error) {
       sdkParts.delete(element);
+      element.remove();
       throw error;
     }
     return {
@@ -213,8 +205,8 @@ export { sdkCssEscape };
 export class SdkElement extends SdkEventTarget {
 
   get isConnected() {
-    const root = sdkRootOf(this);
-    return (this.ownerDocument?.body.contains(root) ?? false) || (!isSdkTreeMember(root) && sdkParts.has(root) && sdkElementConnected());
+    const document = sdkDocumentRef.document;
+    return document !== null && sdkRootOf(this) === document.documentElement;
   }
 
   nodeType = 1;
@@ -239,10 +231,7 @@ export class SdkElement extends SdkEventTarget {
   }
 
   get parentNode(): SdkElement | SdkDocumentClass | null {
-    const parent = sdkParentOf(this);
-    if (parent) return parent;
-    const body = this.ownerDocument?.body;
-    return body && body !== this && this.isConnected && !isSdkTreeMember(this) ? body : null;
+    return sdkParentOf(this) ?? null;
   }
 
   offsetLeft = 0;
@@ -326,6 +315,7 @@ export class SdkElement extends SdkEventTarget {
   }
 
   contains(other: unknown): boolean {
+    if (other instanceof SdkTextNode) return other.parentElement === this;
     let at: SdkElement | undefined = isSdkElement(other) ? other : undefined;
     while (at) {
       if (at === this) return true;
@@ -358,7 +348,7 @@ export class SdkElement extends SdkEventTarget {
   }
 
   getRootNode(): SdkDocumentClass | SdkElement {
-    return sdkReachesDocument(this) ? this.ownerDocument : sdkRootOf(this);
+    return this.isConnected ? this.ownerDocument : sdkRootOf(this);
   }
 
   scrollTo({ left = this.scrollLeft, top = this.scrollTop, behavior }: { left?: number; top?: number; behavior?: string } = {}) {
@@ -408,7 +398,7 @@ export class SdkElement extends SdkEventTarget {
   }
   set textContent(text: string) {
     const next = text === "" ? null : new SdkTextNode(this, text);
-    if (next?.data === this.#text?.data && this.children.length === 0) return;
+    if (next === null && this.#text === null && this.children.length === 0) return;
     replaceSdkContent(this, this.#text, next);
     this.#text = next;
     if (next && this.hasAttribute("data-ui-sdk-announcer") && this.isConnected) this.ownerDocument.publishAnnouncement(next.data);

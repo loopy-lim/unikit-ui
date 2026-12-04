@@ -33,9 +33,7 @@ export { sdkCanvasDataUri, sdkCanvasPng } from "./ui-sdk-canvas";
 export { setSdkScrollContent, setSdkScrollOffset } from "./ui-sdk-layout";
 export {
   installSdkFormGlobals,
-  setSdkElementAgentMode,
   setSdkElementFocusMode,
-  setSdkElementFormMode,
   setSdkElementPopupMode,
   setSdkRect,
   setSdkViewport,

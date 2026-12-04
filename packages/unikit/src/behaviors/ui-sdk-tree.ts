@@ -1,13 +1,16 @@
 import type { SdkElement } from "./ui-sdk-element";
 import { getSdkActiveElement, sdkSetFocus } from "./ui-sdk-state";
-import { sdkMutation } from "./ui-sdk-mutation";
+import { sdkMutation, type SdkMutationChange } from "./ui-sdk-mutation";
 
 export class SdkTextNode {
   readonly nodeType = 3;
   readonly children: readonly SdkElement[] = [];
 
-  constructor(readonly parentElement: SdkElement, readonly data: string) {}
+  constructor(public parentElement: SdkElement | null, readonly data: string) {}
 
+  get parentNode(): SdkElement | null {
+    return this.parentElement;
+  }
   get nodeValue(): string {
     return this.data;
   }
@@ -16,10 +19,7 @@ export class SdkTextNode {
   }
 }
 
-const placed = new WeakSet<SdkElement>();
 const parents = new WeakMap<SdkElement, SdkElement>();
-
-export const isSdkTreeMember = (element: SdkElement) => placed.has(element);
 
 export const sdkParentOf = (element: SdkElement): SdkElement | undefined => parents.get(element);
 
@@ -81,40 +81,49 @@ function unlinkSdkChild(element: SdkElement): SdkElement | undefined {
   return parent;
 }
 
-function leaveSdkImplicitBody(element: SdkElement): void {
-  if (!placed.has(element) && element.isConnected) {
-    sdkMutation({ target: element.ownerDocument.body, type: "childList", addedNodes: [], removedNodes: [element] });
-  }
-  placed.add(element);
+function childList(target: SdkElement, addedNodes: SdkElement[], removedNodes: SdkElement[]): SdkMutationChange {
+  return { target, type: "childList", addedNodes, removedNodes };
 }
 
-export function linkSdkElement(child: SdkElement, parent: SdkElement | undefined): void {
+type LinkBatch = { removed: Map<SdkElement, SdkElement[]>; added: SdkElement[] };
+
+export function linkSdkElement(child: SdkElement, parent: SdkElement | undefined, batch?: LinkBatch): void {
   if (parent && child.contains(parent)) throw new Error("A UI SDK element cannot contain itself");
   const wasConnected = child.isConnected;
   const keepsFocus = parent !== undefined && parents.get(child) === parent && parent.isConnected;
   if (wasConnected && !keepsFocus) blurSdkSubtree(child);
   const oldParent = unlinkSdkChild(child);
-  if (!oldParent) leaveSdkImplicitBody(child);
   if (parent) linkSdkChild(child, parent);
-  if (oldParent) sdkMutation({ target: oldParent, type: "childList", addedNodes: [], removedNodes: [child] });
-  if (parent) sdkMutation({ target: parent, type: "childList", addedNodes: [child], removedNodes: [] });
+  if (!batch) {
+    if (oldParent) sdkMutation(childList(oldParent, [], [child]));
+    if (parent) sdkMutation(childList(parent, [child], []));
+    return;
+  }
+  if (oldParent) batch.removed.set(oldParent, [...batch.removed.get(oldParent) ?? [], child]);
+  if (parent) batch.added.push(child);
 }
 
 export function appendSdkChildren(parent: SdkElement, children: SdkElement[]): void {
-  for (const child of children) linkSdkElement(child, parent);
+  const batch: LinkBatch = { removed: new Map(), added: [] };
+  for (const child of children) linkSdkElement(child, parent, batch);
+  for (const [target, removed] of batch.removed) sdkMutation(childList(target, [], removed));
+  if (batch.added.length) sdkMutation(childList(parent, batch.added, []));
 }
 
 export function removeSdkElement(element: SdkElement): void {
   linkSdkElement(element, undefined);
+  blurSdkSubtree(element);
 }
 
 export function replaceSdkContent(parent: SdkElement, previous: SdkTextNode | null, next: SdkTextNode | null): void {
-  if (getSdkActiveElement() !== parent) blurSdkSubtree(parent);
   const removed: Array<SdkTextNode | SdkElement> = [];
-  if (previous) removed.push(previous);
+  if (previous) {
+    previous.parentElement = null;
+    removed.push(previous);
+  }
   for (const child of [...parent.children]) {
+    blurSdkSubtree(child);
     unlinkSdkChild(child);
-    placed.add(child);
     removed.push(child);
   }
   sdkMutation({ target: parent, type: "childList", addedNodes: next ? [next] : [], removedNodes: removed });

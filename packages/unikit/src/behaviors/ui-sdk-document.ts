@@ -42,6 +42,7 @@ export class SdkDocumentClass extends SdkEventTarget {
   exitPointerLock() {}
   constructor() {
     super();
+    this.documentElement.append(this.body);
     for (const key of ["clientWidth", "offsetWidth", "scrollWidth"] as const) {
       Object.defineProperty(this.documentElement, key, {
         get: () => readSdkViewport().width,
@@ -191,7 +192,7 @@ export function installSdkEventGlobals(): void {
   if (sdkEventGlobalsInstalled) return;
   const realDocument = typeof g.Document === "function" && g.document instanceof g.Document;
   if (!realDocument) assertSdkObserverGlobalsReplaceable();
-  Object.defineProperty(SdkDocument.body, "parentNode", { configurable: true, get: () => SdkDocument });
+  Object.defineProperty(SdkDocument.documentElement, "parentNode", { configurable: true, get: () => SdkDocument });
   if (realDocument) {
     sdkEventGlobalsInstalled = true;
     return;

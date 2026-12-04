@@ -17,6 +17,7 @@ export function sdkSetFocus(next: SdkElement | null) {
     previous.dispatchEvent(sdkSyntheticEvent("blur", { target: previous }));
     previous.dispatchEvent(sdkSyntheticEvent("focusout", { target: previous }));
     previous.blurObserver?.();
+    if (sdkActiveElement !== null) return;
   }
   sdkActiveElement = next;
   if (next) {
@@ -26,34 +27,15 @@ export function sdkSetFocus(next: SdkElement | null) {
   }
 }
 
-let sdkElementAgentMode = false;
 let sdkElementPopupMode = false;
-let sdkElementFormMode = false;
 let sdkElementFocusMode = false;
-
-export function setSdkElementAgentMode(enabled: boolean): void {
-  sdkElementAgentMode = enabled;
-}
 
 export function setSdkElementPopupMode(enabled: boolean): void {
   sdkElementPopupMode = enabled;
 }
 
-export function setSdkElementFormMode(enabled: boolean): void {
-  sdkElementFormMode = enabled;
-}
-
 export function setSdkElementFocusMode(enabled: boolean): void {
   sdkElementFocusMode = enabled;
-}
-
-export function sdkElementConnected(): boolean {
-  return (
-    sdkElementAgentMode ||
-    sdkElementPopupMode ||
-    sdkElementFormMode ||
-    sdkElementFocusMode
-  );
 }
 
 export function sdkElementMeasuresRect(): boolean {

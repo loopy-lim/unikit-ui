@@ -3,7 +3,7 @@ import type { SdkTextNode } from "./ui-sdk-tree";
 
 type MutationTarget = { readonly parentNode?: MutationTarget | null; readonly nodeType?: number };
 type MutationNode = SdkElement | SdkTextNode;
-type Change = {
+export type SdkMutationChange = {
   target: MutationTarget;
   type: "attributes" | "childList" | "characterData";
   attributeName?: string;
@@ -14,32 +14,32 @@ type Watch = {
   target: MutationTarget;
   subtree: boolean;
   transient: MutationTarget[];
-  notify: (change: Change, direct: boolean) => void;
+  notify: (change: SdkMutationChange, direct: boolean) => void;
 };
 
 const watchers = new WeakMap<MutationTarget, Set<Watch>>();
-const transientWatches = new Set<Watch>();
+const notified: SdkMutationObserver[] = [];
 let checkpointQueued = false;
 
-function releaseTransientWatches(): void {
-  checkpointQueued = false;
-  for (const watch of transientWatches) {
-    for (const target of watch.transient.splice(0)) watchers.get(target)?.delete(watch);
-  }
-  transientWatches.clear();
+function queueCheckpoint(): void {
+  if (checkpointQueued) return;
+  checkpointQueued = true;
+  queueMicrotask(() => {
+    checkpointQueued = false;
+    for (const observer of notified.splice(0)) observer.deliver();
+  });
+}
+
+function dropTransient(watch: Watch): void {
+  for (const target of watch.transient.splice(0)) watchers.get(target)?.delete(watch);
 }
 
 function dropWatch(watch: Watch): void {
-  for (const target of watch.transient.splice(0)) watchers.get(target)?.delete(watch);
-  transientWatches.delete(watch);
+  dropTransient(watch);
   watchers.get(watch.target)?.delete(watch);
 }
 
-export function sdkMutation(change: Change): void {
-  if (change.removedNodes?.length && !checkpointQueued) {
-    checkpointQueued = true;
-    queueMicrotask(releaseTransientWatches);
-  }
+export function sdkMutation(change: SdkMutationChange): void {
   const subtrees = new Set<Watch>();
   for (let target: MutationTarget | null | undefined = change.target; target; target = target.parentNode) {
     for (const watch of watchers.get(target) ?? []) {
@@ -54,7 +54,6 @@ export function sdkMutation(change: Change): void {
     for (const watch of subtrees) {
       list.add(watch);
       watch.transient.push(node);
-      transientWatches.add(watch);
     }
     watchers.set(node, list);
     for (const child of node.children) pending.push(child);
@@ -63,10 +62,10 @@ export function sdkMutation(change: Change): void {
 
 export class SdkMutationObserver {
   private readonly subscriptions = new Map<MutationTarget, Watch>();
-  private records: Change[] = [];
+  private records: SdkMutationChange[] = [];
   private queued = false;
 
-  constructor(private readonly callback: (records: Change[]) => void) {}
+  constructor(private readonly callback: (records: SdkMutationChange[]) => void) {}
 
   observe(target: MutationTarget, options: MutationObserverInit): void {
     this.release(target);
@@ -83,18 +82,21 @@ export class SdkMutationObserver {
         this.records.push(change);
         if (this.queued) return;
         this.queued = true;
-        queueMicrotask(() => {
-          this.queued = false;
-          if (checkpointQueued) releaseTransientWatches();
-          const records = this.takeRecords();
-          if (records.length) this.callback(records);
-        });
+        notified.push(this);
+        queueCheckpoint();
       },
     };
     this.subscriptions.set(target, watch);
     const list = watchers.get(target) ?? new Set<Watch>();
     list.add(watch);
     watchers.set(target, list);
+  }
+
+  deliver(): void {
+    this.queued = false;
+    for (const watch of this.subscriptions.values()) dropTransient(watch);
+    const records = this.takeRecords();
+    if (records.length) this.callback(records);
   }
 
   private release(target: MutationTarget): void {
@@ -104,7 +106,7 @@ export class SdkMutationObserver {
     dropWatch(watch);
   }
 
-  takeRecords(): Change[] {
+  takeRecords(): SdkMutationChange[] {
     const records = this.records;
     this.records = [];
     return records;
@@ -146,7 +148,7 @@ export function sdkMutationObserver(native: unknown) {
     private readonly virtual: SdkMutationObserver;
     private readonly real?: HostObserver;
 
-    constructor(callback: (records: (Change | MutationRecord)[], observer: unknown) => void) {
+    constructor(callback: (records: (SdkMutationChange | MutationRecord)[], observer: unknown) => void) {
       this.virtual = new SdkMutationObserver(records => callback(records, this));
       if (typeof native === "function") this.real = new (native as typeof MutationObserver)(records => callback(records, this));
     }
