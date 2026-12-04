@@ -9,7 +9,7 @@ import {
 import type { SdkDocumentClass, SdkWindowClass } from "./ui-sdk-document";
 import { SdkCanvas } from "./ui-sdk-canvas";
 import { SdkResizeObserver, setSdkScrollOffset, type SdkScrollRequest } from "./ui-sdk-layout";
-import { appendSdkChildren, compareSdkTreePosition, findSdkDescendants, isSdkTreeMember, removeSdkElement, sdkMatchesSelector } from "./ui-sdk-tree";
+import { appendSdkChildren, compareSdkTreePosition, findSdkDescendants, isSdkTreeMember, linkSdkElement, removeSdkElement, sdkMatchesSelector, sdkParentOf, sdkReachesDocument, sdkRootOf } from "./ui-sdk-tree";
 import { assertSdkObserverGlobalsReplaceable, replaceSdkObserver, sdkMutation, SdkMutationObserver } from "./ui-sdk-mutation";
 import {
   getSdkActiveElement,
@@ -78,7 +78,7 @@ export function composedPathOf(target: unknown): SdkNode[] {
       at = at.parentElement;
       path.push(at);
     }
-    path.push(sdkDocumentRef.document as SdkNode, sdkDocumentRef.window as SdkNode);
+    if (sdkReachesDocument(target)) path.push(sdkDocumentRef.document as SdkNode, sdkDocumentRef.window as SdkNode);
   } else if (target === sdkDocumentRef.document) {
     path.push(sdkDocumentRef.window as SdkNode);
   }
@@ -112,7 +112,7 @@ export function sdkDispatch(target: SdkNode, event: SdkEvent, container?: SdkEle
   if (!event.immediateStopped) runKernelHandlers(target, event);
   if (!event.bubbles || event.cancelBubble || event.immediateStopped) return finish();
   const ancestors = path.slice(1);
-  if (container && container !== target && !ancestors.includes(container) && !sdkHasDeclaredParent(target)) {
+  if (container && container !== target && !ancestors.includes(container) && isSdkBridgeTarget(target)) {
     ancestors.unshift(container);
   }
   for (const node of ancestors) {
@@ -124,8 +124,8 @@ export function sdkDispatch(target: SdkNode, event: SdkEvent, container?: SdkEle
   return finish();
 }
 
-function sdkHasDeclaredParent(target: SdkNode): boolean {
-  return isSdkElement(target) && target.parentElement !== undefined;
+function isSdkBridgeTarget(target: SdkNode): boolean {
+  return isSdkElement(target) && sdkParentOf(target) === undefined && sdkReachesDocument(target);
 }
 
 export function fireSdkEvent(
@@ -211,8 +211,7 @@ export { sdkCssEscape };
 export class SdkElement extends SdkEventTarget {
 
   get isConnected() {
-    let root: SdkElement = this;
-    while (root.parentElement) root = root.parentElement;
+    const root = sdkRootOf(this);
     return (this.ownerDocument?.body.contains(root) ?? false) || (!isSdkTreeMember(root) && sdkElementConnected());
   }
 
@@ -222,7 +221,12 @@ export class SdkElement extends SdkEventTarget {
 
   localName: string;
 
-  parentElement: SdkElement | undefined = undefined;
+  get parentElement(): SdkElement | undefined {
+    return sdkParentOf(this);
+  }
+  set parentElement(parent: SdkElement | undefined) {
+    linkSdkElement(this, parent);
+  }
   nextElementSibling: SdkElement | undefined = undefined;
   previousElementSibling: SdkElement | undefined = undefined;
 
@@ -233,7 +237,10 @@ export class SdkElement extends SdkEventTarget {
   }
 
   get parentNode(): SdkElement | SdkDocumentClass | null {
-    return this.parentElement ?? null;
+    const parent = sdkParentOf(this);
+    if (parent) return parent;
+    const body = this.ownerDocument?.body;
+    return body && body !== this && this.isConnected && !isSdkTreeMember(this) ? body : null;
   }
 
   offsetLeft = 0;
@@ -348,8 +355,8 @@ export class SdkElement extends SdkEventTarget {
     return findSdkDescendants(this, node => node.matches(selector));
   }
 
-  getRootNode() {
-    return this.ownerDocument;
+  getRootNode(): SdkDocumentClass | SdkElement {
+    return sdkReachesDocument(this) ? this.ownerDocument : sdkRootOf(this);
   }
 
   scrollTo({ left = this.scrollLeft, top = this.scrollTop, behavior }: { left?: number; top?: number; behavior?: string } = {}) {
@@ -398,6 +405,7 @@ export class SdkElement extends SdkEventTarget {
   private text = "";
   get textContent() { return this.text; }
   set textContent(text: string) {
+    for (const child of [...this.children]) removeSdkElement(child);
     if (this.text === text) return;
     this.text = text;
     sdkMutation({ target: this, type: "characterData" });

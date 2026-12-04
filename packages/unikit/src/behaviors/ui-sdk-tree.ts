@@ -2,13 +2,27 @@ import type { SdkElement } from "./ui-sdk-element";
 import { getSdkActiveElement, sdkSetFocus } from "./ui-sdk-state";
 import { sdkMutation } from "./ui-sdk-mutation";
 
-const treeMembers = new WeakSet<SdkElement>();
+const placed = new WeakSet<SdkElement>();
+const parents = new WeakMap<SdkElement, SdkElement>();
 
-export const isSdkTreeMember = (element: SdkElement) => treeMembers.has(element);
+export const isSdkTreeMember = (element: SdkElement) => placed.has(element);
+
+export const sdkReachesDocument = (element: SdkElement): boolean => {
+  const root = sdkRootOf(element);
+  return !placed.has(root) || element.ownerDocument.body.contains(root);
+};
+
+export const sdkParentOf = (element: SdkElement): SdkElement | undefined => parents.get(element);
+
+export function sdkRootOf(element: SdkElement): SdkElement {
+  let root = element;
+  for (let parent = parents.get(root); parent; parent = parents.get(root)) root = parent;
+  return root;
+}
 
 function branch(element: SdkElement): SdkElement[] {
   const path: SdkElement[] = [];
-  for (let node: SdkElement | undefined = element; node; node = node.parentElement) path.push(node);
+  for (let node: SdkElement | undefined = element; node; node = parents.get(node)) path.push(node);
   return path.reverse();
 }
 
@@ -36,39 +50,53 @@ function clearSdkDetachedFocus(root: SdkElement): void {
   if (active && root.contains(active) && !active.isConnected) sdkSetFocus(null);
 }
 
-export function appendSdkChildren(parent: SdkElement, children: SdkElement[]): void {
-  for (const child of children) {
-    if (child.contains(parent)) throw new Error("A UI SDK element cannot contain itself");
-    const wasConnected = child.isConnected;
-    const oldParent = unlinkSdkChild(child);
-    const previous = parent.children.at(-1);
-    if (previous) previous.nextElementSibling = child;
-    child.previousElementSibling = previous;
-    child.parentElement = parent;
-    parent.children.push(child);
-    treeMembers.add(child);
-    treeMembers.add(parent);
-    if (oldParent) sdkMutation({ target: oldParent, type: "childList", addedNodes: [], removedNodes: [child] });
-    sdkMutation({ target: parent, type: "childList", addedNodes: [child], removedNodes: [] });
-    if (wasConnected && !child.isConnected) clearSdkDetachedFocus(child);
-  }
+function linkSdkChild(child: SdkElement, parent: SdkElement): void {
+  const previous = parent.children.at(-1);
+  if (previous) previous.nextElementSibling = child;
+  child.previousElementSibling = previous;
+  child.nextElementSibling = undefined;
+  parents.set(child, parent);
+  parent.children.push(child);
 }
 
 function unlinkSdkChild(element: SdkElement): SdkElement | undefined {
-  const parent = element.parentElement;
+  const parent = parents.get(element);
   if (parent) {
     const index = parent.children.indexOf(element);
     if (index >= 0) parent.children.splice(index, 1);
   }
   if (element.previousElementSibling) element.previousElementSibling.nextElementSibling = element.nextElementSibling;
   if (element.nextElementSibling) element.nextElementSibling.previousElementSibling = element.previousElementSibling;
-  element.parentElement = element.previousElementSibling = element.nextElementSibling = undefined;
+  element.previousElementSibling = element.nextElementSibling = undefined;
+  parents.delete(element);
   return parent;
 }
 
+function leaveSdkImplicitBody(element: SdkElement): void {
+  if (!placed.has(element) && element.isConnected) {
+    sdkMutation({ target: element.ownerDocument.body, type: "childList", addedNodes: [], removedNodes: [element] });
+  }
+  placed.add(element);
+}
+
+export function linkSdkElement(child: SdkElement, parent: SdkElement | undefined): void {
+  if (parent && child.contains(parent)) throw new Error("A UI SDK element cannot contain itself");
+  const wasConnected = child.isConnected;
+  const oldParent = unlinkSdkChild(child);
+  if (!oldParent) leaveSdkImplicitBody(child);
+  if (parent) linkSdkChild(child, parent);
+  if (oldParent) sdkMutation({ target: oldParent, type: "childList", addedNodes: [], removedNodes: [child] });
+  if (parent) sdkMutation({ target: parent, type: "childList", addedNodes: [child], removedNodes: [] });
+  if (wasConnected && !child.isConnected) clearSdkDetachedFocus(child);
+}
+
+export function appendSdkChildren(parent: SdkElement, children: SdkElement[]): void {
+  placed.add(parent);
+  for (const child of children) linkSdkElement(child, parent);
+}
+
 export function removeSdkElement(element: SdkElement): void {
-  const parent = unlinkSdkChild(element);
-  if (parent) sdkMutation({ target: parent, type: "childList", addedNodes: [], removedNodes: [element] });
+  linkSdkElement(element, undefined);
   clearSdkDetachedFocus(element);
 }
 

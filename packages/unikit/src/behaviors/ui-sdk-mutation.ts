@@ -8,43 +8,77 @@ type Change = {
   addedNodes?: SdkElement[];
   removedNodes?: SdkElement[];
 };
+type Watch = { notify: (change: Change, direct: boolean) => void; subtree: boolean };
 
-const watchers = new WeakMap<MutationTarget, Set<(change: Change, direct: boolean) => void>>();
+const watchers = new WeakMap<MutationTarget, Set<Watch>>();
+const releasedAfterCheckpoint: Array<{ target: MutationTarget; watch: Watch }> = [];
+let checkpointQueued = false;
 
 export function sdkMutation(change: Change): void {
+  const subtrees = new Set<Watch>();
   for (let target: MutationTarget | null | undefined = change.target; target; target = target.parentNode) {
-    for (const notify of watchers.get(target) ?? []) notify(change, target === change.target);
+    for (const watch of watchers.get(target) ?? []) {
+      watch.notify(change, target === change.target);
+      if (watch.subtree) subtrees.add(watch);
+    }
   }
+  if (!change.removedNodes?.length || !subtrees.size) return;
+  const pending = [...change.removedNodes];
+  for (let node = pending.pop(); node; node = pending.pop()) {
+    const list = watchers.get(node) ?? new Set<Watch>();
+    for (const watch of subtrees) {
+      list.add(watch);
+      releasedAfterCheckpoint.push({ target: node, watch });
+    }
+    watchers.set(node, list);
+    for (const child of node.children) pending.push(child);
+  }
+  if (checkpointQueued) return;
+  checkpointQueued = true;
+  queueMicrotask(() => {
+    checkpointQueued = false;
+    for (const { target, watch } of releasedAfterCheckpoint.splice(0)) watchers.get(target)?.delete(watch);
+  });
 }
 
 export class SdkMutationObserver {
-  private readonly subscriptions = new Map<MutationTarget, () => void>();
+  private readonly subscriptions = new Map<MutationTarget, Watch>();
   private records: Change[] = [];
   private queued = false;
 
   constructor(private readonly callback: (records: Change[]) => void) {}
 
   observe(target: MutationTarget, options: MutationObserverInit): void {
-    this.subscriptions.get(target)?.();
-    const notify = (change: Change, direct: boolean) => {
-      if (!direct && !options.subtree) return;
-      if (change.type === "attributes") {
-        if (!(options.attributes ?? options.attributeFilter) || options.attributeFilter && !options.attributeFilter.includes(change.attributeName ?? "")) return;
-      } else if (!options[change.type]) return;
-      if (this.records.at(-1) === change) return;
-      this.records.push(change);
-      if (this.queued) return;
-      this.queued = true;
-      queueMicrotask(() => {
-        this.queued = false;
-        const records = this.takeRecords();
-        if (records.length) this.callback(records);
-      });
+    this.release(target);
+    const watch: Watch = {
+      subtree: options.subtree === true,
+      notify: (change, direct) => {
+        if (!direct && !options.subtree) return;
+        if (change.type === "attributes") {
+          if (!(options.attributes ?? options.attributeFilter) || options.attributeFilter && !options.attributeFilter.includes(change.attributeName ?? "")) return;
+        } else if (!options[change.type]) return;
+        if (this.records.at(-1) === change) return;
+        this.records.push(change);
+        if (this.queued) return;
+        this.queued = true;
+        queueMicrotask(() => {
+          this.queued = false;
+          const records = this.takeRecords();
+          if (records.length) this.callback(records);
+        });
+      },
     };
-    const list = watchers.get(target) ?? new Set();
-    list.add(notify);
+    this.subscriptions.set(target, watch);
+    const list = watchers.get(target) ?? new Set<Watch>();
+    list.add(watch);
     watchers.set(target, list);
-    this.subscriptions.set(target, () => list.delete(notify));
+  }
+
+  private release(target: MutationTarget): void {
+    const watch = this.subscriptions.get(target);
+    if (!watch) return;
+    this.subscriptions.delete(target);
+    watchers.get(target)?.delete(watch);
   }
 
   takeRecords(): Change[] {
@@ -54,8 +88,7 @@ export class SdkMutationObserver {
   }
 
   disconnect(): void {
-    for (const stop of this.subscriptions.values()) stop();
-    this.subscriptions.clear();
+    for (const target of [...this.subscriptions.keys()]) this.release(target);
     this.records = [];
   }
 }

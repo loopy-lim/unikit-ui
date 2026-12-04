@@ -53,7 +53,7 @@ export async function run(): Promise<void> {
     const result = spawnSync(process.execPath, [probe, mode], { encoding: "utf8" });
     hard(`Native DOM: ${mode}`, result.status === 0, result.stderr.trim());
   }
-  for (const mode of ["detached-group", "linked-group", "remaining-sibling", "ancestor-move", "same-parent-move", "late-tab-other-group", "legacy-appended-before-navigation", "observer-scope"]) {
+  for (const mode of ["detached-group", "linked-group", "removed-leaf", "remaining-sibling", "ancestor-move", "same-parent-move", "late-tab-other-group", "mounted-after-settling", "linked-leaf", "detached-label-root", "text-content-replaces", "observer-scope"]) {
     const probe = fileURLToPath(new URL("./native-tree-contract.ts", import.meta.url));
     const result = spawnSync(process.execPath, [probe, mode], { encoding: "utf8" });
     hard(`Native tree: ${mode}`, result.status === 0, result.stderr.trim());

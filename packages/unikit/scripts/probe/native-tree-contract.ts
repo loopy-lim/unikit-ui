@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { attrs, commit, keep, release, unwatched } from "@ui-sdk/core/renderer";
 import { tabs } from "@ui-sdk/core/tabs";
+import { label } from "@ui-sdk/core/label";
 import { bindSdkPart, fireSdkEvent, installSdkEventGlobals, SdkDocument, SdkElement, SdkWindow, setSdkElementFocusMode } from "../../src/behaviors/ui-sdk-renderer";
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+const active = () => SdkDocument.activeElement?.id ?? null;
 
-function mountTabs(id: string) {
+type Step = { value: unknown; active: string | null };
+
+function useTabs(id: string) {
   const instance = unwatched(() => tabs({ id, defaultValue: "a" }));
   keep(instance);
   const bound: { unbind: () => void }[] = [];
@@ -16,33 +20,25 @@ function mountTabs(id: string) {
     bound.push(binding);
     return binding.element;
   };
+  const root = slot("root");
+  const list = slot("list");
+  SdkDocument.body.append(root);
+  root.append(list);
   return {
     instance,
-    slot,
+    root,
+    list,
+    tab: (value: string) => slot("tab", { value }),
+    state: (): Step => ({ value: instance.get().value, active: active() }),
+    key: (target: SdkElement, key: string) => fireSdkEvent(list, "keydown", { key, target }).defaultPrevented,
     async dispose() {
       for (const binding of bound.reverse()) binding.unbind();
       release(instance);
       instance.destroy();
+      root.remove();
       await settle();
     },
   };
-}
-
-type Step = { value: unknown; active: string | null };
-
-function useTabs(id: string) {
-  const mounted = mountTabs(id);
-  const root = mounted.slot("root");
-  const list = mounted.slot("list");
-  const tab = (value: string) => mounted.slot("tab", { value });
-  const state = (): Step => ({ value: mounted.instance.get().value, active: SdkDocument.activeElement?.id ?? null });
-  const key = (target: SdkElement, key: string) => fireSdkEvent(list, "keydown", { key, target }).defaultPrevented;
-  const attach = (...groups: SdkElement[]) => {
-    SdkDocument.body.append(root);
-    root.append(list);
-    list.append(...groups);
-  };
-  return { ...mounted, root, list, tab, state, key, attach };
 }
 
 type TabsKit = ReturnType<typeof useTabs>;
@@ -50,7 +46,7 @@ type TabsKit = ReturnType<typeof useTabs>;
 async function detachedGroup(s: TabsKit) {
   const a = s.tab("a"), b = s.tab("b");
   const group = new SdkElement("div");
-  s.attach(group);
+  s.list.append(group);
   group.append(a, b);
   await settle();
   a.focus();
@@ -68,26 +64,54 @@ async function detachedGroup(s: TabsKit) {
 async function linkedGroup(s: TabsKit) {
   const a = s.tab("a"), b = s.tab("b"), c = s.tab("c");
   const group = new SdkElement("div");
-  s.attach(group, c);
+  s.list.append(group, c);
   a.parentElement = group;
   b.parentElement = group;
+  assert.deepEqual(group.children, [a, b]);
   await settle();
   a.focus();
   assert.equal(s.key(a, "ArrowRight"), true);
   assert.deepEqual(s.state(), { value: "b", active: b.id });
+  const hits: string[] = [];
+  for (const [name, target] of [["list", s.list], ["group", group]] as const) {
+    target.addEventListener("review", () => hits.push(name));
+  }
+  SdkDocument.addEventListener("review", () => hits.push("document"));
+  SdkWindow.addEventListener("review", () => hits.push("window"));
   group.remove();
   assert.deepEqual([a, b, c].map(tab => tab.isConnected), [false, false, true]);
   assert.deepEqual(s.state(), { value: "b", active: null });
   assert.equal(s.key(b, "ArrowLeft"), false);
+  fireSdkEvent(s.list, "review", { target: b });
+  assert.deepEqual(hits, ["group"]);
   b.focus();
   await settle();
+  assert.deepEqual(s.state(), { value: "b", active: null });
+}
+
+async function removedLeaf(s: TabsKit) {
+  const a = s.tab("a"), b = s.tab("b"), c = s.tab("c");
+  s.list.append(a, b, c);
+  await settle();
+  a.focus();
+  s.key(a, "ArrowRight");
+  assert.deepEqual(s.state(), { value: "b", active: b.id });
+  b.remove();
+  assert.equal(b.isConnected, false);
+  const hits: string[] = [];
+  for (const [name, target] of [["list", s.list], ["document", SdkDocument], ["window", SdkWindow]] as const) {
+    target.addEventListener("review", () => hits.push(name));
+  }
+  assert.equal(s.key(b, "ArrowLeft"), false);
+  fireSdkEvent(s.list, "review", { target: b });
+  assert.deepEqual(hits, []);
   assert.deepEqual(s.state(), { value: "b", active: null });
 }
 
 async function remainingSibling(s: TabsKit) {
   const a = s.tab("a"), b = s.tab("b"), c = s.tab("c");
   const group = new SdkElement("div");
-  s.attach(group, c);
+  s.list.append(group, c);
   group.append(a, b);
   await settle();
   a.focus();
@@ -103,7 +127,7 @@ async function remainingSibling(s: TabsKit) {
 async function ancestorMove(s: TabsKit) {
   const a = s.tab("a"), b = s.tab("b");
   const first = new SdkElement("div"), second = new SdkElement("div");
-  s.attach(first, second);
+  s.list.append(first, second);
   first.append(a, b);
   await settle();
   a.focus();
@@ -125,10 +149,11 @@ async function ancestorMove(s: TabsKit) {
 
 async function sameParentMove(s: TabsKit) {
   const a = s.tab("a"), b = s.tab("b"), c = s.tab("c");
-  s.attach(a, b, c);
+  s.list.append(a, b, c);
   await settle();
   a.focus();
   s.list.append(b);
+  assert.deepEqual([s.list.children, active()], [[a, c, b], a.id]);
   await settle();
   s.key(a, "ArrowRight");
   assert.deepEqual(s.state(), { value: "c", active: c.id });
@@ -137,7 +162,7 @@ async function sameParentMove(s: TabsKit) {
 async function lateTabOtherGroup(s: TabsKit) {
   const a = s.tab("a"), b = s.tab("b");
   const first = new SdkElement("div"), second = new SdkElement("div");
-  s.attach(first, second);
+  s.list.append(first, second);
   first.append(a, b);
   await settle();
   a.focus();
@@ -156,26 +181,89 @@ async function lateTabOtherGroup(s: TabsKit) {
   assert.deepEqual(s.state(), { value: "a", active: c.id });
 }
 
-async function legacyAppendedBeforeNavigation(s: TabsKit) {
+async function mountedAfterSettling(s: TabsKit) {
   const a = s.tab("a"), b = s.tab("b"), c = s.tab("c");
-  s.attach();
-  assert.ok([a, b, c].every(tab => tab.isConnected));
+  await settle();
+  assert.ok([a, b, c].every(tab => tab.isConnected && tab.parentNode === SdkDocument.body));
   s.list.append(a, c, b);
   await settle();
+  assert.ok([a, b, c].every(tab => tab.parentNode === s.list));
   a.focus();
   s.key(a, "ArrowRight");
   assert.deepEqual(s.state(), { value: "c", active: c.id });
 }
 
+async function linkedLeaf() {
+  const parent = new SdkElement("div"), child = new SdkElement("button");
+  SdkDocument.body.append(parent);
+  child.parentElement = parent;
+  assert.deepEqual(parent.children, [child]);
+  child.focus();
+  assert.deepEqual([child.isConnected, active()], [true, child.id]);
+  child.remove();
+  assert.deepEqual([child.isConnected, active(), parent.children], [false, null, []]);
+  child.focus();
+  assert.equal(active(), null);
+  parent.remove();
+}
+
+async function detachedLabelRoot() {
+  const instance = unwatched(() => label({ id: "tree-detached-label" }));
+  keep(instance);
+  const part = instance.part("root", {}, true);
+  commit(part, {});
+  const { element: labelElement, unbind } = bindSdkPart(part, {}, attrs(part, {}, instance.get()));
+  const wrapper = new SdkElement("section"), input = new SdkElement("input");
+  input.id = "tree-still-connected";
+  labelElement.setAttribute("for", input.id);
+  SdkDocument.body.append(wrapper, input);
+  wrapper.append(labelElement);
+  await settle();
+  assert.equal(labelElement.getRootNode(), SdkDocument);
+  fireSdkEvent(labelElement, "click", { detail: 1 });
+  assert.equal(active(), input.id);
+  input.blur();
+  wrapper.remove();
+  await settle();
+  assert.equal(labelElement.isConnected, false);
+  assert.equal(labelElement.getRootNode(), wrapper);
+  fireSdkEvent(labelElement, "click", { detail: 1 });
+  assert.equal(active(), null);
+  unbind();
+  release(instance);
+  instance.destroy();
+}
+
+async function textContentReplacesChildren() {
+  const instance = unwatched(() => label({ id: "tree-replaced-label" }));
+  keep(instance);
+  const part = instance.part("root", {}, true);
+  commit(part, {});
+  const { element: labelElement, unbind } = bindSdkPart(part, {}, attrs(part, {}, instance.get()));
+  const parent = new SdkElement("div"), control = new SdkElement("input");
+  control.id = "tree-control";
+  labelElement.setAttribute("for", control.id);
+  SdkDocument.body.append(labelElement, parent);
+  parent.append(control);
+  await settle();
+  assert.equal(control.getAttribute("aria-labelledby"), labelElement.id);
+  parent.textContent = "replacement";
+  await settle();
+  assert.deepEqual(parent.children, []);
+  assert.deepEqual([control.isConnected, SdkDocument.getElementById(control.id), control.getAttribute("aria-labelledby")], [false, null, null]);
+  unbind();
+  release(instance);
+  instance.destroy();
+}
+
 async function observerScope() {
-  const container = new SdkElement("main");
-  const component = new SdkElement("section");
+  const container = new SdkElement("main"), component = new SdkElement("section");
   SdkDocument.body.append(container);
   container.append(component);
   const calls = { own: 0, subtree: 0, parent: 0 };
   const watched = [
     { name: "own", target: component, options: { childList: true } },
-    { name: "subtree", target: container, options: { childList: true, subtree: true } },
+    { name: "subtree", target: container, options: { childList: true, subtree: true, attributes: true } },
     { name: "parent", target: container, options: { childList: true } },
   ] as const;
   const observers = watched.map(watch => {
@@ -183,40 +271,51 @@ async function observerScope() {
     observer.observe(watch.target, watch.options);
     return observer;
   });
+  const targets = (observer: InstanceType<typeof SdkWindow.MutationObserver>) => observer.takeRecords().map(record => `${record.type}:${(record.target as SdkElement).localName}`);
   component.remove();
-  assert.deepEqual(observers[0].takeRecords(), []);
-  assert.deepEqual(observers[1].takeRecords().map(record => [record.target, record.removedNodes]), [[container, [component]]]);
-  assert.deepEqual(observers[2].takeRecords().map(record => record.target), [container]);
+  assert.deepEqual(observers.map(targets), [[], ["childList:main"], ["childList:main"]]);
+  component.setAttribute("data-phase", "before-report");
+  assert.deepEqual(targets(observers[1]), ["attributes:section"]);
   await settle();
+  component.setAttribute("data-phase", "after-report");
+  assert.deepEqual(observers.map(targets), [[], [], []]);
   component.append(new SdkElement("p"));
   await settle();
   assert.deepEqual(calls, { own: 1, subtree: 0, parent: 0 });
   for (const observer of observers) observer.disconnect();
 }
 
-const scenarios: Record<string, (s: TabsKit) => Promise<void>> = {
+const tabsScenarios: Record<string, (s: TabsKit) => Promise<void>> = {
   "detached-group": detachedGroup,
   "linked-group": linkedGroup,
+  "removed-leaf": removedLeaf,
   "remaining-sibling": remainingSibling,
   "ancestor-move": ancestorMove,
   "same-parent-move": sameParentMove,
   "late-tab-other-group": lateTabOtherGroup,
-  "legacy-appended-before-navigation": legacyAppendedBeforeNavigation,
+  "mounted-after-settling": mountedAfterSettling,
+};
+
+const elementScenarios: Record<string, () => Promise<void>> = {
+  "linked-leaf": linkedLeaf,
+  "detached-label-root": detachedLabelRoot,
+  "text-content-replaces": textContentReplacesChildren,
+  "observer-scope": observerScope,
 };
 
 const mode = process.argv[2] ?? "";
-assert.ok(mode === "observer-scope" || Object.hasOwn(scenarios, mode), `unknown tree contract mode: ${mode}`);
+assert.ok(Object.hasOwn(tabsScenarios, mode) || Object.hasOwn(elementScenarios, mode), `unknown tree contract mode: ${mode}`);
 installSdkEventGlobals();
 setSdkElementFocusMode(true);
-if (mode === "observer-scope") {
-  await observerScope();
-} else {
-  const tabs = useTabs(`tree-${mode}`);
+if (Object.hasOwn(tabsScenarios, mode)) {
+  const s = useTabs(`tree-${mode}`);
   try {
-    await scenarios[mode](tabs);
+    await tabsScenarios[mode](s);
   } finally {
-    await tabs.dispose();
+    await s.dispose();
   }
-  await settle();
+} else {
+  await elementScenarios[mode]();
 }
+await settle();
 assert.equal(SdkDocument.activeElement, null);
