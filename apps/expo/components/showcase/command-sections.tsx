@@ -197,13 +197,13 @@ function SelectDemo() {
             선택 전 — placeholder
           </Text>
           <Select value={language} onValueChange={setLanguage}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-40" testID="demo-language-trigger">
               <SelectValue placeholder="언어 선택" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ko">한국어</SelectItem>
-              <SelectItem value="en">영어</SelectItem>
-              <SelectItem value="ja">일본어</SelectItem>
+              <SelectItem value="ko" testID="demo-language-ko">한국어</SelectItem>
+              <SelectItem value="en" testID="demo-language-en">영어</SelectItem>
+              <SelectItem value="ja" testID="demo-language-ja">일본어</SelectItem>
               <SelectItem value="etc" disabled>
                 기타 (준비 중)
               </SelectItem>

@@ -10,9 +10,15 @@ name: 셀렉트 옵션 선택과 닫힘
 - extendedWaitUntil:
     visible: "언어 선택"
     timeout: 60000
-- tapOn: "언어 선택"
-- assertVisible: "한국어"
-- tapOn: "영어"
-- assertNotVisible: "일본어"
+- tapOn:
+    id: demo-language-trigger
+- assertVisible:
+    id: demo-language-ko
+- waitForAnimationToEnd
+- tapOn:
+    id: demo-language-en
+- assertNotVisible:
+    id: demo-language-ja
 - assertVisible: "영어"
+- assertVisible: '선택 전 셀렉트를 고르면 값이 "en"으로 바뀌어요\.'
 - takeScreenshot: select-chosen
