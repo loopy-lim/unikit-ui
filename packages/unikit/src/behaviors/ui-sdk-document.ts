@@ -22,7 +22,7 @@ export class SdkDocumentClass extends SdkEventTarget {
   readonly parentNode = null;
   readonly parentElement = null;
   contains(node: unknown): boolean {
-    return this.body.contains(node);
+    return this.documentElement.contains(node);
   }
 
   readonly body: SdkElement = new SdkElement("body");
@@ -74,13 +74,17 @@ export class SdkDocumentClass extends SdkEventTarget {
     return null;
   }
   getElementById(id?: string): SdkElement | null {
-    return id ? findSdkDescendants(this.body, node => node.id === id)[0] ?? null : null;
+    if (!id) return null;
+    if (this.documentElement.id === id) return this.documentElement;
+    return findSdkDescendants(this.documentElement, node => node.id === id)[0] ?? null;
   }
   querySelector(selector: string): SdkElement | null {
-    return this.body.querySelector(selector);
+    if (this.documentElement.matches(selector)) return this.documentElement;
+    return findSdkDescendants(this.documentElement, node => node.matches(selector))[0] ?? null;
   }
   querySelectorAll(selector: string): SdkElement[] {
-    return this.body.querySelectorAll(selector);
+    const found = this.documentElement.matches(selector) ? [this.documentElement] : [];
+    return [...found, ...findSdkDescendants(this.documentElement, node => node.matches(selector))];
   }
 
   createElement(tag: string): SdkElement {
@@ -207,7 +211,6 @@ export function installSdkEventGlobals(): void {
     "ShadowRoot",
     "Document",
     "HTMLFormElement",
-    "HTMLFieldSetElement",
     "HTMLDialogElement",
     "HTMLAnchorElement",
   ]) {

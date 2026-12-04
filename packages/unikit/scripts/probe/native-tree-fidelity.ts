@@ -173,6 +173,147 @@ async function eventPath() {
   root.remove();
 }
 
+async function observerErrorContinues() {
+  const root = new SdkElement("div");
+  const hits: string[] = [];
+  const report = (error: unknown) => hits.push(`error:${String(error)}`);
+  process.on("uncaughtException", report);
+  const failing = new SdkWindow.MutationObserver(() => {
+    hits.push("A");
+    throw new Error("tree-observer");
+  });
+  const alsoFailing = new SdkWindow.MutationObserver(() => {
+    hits.push("B");
+    throw undefined;
+  });
+  const other = new SdkWindow.MutationObserver(records => hits.push(`C:${records.length}`));
+  try {
+    failing.observe(root, { attributes: true });
+    alsoFailing.observe(root, { attributes: true });
+    other.observe(root, { attributes: true });
+    root.setAttribute("data-first", "1");
+    await settle();
+    assert.deepEqual(hits.splice(0), ["A", "error:Error: tree-observer", "B", "error:undefined", "C:1"]);
+    failing.disconnect();
+    alsoFailing.disconnect();
+    root.setAttribute("data-second", "1");
+    await settle();
+    assert.deepEqual(hits.splice(0), ["C:1"]);
+  } finally {
+    process.removeListener("uncaughtException", report);
+    failing.disconnect();
+    alsoFailing.disconnect();
+    other.disconnect();
+  }
+}
+
+async function filteredTransient() {
+  const root = new SdkElement("div"), removed = new SdkElement("div");
+  const hits: number[] = [];
+  const observer = new SdkWindow.MutationObserver(records => hits.push(records.length));
+  root.append(removed);
+  observer.observe(root, { attributes: true, subtree: true });
+  removed.remove();
+  await settle();
+  removed.setAttribute("data-after-turn", "1");
+  await settle();
+  assert.deepEqual(hits, []);
+  observer.disconnect();
+}
+
+async function focusFixupInDetachedSubtree() {
+  const source = new SdkElement("section"), destination = new SdkElement("section"), from = new SdkElement("button"), sibling = new SdkElement("button");
+  const path: boolean[] = [];
+  source.append(from, sibling);
+  SdkDocument.body.append(source);
+  from.addEventListener("focusout", () => sibling.focus());
+  sibling.addEventListener("focusout", () => path.push(sibling.isConnected));
+  from.focus();
+  destination.append(source);
+  assert.deepEqual([SdkDocument.activeElement, destination.contains(SdkDocument.activeElement), sibling.isConnected, path], [null, false, false, []]);
+  const host = new SdkElement("div");
+  SdkDocument.body.append(host);
+  host.append(source);
+  from.focus();
+  host.textContent = "replacement";
+  assert.deepEqual([SdkDocument.activeElement, sibling.isConnected, path], [null, false, []]);
+  host.remove();
+}
+
+async function focusTargetRemovedByHandler() {
+  const root = new SdkElement("main"), from = new SdkElement("button"), next = new SdkElement("button");
+  root.append(from, next);
+  SdkDocument.body.append(root);
+  from.addEventListener("focusout", () => next.remove());
+  from.focus();
+  next.focus();
+  assert.deepEqual([SdkDocument.activeElement, next.isConnected], [null, false]);
+  root.remove();
+}
+
+function observe(records: { type: string; target: SdkElement; addedNodes?: { id: string }[]; removedNodes?: { id: string }[] }[]) {
+  return records.map(record => [record.target.id || record.target.localName, record.type, [...record.addedNodes ?? []].map(node => node.id), [...record.removedNodes ?? []].map(node => node.id)]);
+}
+
+async function batchMoves() {
+  const source = new SdkElement("div"), dest = new SdkElement("div"), a = new SdkElement("i"), b = new SdkElement("i");
+  for (const [node, id] of [[source, "tree-source"], [dest, "tree-dest"], [a, "tree-a"], [b, "tree-b"]] as const) node.id = id;
+  source.append(a, b);
+  const observer = new SdkWindow.MutationObserver(() => {});
+  observer.observe(source, { childList: true });
+  observer.observe(dest, { childList: true });
+  dest.append(a, b);
+  assert.deepEqual([dest.children, observe(observer.takeRecords())], [[a, b], [["tree-source", "childList", [], ["tree-a"]], ["tree-source", "childList", [], ["tree-b"]], ["tree-dest", "childList", ["tree-a", "tree-b"], []]]]);
+  dest.append(a, b, a);
+  assert.deepEqual([dest.children, observe(observer.takeRecords())], [[b, a], [["tree-dest", "childList", [], ["tree-a"]], ["tree-dest", "childList", [], ["tree-b"]], ["tree-dest", "childList", ["tree-b", "tree-a"], []]]]);
+  observer.disconnect();
+
+  const parent = new SdkElement("main");
+  parent.id = "tree-parent";
+  parent.append(source);
+  source.append(a);
+  observer.observe(parent, { childList: true, subtree: true });
+  dest.append(a, source);
+  assert.deepEqual(observe(observer.takeRecords()), [["tree-source", "childList", [], ["tree-a"]], ["tree-parent", "childList", [], ["tree-source"]]]);
+  observer.disconnect();
+}
+
+async function invalidBatch() {
+  const root = new SdkElement("div"), dest = new SdkElement("div"), leaf = new SdkElement("i");
+  for (const [node, id] of [[root, "tree-root"], [dest, "tree-dest"], [leaf, "tree-leaf"]] as const) node.id = id;
+  root.append(dest);
+  const observer = new SdkWindow.MutationObserver(() => {});
+  observer.observe(dest, { childList: true });
+  const failure = (() => {
+    try {
+      dest.append(leaf, root);
+    } catch (error) {
+      return (error as Error).name;
+    }
+    return undefined;
+  })();
+  assert.deepEqual([failure, leaf.parentNode, dest.children, observer.takeRecords()], ["HierarchyRequestError", null, [], []]);
+  observer.disconnect();
+}
+
+async function topLevelQueries() {
+  const wrap = new SdkElement("div"), child = new SdkElement("span");
+  child.textContent = "text";
+  wrap.append(child);
+  SdkDocument.body.append(wrap);
+  const text = child.childNodes[0];
+  SdkDocument.documentElement.id = "tree-top-level-html";
+  try {
+    assert.deepEqual(
+      [SdkDocument.contains(SdkDocument.documentElement), SdkDocument.contains(SdkDocument.body), SdkDocument.querySelector("html"), SdkDocument.getElementById(SdkDocument.documentElement.id), SdkDocument.querySelector("body"), wrap.contains(text)],
+      [true, true, SdkDocument.documentElement, SdkDocument.documentElement, SdkDocument.body, true],
+    );
+  } finally {
+    SdkDocument.documentElement.removeAttribute("id");
+    wrap.remove();
+  }
+}
+
 const scenarios: Record<string, () => Promise<void>> = {
   "implicit-label": implicitLabel,
   "unbind-blurs-descendants": unbindBlursDescendants,
@@ -182,6 +323,13 @@ const scenarios: Record<string, () => Promise<void>> = {
   "text-replacement": textReplacement,
   "multi-append": multiAppend,
   "event-path": eventPath,
+  "observer-error-continues": observerErrorContinues,
+  "filtered-transient": filteredTransient,
+  "focus-fixup-in-detached-subtree": focusFixupInDetachedSubtree,
+  "focus-target-removed-by-handler": focusTargetRemovedByHandler,
+  "batch-moves": batchMoves,
+  "invalid-batch": invalidBatch,
+  "top-level-queries": topLevelQueries,
 };
 
 const mode = process.argv[2] ?? "";

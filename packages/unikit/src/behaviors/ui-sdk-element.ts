@@ -315,7 +315,7 @@ export class SdkElement extends SdkEventTarget {
   }
 
   contains(other: unknown): boolean {
-    if (other instanceof SdkTextNode) return other.parentElement === this;
+    if (other instanceof SdkTextNode) return other.parentElement !== null && this.contains(other.parentElement);
     let at: SdkElement | undefined = isSdkElement(other) ? other : undefined;
     while (at) {
       if (at === this) return true;
@@ -456,9 +456,16 @@ export class SdkElement extends SdkEventTarget {
     return this.rect.height;
   }
 
-  dispatchEvent(event: SdkEvent): boolean {
-    sdkDispatch(this, event);
-    return !(event.cancelable && event.defaultPrevented);
+  dispatchEvent(event: SdkEvent | Event): boolean {
+    if (event instanceof SdkEvent) {
+      sdkDispatch(this, event);
+      return !event.defaultPrevented;
+    }
+    const virtual = new SdkEvent(event.type, event);
+    if (event.defaultPrevented) virtual.preventDefault();
+    sdkDispatch(this, virtual);
+    if (virtual.defaultPrevented) event.preventDefault();
+    return !virtual.defaultPrevented;
   }
 
   #value = "";

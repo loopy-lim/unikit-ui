@@ -11,6 +11,7 @@ export type SdkMutationChange = {
   removedNodes?: MutationNode[];
 };
 type Watch = {
+  observer: SdkMutationObserver;
   target: MutationTarget;
   subtree: boolean;
   transient: MutationTarget[];
@@ -18,6 +19,7 @@ type Watch = {
 };
 
 const watchers = new WeakMap<MutationTarget, Set<Watch>>();
+const transientWatches = new Set<Watch>();
 const notified: SdkMutationObserver[] = [];
 let checkpointQueued = false;
 
@@ -26,12 +28,24 @@ function queueCheckpoint(): void {
   checkpointQueued = true;
   queueMicrotask(() => {
     checkpointQueued = false;
-    for (const observer of notified.splice(0)) observer.deliver();
+    const pending = new Set(notified.splice(0));
+    for (const watch of transientWatches) {
+      if (!pending.has(watch.observer)) dropTransient(watch);
+    }
+    for (const observer of pending) {
+      try {
+        observer.deliver();
+      } catch (error) {
+        if (typeof globalThis.reportError === "function") globalThis.reportError(error);
+        else queueMicrotask(() => { throw error; });
+      }
+    }
   });
 }
 
 function dropTransient(watch: Watch): void {
   for (const target of watch.transient.splice(0)) watchers.get(target)?.delete(watch);
+  transientWatches.delete(watch);
 }
 
 function dropWatch(watch: Watch): void {
@@ -54,10 +68,12 @@ export function sdkMutation(change: SdkMutationChange): void {
     for (const watch of subtrees) {
       list.add(watch);
       watch.transient.push(node);
+      transientWatches.add(watch);
     }
     watchers.set(node, list);
     for (const child of node.children) pending.push(child);
   }
+  queueCheckpoint();
 }
 
 export class SdkMutationObserver {
@@ -70,6 +86,7 @@ export class SdkMutationObserver {
   observe(target: MutationTarget, options: MutationObserverInit): void {
     this.release(target);
     const watch: Watch = {
+      observer: this,
       target,
       subtree: options.subtree === true,
       transient: [],

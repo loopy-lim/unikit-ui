@@ -8,17 +8,18 @@ export function getSdkActiveElement(): SdkElement | null {
   return sdkActiveElement;
 }
 
-export function sdkSetFocus(next: SdkElement | null) {
+export function sdkSetFocus(next: SdkElement | null, silent = false): void {
   const previous = sdkActiveElement;
   if (previous === next) return;
   sdkActiveElement = null;
 
-  if (previous) {
+  if (previous && !silent) {
     previous.dispatchEvent(sdkSyntheticEvent("blur", { target: previous }));
     previous.dispatchEvent(sdkSyntheticEvent("focusout", { target: previous }));
     previous.blurObserver?.();
     if (sdkActiveElement !== null) return;
   }
+  if (next !== null && !next.isConnected) return;
   sdkActiveElement = next;
   if (next) {
     next.dispatchEvent(sdkSyntheticEvent("focus", { target: next }));
@@ -59,6 +60,7 @@ export function installSdkFormGlobals(): void {
     "HTMLTextAreaElement",
     "HTMLLabelElement",
     "HTMLButtonElement",
+    "HTMLFieldSetElement",
     "HTMLMeterElement",
     "HTMLOutputElement",
     "HTMLProgressElement",

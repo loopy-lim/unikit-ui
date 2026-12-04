@@ -25,7 +25,7 @@
 
 ### 수정
 
-- UI SDK 네이티브 가상 DOM은 관찰자 전역이 잠겨 있으면 슬롯을 연결하기 전에 실패해요. 바인딩된 슬롯은 가상 `body`의 자식으로 시작해 모드 호출 없이 연결되고 문서 조회로 찾아요. `parentElement`로 연결한 슬롯은 `append()`와 같은 연결이에요. 다른 부모로 옮기거나 뗀 요소와 바인딩을 해제한 슬롯은 그 안의 초점을 비우고, 분리된 요소는 초점을 받지 못하며 그 요소의 `getRootNode()`는 떨어진 루트예요. 분리된 요소에서 보낸 이벤트는 그 서브트리 안으로만 퍼져요. `textContent`는 자손 텍스트를 합쳐 돌려주고 자식 교체를 하나의 `childList` 기록으로 남겨요. 가상 `MutationObserver`는 관찰 범위 안의 레코드만 전달하고 떨어진 하위 트리의 구독은 관찰자가 알림을 받을 때 끝내요.
+- UI SDK 네이티브 가상 DOM은 관찰자 전역이 잠겨 있으면 슬롯을 연결하기 전에 실패해요. 바인딩된 슬롯은 가상 `body`의 자식으로 시작해 모드 호출 없이 연결되고 문서 조회로 찾아요. `parentElement`로 연결한 슬롯은 `append()`와 같은 연결이에요. 다른 부모로 옮기거나 뗀 요소와 바인딩을 해제한 슬롯은 그 안의 초점을 비우고, 분리된 요소는 초점을 받지 못하며 그 요소의 `getRootNode()`는 떨어진 루트예요. 분리된 요소에서 보낸 이벤트는 그 서브트리 안으로만 퍼져요. `textContent`는 자손 텍스트를 합쳐 돌려주고 자식 교체를 하나의 `childList` 기록으로 남겨요. 가상 `MutationObserver`는 관찰 범위 안의 레코드만 전달하고, 떨어진 하위 트리의 임시 구독은 다음 알림 주기에 끝내요. 한 관찰자의 예외가 뒤 관찰자의 알림을 막지 않아요. 폼 글로벌만 준비해도 호스트 `Event`를 바꾸지 않고 가상 입력에서 값 변경 이벤트를 처리해요.
 - **⚠ 마이그레이션:** `setSdkElementFormMode`와 `setSdkElementAgentMode`를 `@unikit-bridge/ui/behaviors/ui-sdk-renderer`에서 제거했어요. 바인딩된 슬롯은 호출 없이 연결되므로 호출을 지우세요. `setSdkElementPopupMode`·`setSdkElementFocusMode`는 `getBoundingClientRect` 측정에만 쓰여요.
 
 ## [0.6.0] - 2026-12-01

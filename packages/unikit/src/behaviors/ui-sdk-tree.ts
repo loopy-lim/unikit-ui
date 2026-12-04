@@ -19,6 +19,10 @@ export class SdkTextNode {
   }
 }
 
+export class SdkHierarchyError extends Error {
+  readonly name = "HierarchyRequestError";
+}
+
 const parents = new WeakMap<SdkElement, SdkElement>();
 
 export const sdkParentOf = (element: SdkElement): SdkElement | undefined => parents.get(element);
@@ -85,34 +89,47 @@ function childList(target: SdkElement, addedNodes: SdkElement[], removedNodes: S
   return { target, type: "childList", addedNodes, removedNodes };
 }
 
-type LinkBatch = { removed: Map<SdkElement, SdkElement[]>; added: SdkElement[] };
+function assertSdkCanInsert(parent: SdkElement, child: SdkElement): void {
+  if (child.contains(parent)) throw new SdkHierarchyError("A UI SDK element cannot contain one of its ancestors");
+}
 
-export function linkSdkElement(child: SdkElement, parent: SdkElement | undefined, batch?: LinkBatch): void {
-  if (parent && child.contains(parent)) throw new Error("A UI SDK element cannot contain itself");
-  const wasConnected = child.isConnected;
-  const keepsFocus = parent !== undefined && parents.get(child) === parent && parent.isConnected;
-  if (wasConnected && !keepsFocus) blurSdkSubtree(child);
+function detachSdkChild(child: SdkElement, destination?: SdkElement): void {
+  if (child.isConnected && parents.get(child) !== destination) blurSdkSubtree(child);
   const oldParent = unlinkSdkChild(child);
-  if (parent) linkSdkChild(child, parent);
-  if (!batch) {
-    if (oldParent) sdkMutation(childList(oldParent, [], [child]));
-    if (parent) sdkMutation(childList(parent, [child], []));
-    return;
-  }
-  if (oldParent) batch.removed.set(oldParent, [...batch.removed.get(oldParent) ?? [], child]);
-  if (parent) batch.added.push(child);
+  if (oldParent) sdkMutation(childList(oldParent, [], [child]));
+}
+
+function clearSdkDetachedFocus(): void {
+  const active = getSdkActiveElement();
+  if (active && !active.isConnected) sdkSetFocus(null, true);
+}
+
+export function linkSdkElement(child: SdkElement, parent: SdkElement | undefined): void {
+  if (parent) appendSdkChildren(parent, [child]);
+  else removeSdkElement(child);
 }
 
 export function appendSdkChildren(parent: SdkElement, children: SdkElement[]): void {
-  const batch: LinkBatch = { removed: new Map(), added: [] };
-  for (const child of children) linkSdkElement(child, parent, batch);
-  for (const [target, removed] of batch.removed) sdkMutation(childList(target, [], removed));
-  if (batch.added.length) sdkMutation(childList(parent, batch.added, []));
+  if (!children.length) return;
+  for (const child of children) assertSdkCanInsert(parent, child);
+  const batch = new Set<SdkElement>();
+  try {
+    for (const child of children) {
+      detachSdkChild(child, parent);
+      batch.delete(child);
+      batch.add(child);
+    }
+    for (const child of batch) assertSdkCanInsert(parent, child);
+    for (const child of batch) linkSdkChild(child, parent);
+    sdkMutation(childList(parent, [...batch], []));
+  } finally {
+    clearSdkDetachedFocus();
+  }
 }
 
 export function removeSdkElement(element: SdkElement): void {
-  linkSdkElement(element, undefined);
-  blurSdkSubtree(element);
+  detachSdkChild(element);
+  clearSdkDetachedFocus();
 }
 
 export function replaceSdkContent(parent: SdkElement, previous: SdkTextNode | null, next: SdkTextNode | null): void {
@@ -127,6 +144,7 @@ export function replaceSdkContent(parent: SdkElement, previous: SdkTextNode | nu
     removed.push(child);
   }
   sdkMutation({ target: parent, type: "childList", addedNodes: next ? [next] : [], removedNodes: removed });
+  clearSdkDetachedFocus();
 }
 
 export function findSdkDescendants(root: SdkElement, predicate: (element: SdkElement) => boolean): SdkElement[] {

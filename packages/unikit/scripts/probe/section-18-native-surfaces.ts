@@ -55,13 +55,14 @@ export async function run(): Promise<void> {
   }
   const treeProbes: Array<[string, string[]]> = [
     ["native-tree-contract.ts", ["detached-group", "linked-group", "removed-leaf", "remaining-sibling", "ancestor-move", "same-parent-move", "late-tab-other-group", "mounted-after-settling", "linked-leaf", "implicit-slot-children", "detached-label-root", "text-content-replaces", "text-content-records", "transient-observer-lifecycle", "focusout-on-removal", "cross-parent-move", "observer-scope"]],
-    ["native-tree-fidelity.ts", ["implicit-label", "unbind-blurs-descendants", "focus-restoration", "focus-transfer-during-move", "two-observers", "text-replacement", "multi-append", "event-path"]],
+    ["native-tree-fidelity.ts", ["implicit-label", "unbind-blurs-descendants", "focus-restoration", "focus-transfer-during-move", "two-observers", "text-replacement", "multi-append", "event-path", "observer-error-continues", "filtered-transient", "focus-fixup-in-detached-subtree", "focus-target-removed-by-handler", "batch-moves", "invalid-batch", "top-level-queries"]],
+    ["native-form-globals.ts", [""]],
   ];
   for (const [file, modes] of treeProbes) {
     const probe = fileURLToPath(new URL(`./${file}`, import.meta.url));
     for (const mode of modes) {
       const result = spawnSync(process.execPath, [probe, mode], { encoding: "utf8" });
-      hard(`Native tree: ${mode}`, result.status === 0, result.stderr.trim());
+      hard(`Native tree: ${mode || file}`, result.status === 0, result.stderr.trim());
     }
   }
   const Observer = sdkMutationObserver(class { observe() {} disconnect() {} });
