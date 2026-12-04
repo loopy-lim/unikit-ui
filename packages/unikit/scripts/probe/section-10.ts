@@ -80,8 +80,8 @@ console.log("(10) M2-③ 입력·폼 — input·field 전 슬롯");
    *  접근자(intercept 재정의·writeValue asUser 경로), 실동작 이벤트
    *  레지스트리(on(el,"input") → typed), id 속성 동기, 폼 멤버. */
   class FormElement extends FakeElement {
-    /** 폼 모드(setSdkElementFormMode) — elements()의 bound 필터가 요소를
-     *  찾도록 «연결됨»으로 보고해요(field의 element("control") 경로). */
+    /** elements()의 bound 필터가 요소를 찾도록 «연결됨»으로 보고해요
+     *  (field의 element("control") 경로). */
     isConnected = true;
     #value = "";
     defaultValue = "";

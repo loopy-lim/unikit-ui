@@ -6,6 +6,7 @@
 
 ### 추가
 
+- UI SDK 네이티브 렌더러에 Color Picker의 픽셀 출력, Scroll Area의 크기·스크롤 위치 동기화, Toast의 알림 영역, Label의 가상 트리 연결을 추가했어요. Expo 실험 화면의 Android 동작과 53종 전체 슬롯 바인딩을 확인했어요.
 - 웹과 RN에서 `UnikitThemeProvider`의 `defaultPreset`과 `useUnikitTheme().setPreset()`으로 색 프리셋을 바꿀 수 있어요. Expo 아이콘·차트와 네이티브 에디터에도 적용돼요.
 - 라이트 보조 텍스트와 다크 위험 버튼의 전경색을 조정했어요. 네 앱의 CSS 매핑과 네 테마 양쪽 스킴의 시맨틱 텍스트 대비를 `audit:design`으로 검사해요.
 
@@ -13,6 +14,7 @@
 
 ### 변경
 
+- UI SDK 카탈로그에 Accordion·Collapsible의 Android 화면 검증을 반영했어요. Expo 실험 메뉴에서 UI SDK 코어로 동작하는 항목 전환과 접기를 체험할 수 있어요. 기존 UniKit 컴포넌트의 API와 동작은 그대로예요.
 - 네이티브 Markdown 편집기는 긴 제목·문단 문서에서 바뀌지 않은 블록의 Markdown을 재사용해요. `onChange`는 전처럼 입력마다 최신 문서 전체를 전달해요.
 - 명령 팔레트에서 같은 검색어로 그룹마다 전체 목록을 다시 훑지 않아요. 방향키와 Enter도 이미 계산한 검색 결과를 사용해요.
 - 네이티브 모션과 드래그에서 리렌더 때 버려지던 애니메이션 값과 제스처 응답기를 만들지 않아요.
@@ -20,6 +22,11 @@
 - 차트에서 포인터나 브러시를 움직일 때 전체 시리즈 경로와 접근성 요약을 다시 만들지 않고 마커·툴팁·선택 영역만 갱신해요.
 - `View`·`Text`·`Pressable`·`TextInput`·`Image`를 React Strict DOM 0.0.55로 연결했어요. 웹은 패키지에서 StyleX 결과를 미리 컴파일하므로 앱은 기존 Tailwind 설정을 그대로 써요. 네이티브에서는 `View`·`Text`를 RN 호스트로 직접 렌더해 사용하지 않을 RSD 스타일을 계산하지 않아요. `Pressable`·`TextInput`·`Image`의 RSD 어댑터와 uniwind `className` 처리는 유지해요.
 - **호환성 변경:** React 19가 필요해요. 네이티브 앱에는 `react-strict-dom@0.0.55`도 설치하세요.
+
+### 수정
+
+- UI SDK 네이티브 가상 DOM은 관찰자 전역이 잠겨 있으면 슬롯을 연결하기 전에 실패해요. 바인딩된 슬롯은 가상 `body`의 자식으로 시작해 모드 호출 없이 연결되고 문서 조회로 찾아요. `parentElement`로 연결한 슬롯은 `append()`와 같은 연결이에요. 다른 부모로 옮기거나 뗀 요소와 바인딩을 해제한 슬롯은 그 안의 초점을 비우고, 분리된 요소는 초점을 받지 못하며 그 요소의 `getRootNode()`는 떨어진 루트예요. 분리된 요소에서 보낸 이벤트는 그 서브트리 안으로만 퍼져요. `textContent`는 자손 텍스트를 합쳐 돌려주고 자식 교체를 하나의 `childList` 기록으로 남겨요. 가상 `MutationObserver`는 관찰 범위 안의 레코드만 전달하고, 떨어진 하위 트리의 임시 구독은 다음 알림 주기에 끝내요. 한 관찰자의 예외가 뒤 관찰자의 알림을 막지 않아요. 폼 글로벌만 준비해도 호스트 `Event`를 바꾸지 않고 가상 입력에서 값 변경 이벤트를 처리해요.
+- **⚠ 마이그레이션:** `setSdkElementFormMode`와 `setSdkElementAgentMode`를 `@unikit-bridge/ui/behaviors/ui-sdk-renderer`에서 제거했어요. 바인딩된 슬롯은 호출 없이 연결되므로 호출을 지우세요. `setSdkElementPopupMode`·`setSdkElementFocusMode`는 `getBoundingClientRect` 측정에만 쓰여요.
 
 ## [0.6.0] - 2026-12-01
 

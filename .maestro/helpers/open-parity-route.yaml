@@ -1,0 +1,19 @@
+appId: com.anonymous.unikitexpo
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - openLink: unikitexpo://${PARITY_ROUTE}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - launchApp:
+          permissions: {}
+      - extendedWaitUntil:
+          visible:
+            id: parity-route${PARITY_ROUTE}
+          timeout: 60000
+      - tapOn:
+          id: parity-route${PARITY_ROUTE}

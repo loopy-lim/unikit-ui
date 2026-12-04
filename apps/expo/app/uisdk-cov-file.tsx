@@ -4,7 +4,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { File } from "expo-file-system";
 import { fileInput } from "@ui-sdk/core/file-input";
 import {
-  setSdkElementFormMode,
   useSdkPart,
   useSdkPrimitive,
   type SdkPrimitiveInstance,
@@ -45,10 +44,6 @@ function PickedFile({
 }
 
 export default function FileCoverage() {
-  React.useLayoutEffect(() => {
-    setSdkElementFormMode(true);
-    return () => setSdkElementFormMode(false);
-  }, []);
   const [result, setResult] = React.useState("대기");
   const instance = useSdkPrimitive(fileInput, {
     maxSize: 4096,

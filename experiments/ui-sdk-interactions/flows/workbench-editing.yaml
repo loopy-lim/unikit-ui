@@ -1,0 +1,28 @@
+appId: com.anonymous.unikitexpo
+name: "Native controls: otp-input · pagination · password-input"
+---
+- launchApp:
+    permissions: {}
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open sdk-interaction-workbench
+- tapOn: Case otp-input
+- tapOn:
+    id: sdk-interaction-input
+- inputText: "123456"
+- assertVisible: otp-input = 123456
+- tapOn: Back to cases
+- tapOn: Case pagination
+- assertVisible: pagination = 1
+- tapOn: Next page
+- assertVisible: pagination = 2
+- tapOn: Previous page
+- assertVisible: pagination = 1
+- tapOn: Back to cases
+- tapOn: Case password-input
+- assertVisible: password-input = false
+- tapOn: Toggle password visibility
+- assertVisible: password-input = true
+- tapOn: Toggle password visibility
+- assertVisible: password-input = false

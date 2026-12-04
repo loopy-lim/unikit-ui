@@ -1,0 +1,27 @@
+appId: com.anonymous.unikitexpo
+name: UI SDK Accordion·Collapsible
+---
+- launchApp:
+    permissions: {}
+- extendedWaitUntil:
+    visible: "UI SDK Test Hub"
+    timeout: 60000
+- tapOn: "Open uisdk-disclosure"
+- extendedWaitUntil:
+    visible: "UI SDK · 열고 닫기"
+    timeout: 60000
+- assertVisible: "변경한 설정을 로그인한 기기에 반영해요."
+- assertNotVisible: "설정 백업은 하루에 한 번 저장돼요."
+- tapOn: "백업 주기"
+- assertVisible: "설정 백업은 하루에 한 번 저장돼요."
+- assertNotVisible: "변경한 설정을 로그인한 기기에 반영해요."
+- assertVisible:
+    text: "이전 설정 복원"
+    enabled: false
+- tapOn: "백업 주기"
+- assertNotVisible: "설정 백업은 하루에 한 번 저장돼요."
+- assertNotVisible: "테마와 알림 설정을 동기화해요."
+- tapOn: "동기화에 포함되는 설정"
+- assertVisible: "테마와 알림 설정을 동기화해요."
+- tapOn: "동기화에 포함되는 설정"
+- assertNotVisible: "테마와 알림 설정을 동기화해요."

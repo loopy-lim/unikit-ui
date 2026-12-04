@@ -1,0 +1,16 @@
+appId: com.anonymous.unikitexpo
+name: Switch·Segmented control — 값 왕복
+---
+- launchApp: { permissions: {} }
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open uisdk-press
+- tapOn: 스위치
+- assertVisible: 'switch onCheckedChange\(true\)'
+- tapOn: 스위치
+- assertVisible: 'switch onCheckedChange\(false\)'
+- tapOn: 구간 주
+- assertVisible: 'indicator.*value="week".*'
+- tapOn: 구간 월
+- assertVisible: 'indicator.*value="month".*'

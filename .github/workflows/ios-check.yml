@@ -9,7 +9,7 @@ on:
       - "apps/expo/**"
       - "fixtures/parity/**"
       - ".maestro/z-parity*.yaml"
-      - ".maestro/helpers/open-demo-link.yaml"
+      - ".maestro/helpers/open-parity-route.yaml"
       - ".github/workflows/ios-check.yml"
       - "bun.lock"
 
@@ -41,6 +41,9 @@ jobs:
 
       - name: 의존성 설치
         run: bun install --frozen-lockfile
+
+      - name: Stage the iOS parity test home
+        run: cp fixtures/parity/ios-test-home.tsx apps/expo/app/index.tsx
 
       - name: Expo iOS export (Hermes bundle smoke)
         working-directory: apps/expo
@@ -104,7 +107,7 @@ jobs:
           xcrun simctl install "$SIM_UDID" "$APP_PATH"
           xcrun simctl launch "$SIM_UDID" com.anonymous.unikitexpo
           sleep 10
-          xcrun simctl io "$SIM_UDID" screenshot ios-artifacts/ios-simulator-home.png
+          xcrun simctl io "$SIM_UDID" screenshot ios-artifacts/ios-parity-test-home.png
 
           xcrun simctl spawn "$SIM_UDID" launchctl list | grep -i unikitexpo > ios-artifacts/launchctl.txt || true
 

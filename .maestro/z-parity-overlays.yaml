@@ -2,9 +2,9 @@ appId: com.anonymous.unikitexpo
 name: 명시적 포털과 백드롭
 ---
 - runFlow:
-    file: helpers/open-demo-link.yaml
+    file: helpers/open-parity-route.yaml
     env:
-      DEMO_URL: unikitexpo:///parity-overlays
+      PARITY_ROUTE: /parity-overlays
 - extendedWaitUntil:
     visible: "직접 조합한 오버레이"
     timeout: 60000
@@ -33,9 +33,9 @@ name: 명시적 포털과 백드롭
     notVisible: "필터 닫기"
     timeout: 10000
 - runFlow:
-    file: helpers/open-demo-link.yaml
+    file: helpers/open-parity-route.yaml
     env:
-      DEMO_URL: unikitexpo:///component/calendar
+      PARITY_ROUTE: /component/calendar
 - extendedWaitUntil:
     visible: "선택일: 없음 — 날짜를 눌러 보세요"
     timeout: 60000

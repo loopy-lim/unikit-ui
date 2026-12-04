@@ -2,9 +2,9 @@ appId: com.anonymous.unikitexpo
 name: 공통 설정 화면
 ---
 - runFlow:
-    file: helpers/open-demo-link.yaml
+    file: helpers/open-parity-route.yaml
     env:
-      DEMO_URL: unikitexpo:///parity
+      PARITY_ROUTE: /parity
 - extendedWaitUntil:
     visible: "표시 설정"
     timeout: 60000

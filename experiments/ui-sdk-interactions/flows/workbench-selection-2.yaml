@@ -1,0 +1,45 @@
+appId: com.anonymous.unikitexpo
+name: "Native selection 2"
+---
+- launchApp:
+    permissions: {}
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open sdk-interaction-workbench
+- scrollUntilVisible:
+    element: Case rating
+    direction: DOWN
+- tapOn: Case rating
+- tapOn: Rate three stars
+- assertVisible: rating = 3
+- tapOn: Back to cases
+- scrollUntilVisible:
+    element: Case select
+    direction: DOWN
+- tapOn: Case select
+- tapOn: Open options
+- assertVisible: select = true / null
+- tapOn: Choose notes
+- assertVisible: select = false / notes
+- tapOn: Back to cases
+- scrollUntilVisible:
+    element: Case token-input
+    direction: DOWN
+- tapOn: Case token-input
+- tapOn: Remove mention
+- assertVisible: token-input = 1
+- tapOn: Back to cases
+- scrollUntilVisible:
+    element: Case tree
+    direction: DOWN
+- tapOn: Case tree
+- tapOn: Choose notes
+- assertVisible: tree = notes
+- tapOn: Back to cases
+- scrollUntilVisible:
+    element: Case waterfall
+    direction: DOWN
+- tapOn: Case waterfall
+- tapOn: Inspect trace
+- assertVisible: waterfall = trace
