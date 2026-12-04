@@ -8,9 +8,12 @@ name = 'HardwareKeysUITests'
 target = project.targets.find { |candidate| candidate.name == name }
 unless target
   target = project.new_target(:ui_test_bundle, name, :ios, '16.4')
-  source = project.main_group.new_file(File.join(__dir__, 'HardwareKeysUITests.swift'))
-  target.add_file_references([source])
   target.add_dependency(app)
+end
+Dir.glob(File.join(__dir__, '*UITests.swift')).sort.each do |path|
+  source = project.files.find { |reference| reference.real_path.to_s == path }
+  source ||= project.main_group.new_file(path)
+  target.add_file_references([source]) unless target.source_build_phase.files_references.include?(source)
 end
 target.build_configurations.each do |configuration|
   configuration.build_settings.merge!(

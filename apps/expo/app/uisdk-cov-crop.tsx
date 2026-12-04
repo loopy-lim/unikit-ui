@@ -3,6 +3,8 @@ import { Button, Image, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Image as SvgImage } from "react-native-svg";
 import { File, Paths } from "expo-file-system";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+import { useLocalSearchParams } from "expo-router";
 import {
   imageCropper,
   type ImageCropperState,
@@ -24,22 +26,36 @@ function Crop({ source }: { source: Source }) {
   const { crop } = snapshot as ImageCropperState;
   const scale = Math.min(1, 240 / source.width, 180 / source.height);
   const start = React.useRef({ x: 0, y: 0, pageX: 0, pageY: 0 });
-  const output = React.useRef<Svg>(null);
   const [status, setStatus] = React.useState("");
-  const save = () => {
-    if (!crop) return;
-    output.current?.toDataURL(
-      async (base64) => {
+  const [saving, setSaving] = React.useState(false);
+  const save = async () => {
+    if (!crop || saving) return;
+    setSaving(true);
+    try {
+      const context = ImageManipulator.manipulate(source.uri);
+      try {
+        context.crop({ originX: crop.x, originY: crop.y, width: crop.width, height: crop.height });
+        const image = await context.renderAsync();
         try {
-          const file = new File(Paths.cache, "unikit-51-crop.png");
-          await file.write(base64, { encoding: "base64" });
-          setStatus(`PNG 저장: ${crop.width}x${crop.height}`);
-        } catch (error) {
-          setStatus(String(error));
+          const result = await image.saveAsync({ format: SaveFormat.PNG });
+          const temporary = new File(result.uri);
+          try {
+            await temporary.copy(new File(Paths.cache, "unikit-51-crop.png"), { overwrite: true });
+          } finally {
+            await temporary.delete();
+          }
+          setStatus(`PNG 저장: ${result.width}x${result.height}`);
+        } finally {
+          image.release();
         }
-      },
-      { width: crop.width, height: crop.height },
-    );
+      } finally {
+        context.release();
+      }
+    } catch (error) {
+      setStatus(String(error));
+    } finally {
+      setSaving(false);
+    }
   };
   return (
     <View style={{ gap: 8 }}>
@@ -120,7 +136,6 @@ function Crop({ source }: { source: Source }) {
           </Text>
           <Button title="두 배 확대" onPress={() => instance.api.setZoom(2)} />
           <Svg
-            ref={output}
             width={Math.min(crop.width, 120)}
             height={(Math.min(crop.width, 120) * crop.height) / crop.width}
             viewBox={`${crop.x} ${crop.y} ${crop.width} ${crop.height}`}
@@ -131,7 +146,7 @@ function Crop({ source }: { source: Source }) {
               height={source.height}
             />
           </Svg>
-          <Button title="PNG 저장" onPress={save} />
+          <Button title="PNG 저장" disabled={saving} onPress={() => void save()} />
           <Text>{status}</Text>
         </>
       )}
@@ -140,10 +155,14 @@ function Crop({ source }: { source: Source }) {
 }
 
 export default function CropCoverage() {
+  const { folder } = useLocalSearchParams<{ folder?: string }>();
   const [source, setSource] = React.useState<Source | null>(null);
   const [error, setError] = React.useState("");
   const choose = async () => {
-    const pick = await File.pickFileAsync({ mimeTypes: ["image/png"] });
+    const pick = await File.pickFileAsync({
+      mimeTypes: ["image/png"],
+      initialUri: folder === "documents" ? Paths.document.uri : undefined,
+    });
     if (pick.canceled) return;
     if (pick.result.size > 1024 * 1024)
       throw Error("1 MiB 이하 PNG만 선택하세요");
