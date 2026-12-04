@@ -9,7 +9,7 @@ import {
 import type { SdkDocumentClass, SdkWindowClass } from "./ui-sdk-document";
 import { SdkCanvas } from "./ui-sdk-canvas";
 import { SdkResizeObserver, setSdkScrollOffset, type SdkScrollRequest } from "./ui-sdk-layout";
-import { appendSdkChildren, compareSdkTreePosition, findSdkDescendants, isSdkTreeMember, linkSdkElement, removeSdkElement, sdkMatchesSelector, sdkParentOf, sdkReachesDocument, sdkRootOf } from "./ui-sdk-tree";
+import { appendSdkChildren, compareSdkTreePosition, findSdkDescendants, isSdkTreeMember, linkSdkElement, removeSdkElement, replaceSdkContent, SdkTextNode, sdkMatchesSelector, sdkParentOf, sdkRootOf } from "./ui-sdk-tree";
 import { assertSdkObserverGlobalsReplaceable, replaceSdkObserver, sdkMutation, SdkMutationObserver } from "./ui-sdk-mutation";
 import {
   getSdkActiveElement,
@@ -124,6 +124,11 @@ export function sdkDispatch(target: SdkNode, event: SdkEvent, container?: SdkEle
   return finish();
 }
 
+function sdkReachesDocument(element: SdkElement): boolean {
+  const root = sdkRootOf(element);
+  return (element.ownerDocument?.body.contains(root) ?? false) || (!isSdkTreeMember(root) && sdkParts.has(root));
+}
+
 function isSdkBridgeTarget(target: SdkNode): boolean {
   return isSdkElement(target) && sdkParentOf(target) === undefined && sdkReachesDocument(target);
 }
@@ -186,12 +191,9 @@ export function bindSdkPart(
       element,
       unbind() {
         if (getSdkActiveElement() === element) sdkSetFocus(null);
+        element.remove();
         sdkParts.delete(element);
-        try {
-          bindRef(null);
-        } finally {
-          element.remove();
-        }
+        bindRef(null);
       },
     };
   } finally {
@@ -212,7 +214,7 @@ export class SdkElement extends SdkEventTarget {
 
   get isConnected() {
     const root = sdkRootOf(this);
-    return (this.ownerDocument?.body.contains(root) ?? false) || (!isSdkTreeMember(root) && sdkElementConnected());
+    return (this.ownerDocument?.body.contains(root) ?? false) || (!isSdkTreeMember(root) && sdkParts.has(root) && sdkElementConnected());
   }
 
   nodeType = 1;
@@ -392,24 +394,24 @@ export class SdkElement extends SdkEventTarget {
   }
 
   readonly children: SdkElement[] = [];
+  #text: SdkTextNode | null = null;
   get textNode() {
-    const text = this.text;
-    return text ? { nodeType: 3 as const, parentElement: this, nodeValue: text, textContent: text, data: text } : null;
+    return this.#text;
   }
   get childNodes() {
-    const text = this.textNode;
-    return text ? [text, ...this.children] : this.children;
+    return this.#text ? [this.#text, ...this.children] : this.children;
   }
   append(...children: SdkElement[]) { appendSdkChildren(this, children); }
   remove() { removeSdkElement(this); }
-  private text = "";
-  get textContent() { return this.text; }
+  get textContent() {
+    return (this.#text?.data ?? "") + this.children.map(child => child.textContent).join("");
+  }
   set textContent(text: string) {
-    for (const child of [...this.children]) removeSdkElement(child);
-    if (this.text === text) return;
-    this.text = text;
-    sdkMutation({ target: this, type: "characterData" });
-    if (text && this.hasAttribute("data-ui-sdk-announcer") && this.isConnected) this.ownerDocument.publishAnnouncement(text);
+    const next = text === "" ? null : new SdkTextNode(this, text);
+    if (next?.data === this.#text?.data && this.children.length === 0) return;
+    replaceSdkContent(this, this.#text, next);
+    this.#text = next;
+    if (next && this.hasAttribute("data-ui-sdk-announcer") && this.isConnected) this.ownerDocument.publishAnnouncement(next.data);
   }
 
   checkVisibility() {

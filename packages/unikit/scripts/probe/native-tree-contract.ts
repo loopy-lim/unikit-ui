@@ -256,6 +256,141 @@ async function textContentReplacesChildren() {
   instance.destroy();
 }
 
+async function implicitSlotChildren() {
+  const instances = ["tree-host-append", "tree-guest-append", "tree-host-link", "tree-guest-link"].map(id => unwatched(() => label({ id })));
+  for (const instance of instances) keep(instance);
+  const bound = instances.map(instance => {
+    const part = instance.part("root", {}, true);
+    commit(part, {});
+    return bindSdkPart(part, {}, attrs(part, {}, instance.get()));
+  });
+  const [appendHost, appendGuest, linkHost, linkGuest] = bound.map(binding => binding.element);
+  const state = (host: SdkElement, guest: SdkElement) => [host.isConnected, guest.isConnected, host.parentNode === SdkDocument.body, host.getRootNode() === SdkDocument];
+  try {
+    assert.deepEqual(state(appendHost, appendGuest), [true, true, true, true]);
+    appendHost.focus();
+    appendHost.append(appendGuest);
+    assert.deepEqual([state(appendHost, appendGuest), SdkDocument.activeElement], [[true, true, true, true], appendHost]);
+    appendGuest.focus();
+    assert.equal(SdkDocument.activeElement, appendGuest);
+    appendGuest.blur();
+    linkHost.focus();
+    linkGuest.parentElement = linkHost;
+    assert.deepEqual([state(linkHost, linkGuest), SdkDocument.activeElement], [[true, true, true, true], linkHost]);
+    linkGuest.focus();
+    assert.equal(SdkDocument.activeElement, linkGuest);
+    linkHost.remove();
+    assert.deepEqual([linkHost.isConnected, linkGuest.isConnected, linkGuest.getRootNode()], [false, false, linkHost]);
+  } finally {
+    for (const binding of bound.reverse()) binding.unbind();
+    for (const instance of instances.reverse()) {
+      release(instance);
+      instance.destroy();
+    }
+  }
+}
+
+async function transientObserverLifecycle() {
+  const record = (entry: { type: string; target: SdkElement; attributeName?: string }) => `${entry.type}:${entry.target.id}:${entry.attributeName ?? ""}`;
+  const mount = () => {
+    const parent = new SdkElement("section"), child = new SdkElement("div");
+    parent.id = "tree-parent";
+    child.id = "tree-child";
+    SdkDocument.body.append(parent);
+    parent.append(child);
+    return { parent, child };
+  };
+  {
+    const { parent, child } = mount();
+    const delivered: string[] = [];
+    const observer = new SdkWindow.MutationObserver(records => delivered.push(...records.map(record)));
+    observer.observe(parent, { subtree: true, childList: true, attributes: true });
+    child.remove();
+    observer.disconnect();
+    child.setAttribute("data-phase", "after-disconnect");
+    await settle();
+    assert.deepEqual(delivered, []);
+    parent.remove();
+  }
+  {
+    const { parent, child } = mount();
+    const observer = new SdkWindow.MutationObserver(() => {});
+    observer.observe(parent, { subtree: true, childList: true, attributes: true });
+    child.remove();
+    observer.observe(parent, { childList: true, subtree: false });
+    child.setAttribute("data-phase", "after-reobserve");
+    assert.deepEqual(observer.takeRecords().map(record), ["childList:tree-parent:"]);
+    observer.disconnect();
+    parent.remove();
+    await settle();
+  }
+  {
+    const { parent, child } = mount();
+    const delivered: string[][] = [];
+    const observer = new SdkWindow.MutationObserver(records => {
+      delivered.push(records.map(record));
+      child.setAttribute("data-phase", "inside-callback");
+    });
+    observer.observe(parent, { subtree: true, childList: true, attributes: true });
+    child.remove();
+    await settle();
+    assert.deepEqual(delivered, [["childList:tree-parent:"]]);
+    observer.disconnect();
+    parent.remove();
+  }
+}
+
+async function focusoutOnRemoval() {
+  const root = new SdkElement("section"), button = new SdkElement("button");
+  SdkDocument.body.append(root);
+  root.append(button);
+  button.focus();
+  const events: string[] = [];
+  for (const [name, target] of [["button", button], ["root", root], ["document", SdkDocument], ["window", SdkWindow]] as const) {
+    target.addEventListener("focusout", () => events.push(name));
+  }
+  button.remove();
+  assert.deepEqual([SdkDocument.activeElement, events], [null, ["button", "root", "document", "window"]]);
+  root.remove();
+}
+
+async function crossParentMove() {
+  const root = new SdkElement("main"), one = new SdkElement("section"), two = new SdkElement("section"), button = new SdkElement("button");
+  SdkDocument.body.append(root);
+  root.append(one, two);
+  one.append(button);
+  button.focus();
+  assert.equal(SdkDocument.activeElement, button);
+  two.append(button);
+  assert.deepEqual([SdkDocument.activeElement, button.parentNode, one.children], [null, two, []]);
+  button.focus();
+  assert.equal(SdkDocument.activeElement, button);
+  button.blur();
+  root.remove();
+}
+
+async function textContentRecords() {
+  const outer = new SdkElement("section"), child = new SdkElement("span");
+  outer.id = "tree-outer";
+  SdkDocument.body.append(outer);
+  const observed: { type: string; added: string[]; removed: string[] }[] = [];
+  const observer = new SdkWindow.MutationObserver(records => {
+    for (const record of records) observed.push({ type: record.type, added: [...record.addedNodes ?? []].map(node => node.textContent), removed: [...record.removedNodes ?? []].map(node => node.textContent) });
+  });
+  observer.observe(outer, { childList: true, characterData: true, subtree: true });
+  outer.textContent = "outer";
+  child.textContent = "inner";
+  outer.append(child);
+  await settle();
+  assert.deepEqual([outer.textContent, observed], ["outerinner", [{ type: "childList", added: ["outer"], removed: [] }, { type: "childList", added: ["inner"], removed: [] }]]);
+  observed.length = 0;
+  outer.textContent = "replacement";
+  await settle();
+  assert.deepEqual([outer.textContent, outer.children.length, observed], ["replacement", 0, [{ type: "childList", added: ["replacement"], removed: ["outer", "inner"] }]]);
+  observer.disconnect();
+  outer.remove();
+}
+
 async function observerScope() {
   const container = new SdkElement("main"), component = new SdkElement("section");
   SdkDocument.body.append(container);
@@ -298,8 +433,13 @@ const tabsScenarios: Record<string, (s: TabsKit) => Promise<void>> = {
 
 const elementScenarios: Record<string, () => Promise<void>> = {
   "linked-leaf": linkedLeaf,
+  "implicit-slot-children": implicitSlotChildren,
   "detached-label-root": detachedLabelRoot,
   "text-content-replaces": textContentReplacesChildren,
+  "text-content-records": textContentRecords,
+  "transient-observer-lifecycle": transientObserverLifecycle,
+  "focusout-on-removal": focusoutOnRemoval,
+  "cross-parent-move": crossParentMove,
   "observer-scope": observerScope,
 };
 
