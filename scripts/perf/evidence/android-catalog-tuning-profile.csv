@@ -1,0 +1,29 @@
+variant,thread,event,occurrences,inclusive_ms
+group-21-rebuild,RenderThread,DrawFrames,116,365.300000
+group-21-rebuild,mous.unikitexpo,traversal,116,74.200000
+group-21-rebuild,mous.unikitexpo,input,69,27.600000
+group-21-rebuild,mous.unikitexpo,ReactScrollView.onScrollChanged,125,16.600000
+group-21-rebuild,mous.unikitexpo,Record View#draw(),116,12.000000
+group-21-rebuild,mous.unikitexpo,MountItemDispatcher::mountViews mountItems to execute,94,2.700000
+group-21-rebuild,mous.unikitexpo,IntBufferBatchMountItem::mountViews,94,1.700000
+group-5,RenderThread,DrawFrames,117,333.500000
+group-5,mous.unikitexpo,traversal,117,74.900000
+group-5,mous.unikitexpo,input,70,26.300000
+group-5,mous.unikitexpo,MountItemDispatcher::mountViews mountItems to execute,95,21.200000
+group-5,mous.unikitexpo,IntBufferBatchMountItem::mountViews,108,20.200000
+group-5,mous.unikitexpo,Record View#draw(),117,16.800000
+group-5,mous.unikitexpo,ReactScrollView.onScrollChanged,126,15.400000
+row-21,RenderThread,DrawFrames,118,1753.600000
+row-21,mous.unikitexpo,traversal,118,1603.300000
+row-21,mous.unikitexpo,input,68,19.000000
+row-21,mous.unikitexpo,ReactScrollView.onScrollChanged,121,11.500000
+row-21,mous.unikitexpo,Record View#draw(),118,9.600000
+row-21,mous.unikitexpo,MountItemDispatcher::mountViews mountItems to execute,90,2.100000
+row-21,mous.unikitexpo,IntBufferBatchMountItem::mountViews,88,1.400000
+row-5-rebuilt,RenderThread,DrawFrames,115,1765.000000
+row-5-rebuilt,mous.unikitexpo,traversal,115,952.200000
+row-5-rebuilt,mous.unikitexpo,MountItemDispatcher::mountViews mountItems to execute,87,56.600000
+row-5-rebuilt,mous.unikitexpo,IntBufferBatchMountItem::mountViews,104,50.900000
+row-5-rebuilt,mous.unikitexpo,Record View#draw(),115,47.300000
+row-5-rebuilt,mous.unikitexpo,input,64,46.800000
+row-5-rebuilt,mous.unikitexpo,ReactScrollView.onScrollChanged,123,32.000000

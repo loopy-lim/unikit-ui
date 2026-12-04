@@ -386,6 +386,7 @@ shadcn 카탈로그 잔여 33종을 전량 이식해 UniKit UI는 61종 전부�
 - **등장/퇴장 애니메이션은 마운트/언마운트 즉시 전환**이에요(`data-[state]` 셀렉터가 없는 네이티브에서 재현 불가 — 로드맵). 웹 전용 효과는 역시 `web:` 접두 클래스예요.
 - **브리지 프리미티브가 확장됐어요.** Select(웹 진짜 `<select>`)·ScrollView(웹 overflow div)·useDrag(웹 PointerEvent / 네이티브 PanResponder)·measure 계약이 추가됐고, BridgeRole에 table·grid·listbox·dialog 등이 포함됐어요.
 - **`chart`는 npm 루트에서 제외**돼요. `@unikit-bridge/ui/chart`는 `ChartContainer` 등 선언형 컴포넌트와 기존 그리기 프리미티브를 제공해요. 그리기 프리미티브만 필요하면 `@unikit-bridge/ui/chart/primitives`를 써요(네이티브에서 `react-native-svg` 선택 peer). 소스를 직접 편집할 때는 레지스트리로 복사할 수 있어요. 원본과의 차이는 [호환 범위](parity.md)를 확인하세요.
+- `ChartContainer`의 `gestureDriver`는 선택 사항이에요. `ChartGestureDriver`의 `Surface`는 제스처가 정상 종료되면 플롯 로컬 좌표를 넘기고, `Selection`은 화면의 선택 영역을 그려요. 앱에서 드라이버를 제공하지 않으면 기존 제스처를 써요. Expo의 부하 검사는 [별도 화면](../scripts/perf/README.md#android-차트-브러시-js-부하)에서 이 경로를 사용해요.
 - **`form`은 react-hook-form 선택 peer**예요(설치 시 연동, 미설치 시 타입만 노출).
 
 ### 오버레이·모달 7종
@@ -555,7 +556,7 @@ import { MarkdownEditor } from "@unikit-bridge/ui/editor";
 | `minHeight` | `number` | `autoHeight`일 때의 최소 높이(dp). 기본 160 |
 | `className` | `string` | 루트 래퍼 추가 클래스 |
 
-ref(`MarkdownEditorHandle`)는 `setMarkdown(markdown)`(문서 교체 — 히스토리 초기화, `onChange` 미발화), `runFormat(format)`(bold·h1 등 9종 토글), `runCommand("undo"|"redo")` 세 가지예요. 포맷·명령 값은 `EditorToolbar`와 같은 `EDITOR_FORMATS` 계약을 공유해요.
+ref(`MarkdownEditorHandle`)의 기본 메서드는 `setMarkdown(markdown)`(문서 교체 — 히스토리 초기화, `onChange` 미발화), `runFormat(format)`(bold·h1 등 9종 토글), `runCommand("undo"|"redo")`예요. 포맷·명령 값은 `EditorToolbar`와 같은 `EDITOR_FORMATS` 계약을 공유해요. `synchronize()`는 미처리 입력을 반영한 뒤 `Promise<boolean>`으로 알려줘요. IME 조합 중이거나 준비된 편집기가 응답하지 않으면 `false`를 반환해요. 화면을 닫기 전에 호출할 수 있지만 파일 저장은 앱이 담당해요.
 
 ### 성능 계약
 
