@@ -11,9 +11,15 @@ Android API 35 x86_64 에뮬레이터와 내부 macOS VM의 iPhone 17(iOS 26.0) 
 
 두 플랫폼에서 화면 조작을 통과한 항목은 36종이에요. 여기에는 실제 Expo 데모와 SDK 슬롯에 연결한 테스트 전용 네이티브 버튼·입력이 포함돼요. 합성 이벤트는 화면 조작 수치에 합산하지 않아요.
 
-## TODO
+## 후속 검증
 
-[GitHub 이슈 #51](https://github.com/loopy-lim/unikit-ui/issues/51)에서 후속 작업을 추적해요.
+[GitHub 이슈 #51](https://github.com/loopy-lim/unikit-ui/issues/51)의 후속 결과는 [기기별 근거](../../docs/sdd/issue-51-native-interaction-followup.md)와 [재현 절차](coverage/README.md)에 기록해요.
+
+- Tabs와 Slider는 Android·iPhone에서 수정 후 통과했어요. Slider의 시스템 제스처 취소는 iPhone에서, Android는 SDK 합성 취소만 확인했어요. Number Input의 증가·감소와 확정은 두 시뮬레이터에서 통과했고 [실험 PR #54](https://github.com/loopy-lim/unikit-ui/pull/54)는 아직 미병합이에요.
+- Android의 후속 흐름 10개를 통과했어요. iPhone에서 시스템 파일 선택과 PNG 저장, 하드웨어 키를 이용한 Timeline·Toolbar 초점 이동과 Trigger Menu 중간 입력을 확인했어요. Android와 iPhone에서 내보낸 PNG는 원본의 80×60 영역과 일치했어요.
+- IME 조합 중 추천을 억제하는 SDK 계약은 통과했지만, Expo의 RN TextInput 어댑터는 네이티브 IME 조합을 SDK에 전달하지 않아요. 이 경로를 통과로 집계하지 않아요.
+
+## 최초 검증에서 남긴 항목
 
 | 항목 | Android | iPhone 17 | 후속 검증 |
 |---|---|---|---|

@@ -27,6 +27,14 @@ bash experiments/ui-sdk-interactions/coverage/ios.sh SIMULATOR_UDID /absolute/pa
 
 `ios.sh`는 플랫폼 접미사가 없는 흐름을 먼저 돌고, 이어서 슬라이더 시스템 취소를 확인해요. `slider-cancel-swipe-ios.yaml`의 20초 드래그가 진행되는 동안 `CANCEL_DELAY`(기본 15초) 뒤에 설정 앱을 열고, 앱으로 돌아와 `slider-cancel-done-ios.yaml`이 끊긴 지점의 값과 `drag` 확정을 검사해요. 드래그가 끝까지 닿으면 값이 100이라 검사가 실패해요.
 
+`crop-ios.sh`는 iPhone 17의 영문 시스템 선택기에서 PNG 선택부터 저장까지 별도로 실행해요. `android.sh`와 같은 160×120 좌표 PNG를 입력으로 주세요. 스크립트가 파일 공유를 켠 앱 사본을 설치하고 Documents에 파일 하나를 준비해요. 시스템 선택기는 아이콘 보기에서 첫 번째 칸을 눌러요. 내보낸 PNG가 80×60인지, 원본의 `(80, 30)` 영역과 픽셀이 일치하는지, 두 오프셋 대조군이 실패하는지 검사해요. 이미지 내보내기 모듈이 포함되도록 기존 앱을 재사용하지 말고 다시 빌드해요.
+
+```bash
+magick -size 160x120 xc:black -colorspace sRGB -channel R -fx 'i/255' \
+  -channel G -fx 'j/255' +channel -depth 8 unikit-crop.png
+bash experiments/ui-sdk-interactions/coverage/crop-ios.sh "$SIM_UDID" "$SIM_APP" unikit-crop.png "$OUT"
+```
+
 `file-ios.yaml`은 iPhone 17의 영문 시스템 선택기에서 별도로 실행해요. 테스트 앱 사본의 `Info.plist`에 `UIFileSharingEnabled`와 `LSSupportsOpeningDocumentsInPlace`를 켠 뒤 설치해요. `xcrun simctl get_app_container "$SIM_UDID" com.anonymous.unikitexpo data`로 얻은 경로의 `Documents`에 내용이 `unikit native picker 51`인 `unikit-51.txt`를 넣어요. 선택기에서 이 앱 폴더를 열어 목록을 아이콘 보기로 맞추고 파일을 첫 번째 칸에 두세요. iOS의 선택기 트리가 파일 항목을 노출하지 않아 이 흐름은 첫 칸을 눌러 파일 내용으로 결과를 확인해요. 제품 빌드에는 파일 공유 설정을 추가하지 않아요.
 
 | 흐름 | 검증하는 결과 |
@@ -55,6 +63,6 @@ bash experiments/ui-sdk-interactions/coverage/ios.sh SIMULATOR_UDID /absolute/pa
 | 플랫폼 공통 흐름 6종 | 통과 | 통과 |
 | 슬라이더 시스템 취소 | 합성 취소만 확인 | 통과(값 80에서 확정) |
 
-- iOS File Input은 시스템 선택기 취소·선택·내용 읽기·제거를 통과했어요. Image Cropper는 시스템 선택기까지 열렸지만 PNG 선택을 자동화하지 못해 iOS의 드래그·내보내기는 미검증이에요.
-- Maestro는 iOS에서 `pressKey`에 방향키·Tab을 받지 않고(`Parsing Failed`), 입력란의 7% 지점을 눌러 커서를 옮긴 시도도 끝 위치를 유지했어요. 그래서 문자열 중간 커서와 Tab 초점 이동은 Android에서만 확인했어요. iOS의 하드웨어 키 경로는 `experiments/ui-sdk-hwkeys`의 키 호스트로 별도 확인하고 Timeline·Toolbar의 iOS 초점 이동은 미검증이에요.
-- 현재 Trigger Menu 테스트 어댑터는 IME 조합 상태를 SDK에 전달하지 않아요. 조합 중 메뉴 열림 억제와 조합 완료 후 재개는 지원 범위에 포함하지 않아요.
+- iOS File Input은 시스템 선택기 취소·선택·내용 읽기·제거를 통과했어요. Image Cropper도 실제 시스템 선택기에서 PNG를 고르고 확대·드래그한 뒤 저장했어요. Android와 iOS 모두 원본 80×60 영역과 일치했어요.
+- Maestro 대신 [iOS XCTest](../../ui-sdk-hwkeys/README.md)의 `CoverageUITests`가 실제 방향키로 Trigger Menu의 문자열 중간 커서를 옮기고, Tab과 Shift+Tab으로 Timeline·Toolbar 사이의 초점을 움직여요.
+- `bun test experiments/ui-sdk-gestures/trigger-ime.test.ts`는 SDK가 조합 중 추천을 억제하고 확정 입력 뒤에만 추천을 여는 계약을 확인해요. RN 0.88 TextInput은 iOS·Android에서 조합 상태를 JS에 전달하지 않아, 현재 네이티브 어댑터는 조합 중 억제·확정 후 재개를 지원하지 않아요.

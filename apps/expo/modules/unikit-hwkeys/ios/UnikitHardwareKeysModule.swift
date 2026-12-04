@@ -12,6 +12,10 @@ public final class UnikitHardwareKeysModule: Module {
         view.capturedKeys = Set(keys)
       }
 
+      Prop("captureShiftTab") { (view: HardwareKeyHostView, capture: Bool?) in
+        view.captureShiftTab = capture ?? true
+      }
+
       Prop("autoFocus") { (view: HardwareKeyHostView, autoFocus: Bool?) in
         view.autoFocus = autoFocus == true
       }
@@ -26,6 +30,7 @@ final class HardwareKeyHostView: ExpoView, UIGestureRecognizerDelegate {
   let onHardwareBlur = EventDispatcher()
 
   var capturedKeys: Set<String> = []
+  var captureShiftTab = true
   var autoFocus = false {
     didSet {
       if autoFocus && !oldValue { requestInitialFocus() }
@@ -99,7 +104,8 @@ final class HardwareKeyHostView: ExpoView, UIGestureRecognizerDelegate {
     for press in presses {
       guard isFirstResponder, let key = press.key, let name = Self.keyName(key.keyCode),
             capturedKeys.contains(name),
-            key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty else { continue }
+            key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty,
+            captureShiftTab || key.keyCode != .keyboardTab || !key.modifierFlags.contains(.shift) else { continue }
       capturedPresses.insert(press)
       unhandled.remove(press)
       onHardwareKeyDown(Self.payload(key, name: name))

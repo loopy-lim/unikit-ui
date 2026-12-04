@@ -14,6 +14,7 @@ type Handlers = {
 
 type NativeProps = {
   capturedKeys: readonly string[];
+  captureShiftTab?: boolean;
   autoFocus?: boolean;
   onHardwareKeyDown?: (event: KeyEvent) => void;
   onHardwareKeyUp?: (event: KeyEvent) => void;
@@ -37,10 +38,12 @@ const receiveKey = (handler: Handlers["onKeyDown"]) => handler
 
 function SdkHardwareKeyHost({
   keys,
+  captureShiftTab,
   autoFocus,
   children,
 }: {
   keys: readonly string[];
+  captureShiftTab?: boolean;
   autoFocus?: boolean;
   children: ReactElement<Handlers>;
 }) {
@@ -49,6 +52,7 @@ function SdkHardwareKeyHost({
   return (
     <NativeHost
       capturedKeys={keys}
+      captureShiftTab={captureShiftTab}
       autoFocus={autoFocus}
       onHardwareKeyDown={receiveKey(onKeyDown)}
       onHardwareKeyUp={receiveKey(onKeyUp)}
@@ -62,9 +66,14 @@ function SdkHardwareKeyHost({
 
 type RoutedKeys = Pick<Handlers, "onKeyUp"> & { keys: readonly string[] };
 
-export function HardwareKeyPressable({ keys, ...props }: ComponentProps<typeof Pressable> & RoutedKeys) {
+export function HardwareKeyPressable({
+  keys,
+  captureShiftTab,
+  autoFocus,
+  ...props
+}: ComponentProps<typeof Pressable> & RoutedKeys & { autoFocus?: boolean; captureShiftTab?: boolean }) {
   return (
-    <SdkHardwareKeyHost keys={keys}>
+    <SdkHardwareKeyHost keys={keys} captureShiftTab={captureShiftTab} autoFocus={autoFocus}>
       <Pressable {...props} />
     </SdkHardwareKeyHost>
   );
