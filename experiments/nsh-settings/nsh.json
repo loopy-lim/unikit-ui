@@ -1,0 +1,8 @@
+{
+  "name": "UniKit Settings",
+  "id": "dev.unikit.nshsettings",
+  "version": "0.1.0",
+  "build": 1,
+  "entry": "App.tsx",
+  "appearance": "light"
+}

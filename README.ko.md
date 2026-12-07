@@ -132,6 +132,8 @@ unikit-ui/
 ├── apps/expo/           # Expo 데모(쇼케이스·블록, uniwind)
 ├── apps/web/            # Next.js 데모(랜딩·/components·/blocks·레지스트리 /r/)
 ├── packages/unikit/     # @unikit-bridge/ui (src + registry + registry.json)
+├── packages/a2ui/       # @unikit-bridge/a2ui (비공개 공용 화면 계약)
+├── experiments/nsh-settings/  # NSH 실행 및 OTA 검증 예제
 ├── docs/                # 사용법·설치·로드맵·SDD
 ├── shadcn-ref/          # 이식 원본(수정 금지)
 └── AGENTS.md            # 에이전트·기여자 지침
@@ -149,6 +151,7 @@ unikit-ui/
 | [docs/roadmap-components.md](docs/roadmap-components.md) | 이식 이력·미지원 로드맵·경쟁 현황 |
 | [docs/expo-go.md](docs/expo-go.md) | 스마트폰 Expo Go 실물 확인 |
 | [packages/unikit/README.md](packages/unikit/README.md) | npm 패키지 문서(영어) |
+| [packages/a2ui/README.md](packages/a2ui/README.md) | React Web·NSH에서 같은 A2UI 화면을 쓰는 내부 예제 |
 | [packages/unikit/docs/tokens.md](packages/unikit/docs/tokens.md) | 토큰 카탈로그(자동 생성) |
 | [llms.txt](llms.txt) | AI 도구용 요약 |
 | [AGENTS.md](AGENTS.md) | 기여·검증·이식 규칙 |
