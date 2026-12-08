@@ -45,17 +45,25 @@ function parentDivClassBefore(markup: string, marker: string): string[] {
   return classTokens(matches[matches.length - 1]?.[1]);
 }
 
-function elementClassByTestId(markup: string, testId: string): string[] {
-  const escaped = testId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function elementClassByAttr(
+  markup: string,
+  attr: string,
+  value: string,
+): string[] {
+  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const forward = new RegExp(
-    `<div\\b[^>]*data-testid="${escaped}"[^>]*class="([^"]*)"`,
+    `<div\\b[^>]*${attr}="${escaped}"[^>]*class="([^"]*)"`,
   );
   const reverse = new RegExp(
-    `<div\\b[^>]*class="([^"]*)"[^>]*data-testid="${escaped}"`,
+    `<div\\b[^>]*class="([^"]*)"[^>]*${attr}="${escaped}"`,
   );
   const match = markup.match(forward) ?? markup.match(reverse);
   expect(match).not.toBeNull();
   return classTokens(match?.[1]);
+}
+
+function elementClassByTestId(markup: string, testId: string): string[] {
+  return elementClassByAttr(markup, "data-testid", testId);
 }
 
 describe("flex-row content column min-w-0 flex-1 contract", () => {
@@ -72,7 +80,9 @@ describe("flex-row content column min-w-0 flex-1 contract", () => {
 
       const rootClasses = elementClassByTestId(markup, "alert-root");
       expect(rootClasses).toContain("flex-row");
-      expect(markup).toContain("shrink-0");
+
+      const iconWrapperClasses = elementClassByAttr(markup, "aria-hidden", "true");
+      expect(iconWrapperClasses).toContain("shrink-0");
 
       const contentClasses = parentDivClassBefore(markup, "연결 상태");
       expect(contentClasses).toContain("flex");
@@ -198,5 +208,27 @@ describe("flex-row content column min-w-0 flex-1 contract", () => {
     expect(contentClasses).toContain("flex-col");
     expect(contentClasses).toContain("min-w-0");
     expect(contentClasses).toContain("flex-1");
+  });
+
+  test("FieldContent omits flex-1 in vertical Field to avoid vertical flex-basis collapse", () => {
+    const markup = renderToStaticMarkup(
+      createElement(
+        Field,
+        { testID: "field-vertical-root" },
+        createElement(
+          FieldContent,
+          { testID: "field-vertical-content" },
+          createElement(FieldTitle, null, "팀 이름"),
+          createElement(FieldDescription, null, "언제든 바꿀 수 있어요."),
+        ),
+      ),
+    );
+
+    expect(elementClassByTestId(markup, "field-vertical-root")).toContain("flex-col");
+
+    const contentClasses = elementClassByTestId(markup, "field-vertical-content");
+    expect(contentClasses).toContain("flex-col");
+    expect(contentClasses).toContain("min-w-0");
+    expect(contentClasses).not.toContain("flex-1");
   });
 });
