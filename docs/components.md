@@ -386,6 +386,7 @@ shadcn 카탈로그 잔여 33종을 전량 이식해 UniKit UI는 61종 전부�
 - **등장/퇴장 애니메이션은 마운트/언마운트 즉시 전환**이에요(`data-[state]` 셀렉터가 없는 네이티브에서 재현 불가 — 로드맵). 웹 전용 효과는 역시 `web:` 접두 클래스예요.
 - **브리지 프리미티브가 확장됐어요.** Select(웹 진짜 `<select>`)·ScrollView(웹 overflow div)·useDrag(웹 PointerEvent / 네이티브 PanResponder)·measure 계약이 추가됐고, BridgeRole에 table·grid·listbox·dialog 등이 포함됐어요.
 - **`chart`는 npm 루트에서 제외**돼요. `@unikit-bridge/ui/chart`는 `ChartContainer` 등 선언형 컴포넌트와 기존 그리기 프리미티브를 제공해요. 그리기 프리미티브만 필요하면 `@unikit-bridge/ui/chart/primitives`를 써요(네이티브에서 `react-native-svg` 선택 peer). 소스를 직접 편집할 때는 레지스트리로 복사할 수 있어요. 원본과의 차이는 [호환 범위](parity.md)를 확인하세요.
+- `ChartContainer`의 `gestureDriver`는 선택 사항이에요. `ChartGestureDriver`의 `Surface`는 제스처가 정상 종료되면 플롯 로컬 좌표를 넘기고, `Selection`은 화면의 선택 영역을 그려요. 앱에서 드라이버를 제공하지 않으면 기존 제스처를 써요. Expo의 부하 검사는 [별도 화면](../scripts/perf/README.md#android-차트-브러시-js-부하)에서 이 경로를 사용해요.
 - **`form`은 react-hook-form 선택 peer**예요(설치 시 연동, 미설치 시 타입만 노출).
 
 ### 오버레이·모달 7종
@@ -555,7 +556,7 @@ import { MarkdownEditor } from "@unikit-bridge/ui/editor";
 | `minHeight` | `number` | `autoHeight`일 때의 최소 높이(dp). 기본 160 |
 | `className` | `string` | 루트 래퍼 추가 클래스 |
 
-ref(`MarkdownEditorHandle`)는 `setMarkdown(markdown)`(문서 교체 — 히스토리 초기화, `onChange` 미발화), `runFormat(format)`(bold·h1 등 9종 토글), `runCommand("undo"|"redo")` 세 가지예요. 포맷·명령 값은 `EditorToolbar`와 같은 `EDITOR_FORMATS` 계약을 공유해요.
+ref(`MarkdownEditorHandle`)의 기본 메서드는 `setMarkdown(markdown)`(문서 교체 — 히스토리 초기화, `onChange` 미발화), `runFormat(format)`(bold·h1 등 9종 토글), `runCommand("undo"|"redo")`예요. 포맷·명령 값은 `EditorToolbar`와 같은 `EDITOR_FORMATS` 계약을 공유해요. `synchronize()`는 미처리 입력을 반영한 뒤 `Promise<boolean>`으로 알려줘요. IME 조합 중이거나 준비된 편집기가 응답하지 않으면 `false`를 반환해요. 화면을 닫기 전에 호출할 수 있지만 파일 저장은 앱이 담당해요.
 
 ### 성능 계약
 
@@ -606,21 +607,21 @@ UniKit UI의 모든 색은 CSS 변수 토큰이에요. 값의 단일 출처는 `
 import { UnikitThemeProvider, useUnikitTheme } from "@unikit-bridge/ui";
 
 // 앱 루트
-<UnikitThemeProvider>
+<UnikitThemeProvider defaultPreset="zinc">
   <App />
 </UnikitThemeProvider>
 
 // 컴포넌트 안에서
-const { colorScheme, toggleColorScheme, setColorScheme } = useUnikitTheme();
+const { colorScheme, toggleColorScheme, setColorScheme, preset, setPreset } = useUnikitTheme();
 ```
 
-전환은 각 플랫폼의 스타일링 엔진에 바인딩돼요 — 웹은 `<html>` 요소의 `.dark` 클래스 토글(표준 Tailwind dark 변형), 네이티브는 uniwind `Uniwind.setTheme()`(시스템 다이얼로그까지 앱 테마를 따르게 해요). 이 패키지(Provider)는 레지스트리에 포함되지 않아서, 복사본 사용자는 토큰 CSS 변수 + `.dark` 클래스로 테마를 다뤄요.
+전환은 각 플랫폼의 스타일링 엔진에 바인딩돼요 — 웹은 `<html>` 요소의 `.dark` 클래스 토글(표준 Tailwind dark 변형)과 런타임 CSS 변수, 네이티브는 uniwind `Uniwind.setTheme()`(시스템 다이얼로그까지 앱 테마를 따르게 해요)과 프리셋 토큰 오버라이드예요. `defaultPreset`·`setPreset("zinc"|"blue"|"emerald"|"amber")`로 웹·RN 양쪽에서 색 프리셋을 전환할 수 있어요(Expo 아이콘·차트·네이티브 에디터 포함). 이 패키지(Provider)는 레지스트리에 포함되지 않아서, 복사본 사용자는 토큰 CSS 변수 + `.dark` 클래스로 테마를 다뤄요.
 
-### 토큰 목록 (색 19종 + radius)
+### 토큰 목록 (시맨틱 색 19종 + 차트 색 5종 + radius)
 
-토큰 20종의 라이트/다크 **값 전체는 생성 카탈로그 [packages/unikit/docs/tokens.md](../packages/unikit/docs/tokens.md)를 보세요.** 이 문서에는 역할 구조만 요약해요 — 값 사본이 여러 곳에 있으면 어느 순간 어긋나는(드리프트) 위험이 생겨서, 기계 검사되는 카탈로그 한 곳에만 값을 둬요.
+토큰 25종의 라이트/다크 **값 전체는 생성 카탈로그 [packages/unikit/docs/tokens.md](../packages/unikit/docs/tokens.md)를 보세요.** 이 문서에는 역할 구조만 요약해요 — 값 사본이 여러 곳에 있으면 어느 순간 어긋나는(드리프트) 위험이 생겨서, 기계 검사되는 카탈로그 한 곳에만 값을 둬요.
 
-- 색 토큰은 **표면/전경 쌍** 구조예요. 기본 `--background`·`--foreground`, 표면 `--card`·`--popover`(popover·dropdown-menu 등 2차 오버레이 계열의 카드 표면), 행동 `--primary`·`--secondary`·`--muted`·`--accent`·`--destructive`가 각각 `-foreground` 짝을 가져요. 테두리는 `--border`(일반)·`--input`(입력창), 키보드 포커스 링은 `--ring`이에요. 색 계열은 zinc예요. 차트 시리즈 색 `--chart-1..5`는 UniKit UI 토큰이 아니라 소비자 앱이 정의하는 토큰이에요(shadcn 차트 표준 — chart 컴포넌트가 참조해요).
+- 색 토큰은 **표면/전경 쌍** 구조예요. 기본 `--background`·`--foreground`, 표면 `--card`·`--popover`(popover·dropdown-menu 등 2차 오버레이 계열의 카드 표면), 행동 `--primary`·`--secondary`·`--muted`·`--accent`·`--destructive`가 각각 `-foreground` 짝을 가져요. 테두리는 `--border`(일반)·`--input`(입력창), 키보드 포커스 링은 `--ring`이에요. 기본 색 계열은 zinc이며 프리셋 3종(`blue`·`emerald`·`amber`)을 제공해요. 차트 시리즈 색 `--chart-1..5`도 0.6.0부터 단일 토큰 출처(`tokens.ts`·`presets.ts`)에 포함됐어요.
 - `--destructive` 라이트값은 WCAG AA 대비 확보를 위해 shadcn 기본 대신 한 단계 진한 red-600 계로 조정했어요(정확한 값은 카탈로그 참조).
 - `--radius`는 모서리 반경 기준값이에요. `rounded-md`는 기준값 − 2px, `rounded-lg`는 기준값, Card의 `rounded-xl`은 기준값 + 4px로 파생돼요.
 

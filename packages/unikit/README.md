@@ -29,7 +29,7 @@ import {
 } from "@unikit-bridge/ui/primitives";
 ```
 
-On native these re-export the RN implementations; `SectionList` accepts the RN subset (`sections`, `renderItem`, `renderSectionHeader`, `keyExtractor`, `List{Header,Empty,Footer}Component`, `stickySectionHeadersEnabled` — sticky via `position: sticky` on web).
+On native these re-export the RN implementations; `SectionList` accepts the RN subset (`sections`, `renderItem`, `renderSectionHeader`, `keyExtractor`, `List{Header,Empty,Footer}Component`, `stickySectionHeadersEnabled` — sticky via `position: sticky` on web — and `windowSize` to tune the native render window while web renders all rows).
 
 ### Motion values — gesture tracking off the JS thread
 
@@ -62,7 +62,7 @@ Add the token mapping + values to your global CSS (or install them via the shadc
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
-  /* … full 20-token mapping — see docs/tokens.md */
+  /* … full 25-token mapping (19 semantic + 5 chart + radius) — see docs/tokens.md */
 }
 
 :root { --background: 0 0% 100%; /* … */ }
@@ -114,7 +114,7 @@ function ThemeToggle() {
 }
 ```
 
-The provider holds the scheme and binds it to each engine: `Uniwind.setTheme()` on native, a `.dark` class on `<html>` on web. Prebuilt token presets (`themePresets`) and raw token access (`getThemeTokens`, `lightTokens`, `darkTokens`) are exported for advanced theming.
+The provider holds both color scheme and color preset (`zinc` | `blue` | `emerald` | `amber`) and binds them to each engine: `Uniwind.setTheme()` on native, a `.dark` class on `<html>` on web, plus runtime preset overrides via `defaultPreset` and `useUnikitTheme().setPreset()` (propagated to Expo icons, charts, and the native editor). Prebuilt token presets (`themePresets`) and raw token access (`getThemeTokens`, `lightTokens`, `darkTokens`) are exported for advanced theming.
 
 ## Components — 62 universal components
 
@@ -132,14 +132,17 @@ All components accept a `className`, forward refs, and forward variant helpers (
 
 ### Chart — separate entry point
 
-`Chart` is the one component excluded from the main barrel: the npm package exposes only its renderer through a dedicated entry, so the chart dependency tree never leaks into the main bundle (Metro safety):
+`Chart` is the one component excluded from the main barrel so the chart dependency tree never leaks into the main bundle (Metro safety). `@unikit-bridge/ui/chart` exports both the declarative chart components (`ChartContainer`, `ChartBarSeries`, `ChartLineSeries`, `ChartAreaSeries`, `ChartPieSeries`, `ChartRadialSeries`, `ChartTooltip`, `ChartLegend`, `ChartReferenceLine`, …) and the low-level primitives; use `@unikit-bridge/ui/chart/primitives` if you only need the low-level primitives:
 
 ```tsx
-// Renderer primitives (what the npm package provides):
-import { ChartSurface, ChartPath, ChartRect } from "@unikit-bridge/ui/chart";
+// Declarative chart API (and primitives):
+import { ChartContainer, ChartBarSeries, ChartTooltip } from "@unikit-bridge/ui/chart";
+
+// Low-level renderer primitives only:
+import { ChartSurface, ChartPath, ChartRect } from "@unikit-bridge/ui/chart/primitives";
 ```
 
-The declarative component itself (`ChartContainer`, `ChartBarSeries`, `ChartTooltip`, …) is consumed via the shadcn registry copy (`components/unikit/chart.tsx`), which imports the renderer above. Web renders standard JSX `<svg>`; native renders through `react-native-svg` (optional peer dependency — install it only when you use charts). Series colors come from the `--chart-1..5` tokens (consumer-owned, shadcn chart standard).
+You can also copy the component source via the shadcn registry (`components/unikit/chart.tsx`). Web renders standard JSX `<svg>`; native renders through `react-native-svg` (optional peer dependency — install it only when you use charts). Series colors come from the `--chart-1..5` tokens (`tokens.ts` and presets). `ChartContainer` accepts an optional `gestureDriver` to separate brush preview rendering from final range commit, separates pointer/brush feedback from series geometry, and batches 256+ opaque solid non-overlapping bars on Android into a single SVG path.
 
 ### Editor — separate entry point (engine included)
 
@@ -154,7 +157,7 @@ import { MarkdownEditor } from "@unikit-bridge/ui/editor";
 />;
 ```
 
-Web mounts tiptap directly (`@tiptap/react`, `@tiptap/starter-kit`, `@tiptap/markdown`, `@tiptap/extensions`, `@tiptap/pm` — optional peers). Native hosts a bundled single-file tiptap HTML inside a `react-native-webview` (optional peer): ProseMirror is DOM-only, so native cannot render it in RN views directly — the WebView bridge is the supported path. `toolbar` (default `true`) renders the built-in `EditorToolbar`; set it to `false` and use `onStateChange({ ready, formats, canUndo, canRedo, chars })` plus the ref commands (`setMarkdown`, `runFormat`, `runCommand`) to build your own chrome. `autoHeight` (default `false`) makes the editor report its content height (`height` messages) and size the WebView to it, with `minHeight` (default 160) as the floor; the prop can be toggled at runtime. The prose typography ships via `editor-prose.css` (auto-imported by the web renderer). This entry is npm-only — the registry distributes the toolbar skin (`editor-toolbar`), not the engine bundle. On native the renderer also handles what a WebView host has to: it re-mounts the WebView (with backoff, and again when the app returns to the foreground) after a renderer loss, a load error, or a page that never reports ready; it keeps the typing caret above the keyboard by padding the wrapper with the keyboard overlap it measures (nothing is added when your layout already avoids the keyboard); theme changes at runtime swap the dark class in the live document instead of reloading it; and it sets `keyboardDisplayRequiresUserAction={false}` so a programmatic focus can open the iOS keyboard (the same setting the tiptap mobile guide and 10tap use — it relies on a private API swizzle, so review it against App Store guidelines for your app; Android ignores it and still needs a user tap in the editor before the keyboard opens).
+Web mounts tiptap directly (`@tiptap/react`, `@tiptap/starter-kit`, `@tiptap/markdown`, `@tiptap/extensions`, `@tiptap/pm` — optional peers). Native hosts a bundled single-file tiptap HTML inside a `react-native-webview` (optional peer): ProseMirror is DOM-only, so native cannot render it in RN views directly — the WebView bridge is the supported path. `toolbar` (default `true`) renders the built-in `EditorToolbar`; set it to `false` and use `onStateChange({ ready, formats, canUndo, canRedo, chars })` plus the ref commands (`setMarkdown`, `runFormat`, `runCommand`, `synchronize`) to build your own chrome — `synchronize()` flushes pending input and resolves `Promise<boolean>` so apps can save reliably before navigating away. Long documents reuse serialized Markdown for unchanged blocks (headings, paragraphs, lists, quotes, and code blocks) while still passing the full document to `onChange`. `autoHeight` (default `false`) makes the editor report its content height (`height` messages) and size the WebView to it, with `minHeight` (default 160) as the floor; the prop can be toggled at runtime. The prose typography ships via `editor-prose.css` (auto-imported by the web renderer). This entry is npm-only — the registry distributes the toolbar skin (`editor-toolbar`), not the engine bundle. On native the renderer also handles what a WebView host has to: it re-mounts the WebView (with backoff, and again when the app returns to the foreground) after a renderer loss, a load error, or a page that never reports ready; it keeps the typing caret above the keyboard by padding the wrapper with the keyboard overlap it measures (nothing is added when your layout already avoids the keyboard); theme and preset changes at runtime swap the dark class and colors in the live document instead of reloading it; and it sets `keyboardDisplayRequiresUserAction={false}` so a programmatic focus can open the iOS keyboard (the same setting the tiptap mobile guide and 10tap use — it relies on a private API swizzle, so review it against App Store guidelines for your app; Android ignores it and still needs a user tap in the editor before the keyboard opens).
 
 ### Behaviors — composable interaction hooks
 
@@ -167,11 +170,13 @@ Web mounts tiptap directly (`@tiptap/react`, `@tiptap/starter-kit`, `@tiptap/mar
 ### Optional peer dependencies
 
 - **Icons (platform)**: web → `lucide-react`, native → `lucide-react-native` (bridged through `/primitives`).
-- **Motion (native CSS Animations/Transitions)** → `react-native-reanimated` (`>=4.0.0`)
+- **Native bridge adapters** → `react-strict-dom` (`0.0.55`, required on React Native)
+- **Motion (native CSS Animations/Transitions)** → `react-native-reanimated` (`>=4.0.0`), plus `lightningcss` (`~1.30.1`, dev dependency for `unikit-motion-css`)
 - **Form** → `react-hook-form`
 - **Chart** → `react-native-svg`
 - **Editor (web)** → `@tiptap/react`, `@tiptap/starter-kit`, `@tiptap/markdown`, `@tiptap/extensions`, `@tiptap/pm`
 - **Editor (native)** → `react-native-webview`
+- **UI SDK integration (`/behaviors/ui-sdk*` · `/overlay-position`)** → `@ui-sdk/core` (`0.1.0-beta.6`)
 
 Install only the peers your platform / features need.
 

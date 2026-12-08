@@ -14,20 +14,25 @@ unikit-ui/  (bun 워크스페이스: apps/*, packages/*, packages/unikit/editor-
 │   ├── src/bridge/             # 브리지 — web.tsx(default 조건)·native.tsx(react-native 조건)·types.ts(공통 계약)
 │   ├── src/components/         # 컴포넌트 62종(배럴 진입 대상 61종 + chart; shadcn 이식 61 + 자작 editor-toolbar)
 │   ├── src/chart/              # 차트 렌더러(web.tsx·native.tsx·types.ts) — @unikit-bridge/ui/chart 진입점
-│   ├── src/editor/             # 마크다운 에디터 엔진(web.tsx·native.tsx·types.ts·colors.ts·recovery.ts 복구 정책) — @unikit-bridge/ui/editor 진입점(npm 전용, 배럴·registry 미등록)
-│   ├── src/behaviors/          # 행동 훈 재노출(index.ts) + ui-sdk 계열 4종(ui-sdk.ts 순수 헬퍼·ui-sdk-dom.ts position() 어댑터·ui-sdk-renderer.ts 파트 렌더러 코어·ui-sdk-agent.ts 에이전트 브리지 가상 DOM) — @unikit-bridge/ui/behaviors* 진입점(npm 전용, 배럴·registry 미등록)
-│   ├── src/lib/overlay.tsx     # 통합 오버레이 훈(포털·백드롭·포커스 관리·앵커 위치 계산)
+│   ├── src/editor/             # 마크다운 에디터 엔진(web.tsx·native.tsx·types.ts·colors.ts·recovery.ts 복구 정책·stream.ts·flush-editor-input.ts) — @unikit-bridge/ui/editor 진입점(npm 전용, 배럴·registry 미등록)
+│   ├── src/motion/             # Reanimated 4 모션 드라이버·CSS 모션 시트 컴파일 런타임 — @unikit-bridge/ui/motion 진입점(npm 전용)
+│   ├── src/behaviors/          # 행동 훅 재노출(index.ts) + ui-sdk 계열 5종(ui-sdk·ui-sdk-dom·ui-sdk-renderer·ui-sdk-agent·ui-sdk-catalog + 가상 DOM 모듈) — @unikit-bridge/ui/behaviors* 진입점(npm 전용, 배럴·registry 미등록)
+│   ├── src/lib/overlay.tsx     # 통합 오버레이 훅(포털·백드롭·포커스 관리·앵커 위치 계산)
 │   ├── src/lib/utils.ts        # cn(clsx + tailwind-merge)
-│   ├── src/theme/              # tokens.ts(디자인 토큰 단일 출처)·Provider
+│   ├── src/theme/              # tokens.ts(디자인 토큰 25종 단일 출처)·presets.ts·Provider(런타임 프리셋 전환)
 │   ├── src/index.ts            # npm 배럴(chart·editor는 제외)
+│   ├── tools/motion-css.cjs    # unikit-motion-css CLI(모션 CSS 사전 컴파일러)
 │   ├── registry/ui/            # 소비자 복사용 소스 트리 — 본문은 src와 동일, import만 @/lib/utils 기준
 │   ├── registry/lib/           # 소비자 복사용 라이브러리 사본(utils·overlay·menu-nav) — src/lib와 본문 동일
 │   ├── registry.json           # shadcn 규격 레지스트리(71 아이템 = UI 62 + lib 3(utils·overlay·menu-nav) + theme 4 + style 2(animations·editor-prose))
 │   ├── editor-web-view/        # 네이티브 WebView용 tiptap 단일 HTML 번들(vite-plugin-singlefile — 루트 bun run --filter @unikit-bridge/ui build:editor가 dist/index.html을 src/editor/editor-html.ts로 인라인)
-│   ├── scripts/                # generate:design·audit:design·check:consumer·sync-editor-html
-│   └── docs/tokens.md          # 생성된 토큰 카탈로그(직접 편집 금지)
+│   ├── scripts/                # generate:design·audit:design·check:consumer·sync-editor-html·probe:ui-sdk
+│   └── docs/                   # tokens.md(생성물, 직접 편집 금지)·motion-css.md
+├── packages/a2ui/              # @unikit-bridge/a2ui — 비공개 공용 A2UI 화면 계약(React Web·NSH 공유)
+├── experiments/                # 실험·검증 워크스페이스(nsh-settings·long-list·motion-css·starlight·ui-sdk-*)
+├── patches/                    # bun 패치(expo-modules-jsi@58.0.22.patch — Xcode 26.0 빌드 대응)
 ├── shadcn-ref/                 # shadcn 원본 참조(이식 원본 — 수정 금지)
-└── docs/                       # install.md·components.md·roadmap-components.md·expo-go.md·sdd/
+└── docs/                       # install.md·components.md·parity.md·roadmap-components.md·ui-sdk-catalog.md·expo-go.md·sdd/
 ```
 
 - **브리지 분기 원칙**: 플랫폼 분기는 컴포넌트 코드가 아니라 패키지 exports 조건(`react-native` → native.tsx, `default` → web.tsx)이 담당해요. 컴포넌트·문서에서 `.web.tsx`·`Platform.select`를 쓰지 않아요.
@@ -38,7 +43,8 @@ unikit-ui/  (bun 워크스페이스: apps/*, packages/*, packages/unikit/editor-
 ```bash
 bun install                        # 최초 1회 (패키지 매니저는 bun만 — pnpm 금지)
 bun run typecheck                  # 워크스페이스 전체 tsc --noEmit (루트에서)
-bun run audit:design               # 디자인 일관성 검사 12종(임의값 클래스·registry files 실재·WCAG 대비·브리지 flex 방향·주석 금지·소스 500줄 상한 등)
+bun run test                       # 단위·계약 테스트 일괄 실행(packages/unikit·packages/a2ui·experiments/nsh-settings)
+bun run audit:design               # 디자인 일관성 검사 12종(임의값 클래스·registry files 실재·WCAG 대비·네 앱 CSS 매핑·브리지 flex 방향·주석 금지·소스 500줄 상한 등)
 bun run generate:design            # 토큰 변경 시에만: globals.css·registry theme·tokens.md 재생성
 bun run test:visual                # 시각 회귀 + 렌더링 DOM 감사 — 컴포넌트 페이지 63종 스크린샷 비교와 넘침·클리핑·저대비·무너진 아이콘 감사를 CI와 동일한 Playwright 컨테이너에서 실행(도커·빌드 포함). 의도한 화면 변경은 cd apps/web && bun run test:visual:update로 베이스라인 재생성
 ```

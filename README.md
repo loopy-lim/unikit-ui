@@ -90,7 +90,7 @@ export default function Home() {
 }
 ```
 
-> npm `@unikit-bridge/ui` 0.5.0 ships all **62** components (61 barrel + `@unikit-bridge/ui/chart`) plus the `@unikit-bridge/ui/editor` engine entry point (web: tiptap directly, native: bundled WebView) and the `@unikit-bridge/ui/behaviors` interaction-hooks entry point. **Option 2 (registry copy)** still applies when you want to own and edit the component source — the editor entry point is npm-only, since its engine HTML bundle is a build artifact.
+> npm `@unikit-bridge/ui` 0.7.0 ships all **62** components (61 barrel + `@unikit-bridge/ui/chart` declarative API and primitives), runtime color presets (`defaultPreset` · `useUnikitTheme().setPreset()`), `@unikit-bridge/ui/motion` + `unikit-motion-css` (Reanimated 4 CSS motion), the `@unikit-bridge/ui/editor` engine entry point (web: tiptap directly, native: bundled WebView), and `@unikit-bridge/ui/behaviors` interaction hooks. **Option 2 (registry copy)** still applies when you want to own and edit the component source — the editor entry point is npm-only, since its engine HTML bundle is a build artifact.
 
 **Option 2 — source copy (summary)**
 
@@ -159,5 +159,5 @@ Both demos render the same screens via `@unikit-bridge/ui`.
 ## Known limits
 
 - **Native on device** — CI covers web / bundle builds. Use [docs/expo-go.md](docs/expo-go.md) for hardware.
-- **Unsupported behaviors** — overlay exit animations (enter animations supported on web), native hover open, chart responsive/dark, etc. See [docs/roadmap-components.md](docs/roadmap-components.md).
+- **Compatibility and unsupported behaviors** — see [docs/parity.md](docs/parity.md) for platform fallbacks and verification coverage, and [docs/roadmap-components.md](docs/roadmap-components.md) for port history and remaining gaps.
 - **Icon peers** — web `lucide-react`, native `lucide-react-native` (bridged). Components never import Lucide directly.

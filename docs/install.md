@@ -46,7 +46,7 @@ bun add react-native-webview
   @source '../node_modules/@unikit-bridge/ui/src'; /* 패키지 내부의 클래스 문자열 스캔 */
   ```
 
-  토큰 값 20종(`:root`/`.dark` 블록)은 아래 방법 2의 **토큰 받기** 절과 같은 방식(`theme` 항목 add 한 줄)으로 받아요. Next.js라면 `next.config.ts`에 패키지 컴파일 설정 한 줄도 필요해요(방법 2 3단계 (a)와 동일).
+  토큰 값 25종(시맨틱 색 19 + 차트 색 5 + radius, `:root`/`.dark` 블록)은 아래 방법 2의 **토큰 받기** 절과 같은 방식(`theme` 항목 add 한 줄)으로 받아요. Next.js라면 `next.config.ts`에 패키지 컴파일 설정 한 줄도 필요해요(방법 2 3단계 (a)와 동일).
 
   웹의 React Strict DOM 프리미티브는 패키지에서 미리 컴파일해요. 소비자 앱에 StyleX나 Babel 플러그인을 설정하지 않아도 되고, `className`은 앱의 Tailwind가 해석해요.
 
@@ -73,17 +73,20 @@ export default function Home() {
 }
 ```
 
-**런타임 색 프리셋(미게시)** — 앱 루트의 `UnikitThemeProvider`에 `defaultPreset="blue"`를 주거나 하위 컴포넌트에서 `useUnikitTheme().setPreset("emerald")`를 호출해요. 웹·RN 모두 `zinc`(기본)·`blue`·`emerald`·`amber`를 지원해요. `zinc`로 돌아가면 앱의 CSS가 다시 적용돼요. `tokens`는 현재 라이브러리 프리셋의 값이며 앱이 CSS로 별도 지정한 값까지 읽지는 않아요. 프리셋 저장은 앱이 담당하고 반경·간격·글자 크기는 바꾸지 않아요.
+**런타임 색 프리셋** — 앱 루트의 `UnikitThemeProvider`에 `defaultPreset="blue"`를 주거나 하위 컴포넌트에서 `useUnikitTheme().setPreset("emerald")`를 호출해요. 웹·RN 모두 `zinc`(기본)·`blue`·`emerald`·`amber`를 지원하며 Expo 아이콘·차트와 네이티브 에디터에도 적용돼요. `zinc`로 돌아가면 앱의 CSS가 다시 적용돼요. `tokens`는 현재 라이브러리 프리셋의 값이며 앱이 CSS로 별도 지정한 값까지 읽지는 않아요. 프리셋 저장은 앱이 담당하고 반경·간격·글자 크기는 바꾸지 않아요.
 
-> **게시분 참고** — npm `@unikit-bridge/ui` 0.4.1 게시분(2026-11-17)은 62종(EditorToolbar 포함)과 에디터 엔진 진입점 `@unikit-bridge/ui/editor`, 행동 훈 진입점 `@unikit-bridge/ui/behaviors`까지 반영했고, 0.5.0(2026-11-24)은 여기에 아래 실험 진입점을 더했어요. 컴포넌트 소스를 직접 소유·수정하고 싶을 때는 아래 방법 2(레지스트리 복사)를 쓰세요 — 에디터 진입점은 엔진 HTML 번들이 빌드 산출물이라 npm 설치로만 제공돼요.
+> **게시분 참고** — npm `@unikit-bridge/ui` 0.7.0(2026-12-08)은 62종(`@unikit-bridge/ui/chart` 선언형 API·프리미티브 포함), 런타임 색 프리셋, React Strict DOM 0.0.55 브리지(React 19 필수), `@unikit-bridge/ui/motion`·`unikit-motion-css`, 에디터 엔진 `@unikit-bridge/ui/editor`(`synchronize()`·블록 Markdown 재사용 포함), 행동 훅 `@unikit-bridge/ui/behaviors`와 아래 UI SDK 진입점을 모두 담아요. 컴포넌트 소스를 직접 소유·수정하고 싶을 때는 아래 방법 2(레지스트리 복사)를 쓰세요 — 에디터 진입점은 엔진 HTML 번들이 빌드 산출물이라 npm 설치로만 제공돼요.
 
-**npm 전용 서브진입점(실험)** — 배럴·레지스트리에 등록되지 않은 진입점 세 가지가 더 있어요(Vercel UI SDK `@ui-sdk/core` 연동 실험 — docs/sdd/100 참조).
+**npm 전용 서브진입점(UI SDK 연동)** — 배럴·레지스트리에 등록되지 않은 진입점이 여섯 가지 더 있어요(Vercel UI SDK `@ui-sdk/core` 연동 — [docs/ui-sdk-catalog.md](ui-sdk-catalog.md)·docs/sdd/100 참조).
 
 - `@unikit-bridge/ui/behaviors/ui-sdk` — DOM 없이 성립하는 순수 헬퍼만 선택 재수출해요(타입어헤드·텍스트 매칭·트리 데이터 엔진) + 브리지 키 이벤트를 ui-sdk 모양으로 바꾸는 `toSdkKeyEvent`.
 - `@unikit-bridge/ui/behaviors/ui-sdk-dom` — position()(팝업 배치 엔진)이 요구하는 DOM 표면을 RN 측정값으로 채우는 어댑터예요(`FakeElement`·`installDomStubs` 등). 네이티브 전용이에요(react-native import). 주의: `installDomStubs`는 `document`·`MutationObserver`·`getComputedStyle`을 프로세스 전역(globalThis)에 패치하는 부작용이 있어요 — 영향이 앱 전역에 퍼지므로 실험·스파이크 범위에서 쓰세요.
+- `@unikit-bridge/ui/behaviors/ui-sdk-renderer` — `@ui-sdk/core` 프리미티브 팩토리를 RN 뷰로 구동하는 파트 렌더러 코어(`useSdkPrimitive`·`useSdkPart`·`useSdkSnapshot`)예요. 바인딩된 슬롯은 가상 `body`의 자식으로 자동 연결돼요(`setSdkElementFormMode`·`setSdkElementAgentMode`는 0.7.0에서 제거).
+- `@unikit-bridge/ui/behaviors/ui-sdk-agent` — `@ui-sdk/core`의 `createAgent`·`agentTools`를 최소 가상 DOM 위에서 구동하는 에이전트 브리지(`createSdkAgent`·`installSdkAgentDom`)예요.
+- `@unikit-bridge/ui/behaviors/ui-sdk-catalog` — `@ui-sdk/core` 53종 프리미티브의 커널 패밀리 의존·UniKit 62종 대응·RN 검증 근거 카탈로그 단일 출처예요.
 - `@unikit-bridge/ui/overlay-position` — 제품 오버레이(popover·dropdown·tooltip·select 등 앵커 팝업 전 계열)의 배치를 position() 엔진으로 교체하는 `installUiSdkOverlayPosition()`이에요. 앱 부트에서 1회 호출하면 이후 오버레이의 배치·플립·스크롤 추종이 ui-sdk 코어로 돌아요(미호출 시 기존 내장 배치 그대로 — 웹은 실제 DOM 구동, 네이티브는 ui-sdk-dom 어댑터 경유. package exports 조건이 웹/RN을 갈라요).
 
-`@ui-sdk/core`는 선택 peer(peerDependenciesMeta optional)라 이 진입점을 import하지 않는 소비자는 의존을 추가하지 않아도 돼요. 쓰려면 `bun add @ui-sdk/core`를 함께 설치하세요. npm 0.5.0 게시분(2026-11-24)부터 포함돼요(0.4.1에는 없어요).
+`@ui-sdk/core`는 선택 peer(peerDependenciesMeta optional)라 이 진입점을 import하지 않는 소비자는 의존을 추가하지 않아도 돼요. 쓰려면 `bun add @ui-sdk/core@0.1.0-beta.6`을 함께 설치하세요.
 
 **선택: CSS에서 네이티브 모션 작성.** Reanimated 4를 설정한 앱에서는 `unikit-motion-css`로 모션 CSS를 컴파일한 뒤 `installReanimatedMotion(sheet)`에 등록해요. 기본 `View`에 `.motion-*` 클래스를 붙이면 웹에서는 원본 CSS, 네이티브에서는 Reanimated로 재생해요. [CSS 예제·설치·지원하는 속성](../packages/unikit/docs/motion-css.md)을 참고하세요.
 
@@ -185,7 +188,7 @@ bunx shadcn@latest add https://ui.ll3.kr/r/animations.json -y
 
 **재적용·교체** — 이미 토큰을 받은 프로젝트에서:
 
-- **다른 프리셋으로 바꾸기**: 위 표에서 원하는 항목을 한 번 더 add하면 돼요. 기존 20개 값이 **그 자리에서 교체**돼요(이전 프리셋 값이 남지 않고, 블록이 늘어나지도 않아요 — 실증됨).
+- **다른 프리셋으로 바꾸기**: 위 표에서 원하는 항목을 한 번 더 add하면 돼요. 기존 25개 값이 **그 자리에서 교체**돼요(이전 프리셋 값이 남지 않고, 블록이 늘어나지도 않아요 — 실증됨).
 - **같은 프리셋 재실행**: 값을 고친 뒤 다시 add하면 최신 값으로 갱신돼요. 변경이 없으면 파일이 그대로 유지돼요(멱등 — 실증됨).
 
 각 프리셋의 핵심 대비비(WCAG ≥4.5:1 검증)는 [토큰 카탈로그](../packages/unikit/docs/tokens.md)의 프리셋 절에서 기계 검증돼요.
