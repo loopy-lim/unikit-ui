@@ -138,6 +138,17 @@ describe("chart 컴포지션 스모크(웹 정적 렌더)", () => {
     expect(markup).toContain("축1");
   });
 
+  test("선택 드라이버는 기존 SVG 순서와 브러시·줌의 외관을 유지해요", () => {
+    const markup = renderToStaticMarkup(createElement(ChartContainer, {
+      config, data: chartData, gestureDriver: {
+        Surface: ({ plot, zoom, children }) => createElement("div", { "data-test-plot": `${plot.plotLeft},${plot.plotWidth},${zoom}` }, children),
+        Selection: ({ className, fill, rx }) => createElement("rect", { className, fill, rx }),
+      },
+    }, createElement(ChartBrush, { fill: "tomato" }), createElement(ChartZoom, { fill: "lime" })));
+    expect(markup).toContain('data-test-plot="48,264,true"');
+    expect(markup).toMatch(/<svg[^>]*>.*<rect class="fill-muted\/30" fill="tomato".*<rect class="fill-primary\/10 stroke-primary" fill="lime" rx="2".*<\/svg>/);
+  });
+
   test("브러시·줌 구성 — 캡처 Rect가 제거되고(램퍼가 탭 인계) 제스처 핸들러가 붙는다", () => {
     const markup = renderToStaticMarkup(
       createElement(

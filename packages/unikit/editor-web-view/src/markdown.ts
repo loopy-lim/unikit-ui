@@ -1,25 +1,50 @@
 import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 
+const starterKitBlocks = new Set([
+  "paragraph", "heading", "bulletList", "orderedList", "blockquote", "codeBlock", "horizontalRule",
+]);
+const documentRoot = { type: "doc" };
+const emptyParagraph = { type: "paragraph" };
+const afterEmptyParagraph = { ...documentRoot, content: [emptyParagraph] };
+
+type BlockSnapshot = { markdown: string; hasContent: boolean; chars: number };
+
 export function createMarkdownSnapshot(editor: Editor) {
-  const blocks = new WeakMap<Node, string>();
+  const blocks = new WeakMap<Node, BlockSnapshot>();
+  const manager = editor.markdown;
+  const repeatedEmptyParagraph = manager?.renderNodeToMarkdown(emptyParagraph, afterEmptyParagraph, 1) ?? "";
+
+  const fullSnapshot = (doc: Node) => ({ markdown: editor.getMarkdown(), chars: doc.textContent.length });
   return () => {
     const doc = editor.state.doc;
-    const manager = editor.markdown;
-    if (!manager || doc.childCount < 64) return editor.getMarkdown();
+    if (!manager || doc.childCount < 64) return fullSnapshot(doc);
     const parts: string[] = [];
+    let chars = 0;
+    let hasContent = false;
+    let previousWasEmptyParagraph = false;
+
     for (const block of doc.children) {
-      let part = blocks.get(block);
-      if (part === undefined) {
-        if (!block.childCount || block.marks.length || (block.type.name !== "paragraph" && block.type.name !== "heading")) {
-          return editor.getMarkdown();
-        }
-        part = manager.serialize({ type: "doc", content: [block.toJSON()] });
-        if (!part) return editor.getMarkdown();
-        blocks.set(block, part);
+      let cached = blocks.get(block);
+      if (!cached) {
+        if (block.marks.length || !starterKitBlocks.has(block.type.name)) return fullSnapshot(doc);
+        const json = block.toJSON();
+        const standalone = manager.serialize({ ...documentRoot, content: [json] });
+        cached = {
+          markdown: standalone || manager.renderNodeToMarkdown(json, documentRoot),
+          hasContent: standalone !== "",
+          chars: block.textContent.length,
+        };
+        blocks.set(block, cached);
       }
-      parts.push(part);
+
+      const isEmptyParagraph = block.type.name === "paragraph" && !block.childCount;
+      parts.push(isEmptyParagraph && previousWasEmptyParagraph ? repeatedEmptyParagraph : cached.markdown);
+      previousWasEmptyParagraph = isEmptyParagraph;
+      hasContent ||= cached.hasContent;
+      chars += cached.chars;
     }
-    return parts.join("\n\n");
+
+    return { markdown: hasContent ? parts.join("\n\n") : "", chars };
   };
 }

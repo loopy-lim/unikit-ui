@@ -25,14 +25,13 @@ import {
   EditorToolbar,
   type EditorCommand,
   type EditorFormat,
-  type RnToWebViewMessage,
-  type WebViewToRnMessage,
 } from "../components/editor-toolbar";
 import { editorBackground } from "./colors";
 import { useUnikitTheme, type UnikitPreset } from "../theme";
 import type { UnikitColorScheme } from "../theme/tokens";
 import { cn } from "../lib/utils";
 import { createEditorRecovery, type EditorRecovery } from "./recovery";
+import { createEditorStream, type EditorStreamFromWeb, type EditorStreamToWeb } from "./stream";
 import type {
   MarkdownEditorHandle,
   MarkdownEditorProps,
@@ -91,6 +90,7 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
     const webRef = useRef<WebViewHandle | null>(null);
     const shellRef = useRef<ViewInstance | null>(null);
     const recoveryRef = useRef<EditorRecovery | null>(null);
+    const [stream] = useState(createEditorStream);
     const [contentHeight, setContentHeight] = useState<number | null>(null);
     const autoHeightRef = useRef(autoHeight);
     autoHeightRef.current = autoHeight;
@@ -158,7 +158,7 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
       [emitState],
     );
 
-    const send = useCallback((msg: RnToWebViewMessage) => {
+    const send = useCallback((msg: EditorStreamToWeb) => {
       webRef.current?.injectJavaScript(
         `window.__mdReceive?.(${JSON.stringify(JSON.stringify(msg))}); true;`,
       );
@@ -175,10 +175,11 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
           return;
         }
         if (!parsed || typeof parsed !== "object") return;
-        const msg = parsed as Partial<WebViewToRnMessage>;
+        const msg = parsed as Partial<EditorStreamFromWeb>;
 
         if (msg.type === "ready") {
           if (!webRef.current || !recovery.onPageReady(page.key)) return;
+          stream.pageReady();
           send({
             type: "init",
             markdown: markdownRef.current,
@@ -191,6 +192,10 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
           return;
         }
         if (!recovery.isPageReady(page.key)) return;
+        if (msg.type === "synchronized") {
+          stream.acknowledge(page.key, msg.requestId, msg.ok);
+          return;
+        }
         if (msg.type === "height") {
           const height = msg.height;
           if (typeof height === "number" && Number.isFinite(height) && height >= 0) {
@@ -227,16 +232,17 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
           });
         }
       },
-      [page.key, patchState, send],
+      [page.key, patchState, send, stream],
     );
 
     const replacePage = useCallback(
       (key: number) => {
+        stream.cancel();
         pageKeyRef.current = key;
         patchState({ ready: false, formats: [], canUndo: false, canRedo: false });
         setPage({ key, html: themedEditorHtml(colorSchemeRef.current, presetRef.current) });
       },
-      [patchState],
+      [patchState, stream],
     );
 
     useLayoutEffect(() => {
@@ -250,20 +256,25 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
       recoveryRef.current = recovery;
       const subscription = AppState.addEventListener("change", (state) => {
         if (state === "active") recovery.onAppActive();
-        else recovery.onAppInactive();
+        else {
+          recovery.onAppInactive();
+          stream.cancel();
+        }
       });
       return () => {
         subscription.remove();
+        stream.cancel();
         recovery.dispose();
         if (recoveryRef.current === recovery) recoveryRef.current = null;
       };
-    }, [replacePage]);
+    }, [replacePage, stream]);
 
     const handleRendererLost = useCallback(() => {
       if (recoveryRef.current?.onPageLost(page.key)) {
+        stream.cancel();
         patchState({ ready: false, formats: [], canUndo: false, canRedo: false });
       }
-    }, [page.key, patchState]);
+    }, [page.key, patchState, stream]);
 
     const handleLoadError = useCallback<
       NonNullable<ComponentProps<typeof WebViewDefault>["onError"]>
@@ -316,10 +327,16 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
       [send],
     );
 
+    const synchronize = useCallback(() => {
+      const key = pageKeyRef.current;
+      const readyKey = webRef.current && recoveryRef.current?.isPageReady(key) ? key : undefined;
+      return stream.synchronize(readyKey, send);
+    }, [send, stream]);
+
     useImperativeHandle(
       ref,
-      () => ({ setMarkdown, runFormat, runCommand }),
-      [setMarkdown, runFormat, runCommand],
+      () => ({ setMarkdown, runFormat, runCommand, synchronize }),
+      [setMarkdown, runFormat, runCommand, synchronize],
     );
 
     const keyboardTopRef = useRef<number | null>(null);

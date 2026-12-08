@@ -31,6 +31,7 @@ import {
   summarizeSeries,
   useChart,
   type ChartConfig,
+  type ChartGestureDriver,
   type ChartContextValue,
 } from "./context";
 import { useChartInteraction, type ChartInteractionOptions } from "./interaction";
@@ -69,6 +70,7 @@ export function ChartStyle(_props: { id?: string; config?: ChartConfig }) {
 
 export type ChartContainerProps = Omit<ViewProps, "children"> & {
   config: ChartConfig;
+  gestureDriver?: ChartGestureDriver;
   data?: ChartDatum[];
 
   xKey?: string;
@@ -81,8 +83,18 @@ export type ChartContainerProps = Omit<ViewProps, "children"> & {
   children?: ReactNode;
 };
 
-function GestureSurface({ interaction, ...props }: ViewProps & { interaction: ChartInteractionOptions }) {
-  const { wrapperRef, dragHandlers } = useChartInteraction(interaction);
+function GestureSurface({ interaction, driver, ...props }: ViewProps & { interaction: ChartInteractionOptions; driver?: ChartGestureDriver }) {
+  const { wrapperRef, dragHandlers, finish } = useChartInteraction(interaction);
+  if (driver && interaction.interactive) {
+    const { plotLeft, plotTop, plotWidth, plotHeight } = interaction.scale;
+    return (
+      <View {...props}>
+        <driver.Surface plot={{ plotLeft, plotTop, plotWidth, plotHeight }} zoom={interaction.hasZoom} finish={finish}>
+          {props.children}
+        </driver.Surface>
+      </View>
+    );
+  }
   return <View {...props} ref={wrapperRef} {...(interaction.interactive ? dragHandlers as ViewProps : {})} />;
 }
 
@@ -90,6 +102,7 @@ const ChartBody = forwardRef<BridgeViewRef, ChartContainerProps>(
   (
     {
       config,
+      gestureDriver,
       data = [],
       xKey,
       width = INITIAL_DIMENSION.width,
@@ -299,6 +312,7 @@ const ChartBody = forwardRef<BridgeViewRef, ChartContainerProps>(
       <ChartContext.Provider
         value={{
           config,
+          gestureDriver: interactive ? gestureDriver : undefined,
           data: viewData,
           xKey: resolvedXKey,
           scale,
@@ -328,6 +342,7 @@ const ChartBody = forwardRef<BridgeViewRef, ChartContainerProps>(
         >
           <GestureSurface
             interaction={interaction}
+            driver={gestureDriver}
             className={cn(
               "relative",
 

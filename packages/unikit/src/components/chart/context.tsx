@@ -15,7 +15,19 @@ export type ChartConfig = Record<
   )
 >;
 
+export type ChartPoint = { x: number; y: number };
+export type ChartGestureDriver = {
+  Surface: ComponentType<{
+    children: ReactNode;
+    plot: Pick<ChartScale, "plotLeft" | "plotWidth" | "plotTop" | "plotHeight">;
+    zoom: boolean;
+    finish: (start: ChartPoint, end: ChartPoint, time: number) => void;
+  }>;
+  Selection: ComponentType<{ className: string; fill?: string; rx?: number }>;
+};
+
 export type ChartContextValue = {
+  gestureDriver?: ChartGestureDriver;
   config: ChartConfig;
   data: ChartDatum[];
   xKey: string;

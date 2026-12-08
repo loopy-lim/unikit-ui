@@ -5,21 +5,8 @@ import { Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 import { createMarkdownSnapshot } from "./markdown";
-
-type RnToWebViewMessage =
-  | { type: "init"; markdown: string; dark: boolean; preset?: string; placeholder?: string; autoHeight?: boolean }
-  | { type: "set"; markdown: string }
-  | { type: "theme"; dark: boolean; preset?: string }
-  | { type: "placeholder"; placeholder: string }
-  | { type: "autoHeight"; autoHeight: boolean }
-  | { type: "format"; format: string }
-  | { type: "command"; command: "undo" | "redo" };
-
-type WebViewToRnMessage =
-  | { type: "ready" }
-  | { type: "change"; markdown: string; chars: number }
-  | { type: "state"; formats: string[]; canUndo: boolean; canRedo: boolean; chars: number }
-  | { type: "height"; height: number };
+import { flushEditorInput } from "../../src/editor/flush-editor-input";
+import type { EditorStreamFromWeb, EditorStreamToWeb } from "../../src/editor/stream";
 
 const AUTO_HEIGHT_CLASS = "unikit-auto-height";
 
@@ -49,7 +36,7 @@ const caretScrollMargin: ScrollInsets = {
   left: PROSEMIRROR_DEFAULT_SCROLL_MARGIN_PX,
 };
 
-const post = (msg: WebViewToRnMessage) => {
+const post = (msg: EditorStreamFromWeb) => {
   window.ReactNativeWebView?.postMessage(JSON.stringify(msg));
 };
 
@@ -122,11 +109,7 @@ const sendState = () => {
 
 const markdownSnapshot = createMarkdownSnapshot(editor);
 editor.on("update", () => {
-  post({
-    type: "change",
-    markdown: markdownSnapshot(),
-    chars: editor.state.doc.textContent.length,
-  });
+  post({ type: "change", ...markdownSnapshot() });
 });
 editor.on("transaction", sendStateIfChanged);
 
@@ -262,7 +245,7 @@ window.__mdReceive = (raw: string) => {
     return;
   }
   if (!parsed || typeof parsed !== "object") return;
-  const msg = parsed as Partial<RnToWebViewMessage>;
+  const msg = parsed as Partial<EditorStreamToWeb>;
   switch (msg.type) {
     case "init": {
       if (typeof msg.dark !== "boolean") return;
@@ -276,6 +259,7 @@ window.__mdReceive = (raw: string) => {
         replaceDocAndResetHistory(typeof msg.markdown === "string" ? msg.markdown : "");
       }
       if (typeof msg.autoHeight === "boolean") applyAutoHeight(msg.autoHeight);
+      editorHost.inert = false;
       sendState();
       break;
     }
@@ -310,6 +294,12 @@ window.__mdReceive = (raw: string) => {
         runCommand(msg.command);
       }
       break;
+    case "synchronize": {
+      if (typeof msg.requestId !== "number" || !Number.isSafeInteger(msg.requestId)) return;
+      const ok = initialized && flushEditorInput(editor.view);
+      post({ type: "synchronized", requestId: msg.requestId, ok });
+      break;
+    }
   }
 };
 

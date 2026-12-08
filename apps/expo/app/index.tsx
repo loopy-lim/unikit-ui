@@ -359,6 +359,7 @@ export default function Index() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           stickySectionHeadersEnabled={false}
+          windowSize={5}
           sections={sections}
           keyExtractor={keyExtractor}
           renderItem={renderItem}

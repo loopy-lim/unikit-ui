@@ -193,14 +193,14 @@ export type ChartBrushProps = {
 
 export function ChartBrush({ className, fill }: ChartBrushProps) {
   const ctx = useChart("ChartBrush");
-  const { scale, brushWindow, fullData } = ctx;
+  const { scale, brushWindow, fullData, gestureDriver } = ctx;
   const selectionRect = useContext(SelectionRectContext);
   const baseline = scale.plotTop + scale.plotHeight;
   const fullStep = fullData.length > 0 ? scale.plotWidth / fullData.length : scale.plotWidth;
   const bandX = (index: number) => scale.plotLeft + fullStep * index;
   return (
     <>
-      {selectionRect ? (
+      {gestureDriver ? <gestureDriver.Selection className={cn("fill-muted/30", className)} fill={fill} /> : selectionRect ? (
         <ChartRect
           x={selectionRect.x}
           y={selectionRect.y}
@@ -241,8 +241,9 @@ export type ChartZoomProps = {
 };
 
 export function ChartZoom({ className, fill }: ChartZoomProps) {
-  useChart("ChartZoom");
+  const { gestureDriver } = useChart("ChartZoom");
   const selectionRect = useContext(SelectionRectContext);
+  if (gestureDriver) return <gestureDriver.Selection className={cn("fill-primary/10 stroke-primary", className)} fill={fill} rx={2} />;
   if (!selectionRect) return null;
   return (
     <ChartRect

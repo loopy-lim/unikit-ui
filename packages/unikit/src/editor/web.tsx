@@ -22,6 +22,7 @@ import {
   type EditorFormat,
 } from "../components/editor-toolbar";
 import { cn } from "../lib/utils";
+import { flushEditorInput } from "./flush-editor-input";
 import type {
   MarkdownEditorHandle,
   MarkdownEditorProps,
@@ -137,10 +138,12 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
       [editor],
     );
 
+    const synchronize = useCallback(async () => editor !== null && flushEditorInput(editor.view), [editor]);
+
     useImperativeHandle(
       ref,
-      () => ({ setMarkdown, runFormat, runCommand }),
-      [setMarkdown, runFormat, runCommand],
+      () => ({ setMarkdown, runFormat, runCommand, synchronize }),
+      [setMarkdown, runFormat, runCommand, synchronize],
     );
 
     return (

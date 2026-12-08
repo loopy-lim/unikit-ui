@@ -1,5 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
 import editorHtml from "../../../packages/unikit/src/editor/editor-html";
+import { editorNotebook } from "./fixtures/editor-notebook";
+
+type ChangeMessage = { type: "change"; markdown: string; chars: number };
+
+type EditorElement = HTMLElement & {
+  editor: {
+    getMarkdown(): string;
+    state: { doc: { textContent: string } };
+    commands: {
+      setContent(content: { type: "doc"; content: Array<{ type: "paragraph" }> }): boolean;
+    };
+  };
+};
 
 declare global {
   interface Window {
@@ -20,12 +33,15 @@ const openEditor = async (page: Page, emptyLineIndex?: number) => {
   );
   await page.goto("https://editor.test/");
   await expect.poll(() => page.evaluate(() => window.editorMessages.map((m) => m.type))).toContain("ready");
+  const editorHost = page.locator("#editor");
+  await expect(editorHost).toHaveAttribute("inert", "");
   const markdown = Array.from({ length: 40 }, (_, i) =>
     i === emptyLineIndex ? "<p></p>" : `Paragraph ${i + 1} text`,
   ).join("\n\n");
   await page.evaluate((content) => {
     window.__mdReceive?.(JSON.stringify({ type: "init", dark: false, markdown: content }));
   }, markdown);
+  await expect(editorHost).not.toHaveAttribute("inert");
 };
 
 test("WebView 테마 메시지는 문서를 다시 열지 않고 프리셋과 스킴을 바꾼다", async ({ page }) => {
@@ -82,6 +98,25 @@ test("inline editor leaves room below a short selection at the viewport edge", a
   expect(await changeCount(page)).toBe(0);
 });
 
+const latestSnapshot = (page: Page) => page.evaluate(() => {
+  const { editor } = document.querySelector(".tiptap") as EditorElement;
+  const changes = window.editorMessages.filter((m): m is ChangeMessage => m.type === "change");
+  return {
+    count: changes.length,
+    received: changes.at(-1),
+    expected: { type: "change", markdown: editor.getMarkdown(), chars: editor.state.doc.textContent.length },
+  };
+});
+
+const checkChange = async (page: Page, action: () => Promise<unknown>) => {
+  const before = await changeCount(page);
+  await action();
+  const { count, received, expected } = await latestSnapshot(page);
+  expect(count).toBe(before + 1);
+  expect(received).toEqual(expected);
+  return received!;
+};
+
 const heightMessages = (page: Page) => page.evaluate(() =>
   window.editorMessages
     .filter(({ type }) => type === "height")
@@ -123,20 +158,117 @@ test("긴 문서의 각 변경 메시지는 즉시 전체 Markdown 및 글자 �
   for (const tail of ["## 끝 😀", "- 하나\n- 둘", "```js\nconst x = 1\n```", "<p></p>\n\n<p></p>"]) {
     await send(page, { type: "set", markdown: [...paragraphs, tail].join("\n\n") });
     await page.locator(".tiptap p").first().click();
-    const check = async (action: () => Promise<unknown>) => {
-      const before = await changeCount(page);
-      await action();
-      expect(await changeCount(page)).toBe(before + 1);
-      const { received, expected } = await page.evaluate(() => {
-        const { editor } = document.querySelector(".tiptap") as HTMLElement & { editor: { getMarkdown(): string; state: { doc: { textContent: string } } } };
-        return { received: window.editorMessages.filter(m => m.type === "change").at(-1), expected: { type: "change", markdown: editor.getMarkdown(), chars: editor.state.doc.textContent.length } };
-      });
-      expect(received).toEqual(expected);
-    };
-    await check(() => page.keyboard.insertText("수정😀"));
-    await check(() => send(page, { type: "command", command: "undo" }));
-    await check(() => send(page, { type: "command", command: "redo" }));
+    await checkChange(page, () => page.keyboard.insertText("수정😀"));
+    await checkChange(page, () => send(page, { type: "command", command: "undo" }));
+    await checkChange(page, () => send(page, { type: "command", command: "redo" }));
   }
+});
+
+test("긴 작업 노트에서 입력마다 전체 스냅샷을 보내고 마지막 변경으로 다시 열 수 있다", async ({ page }) => {
+  await openEditor(page);
+  await page.setViewportSize({ width: 393, height: 560 });
+  await send(page, { type: "set", markdown: editorNotebook(100) });
+  expect(await changeCount(page)).toBe(0);
+  await expect(page.locator(".tiptap h2")).toHaveCount(100);
+  await expect(page.locator(".tiptap blockquote")).toHaveCount(100);
+  await expect(page.locator(".tiptap pre")).toHaveCount(100);
+  await expect(page.locator(".tiptap ul ul")).toHaveCount(100);
+  await expect(page.locator(".tiptap ol[start='3']")).toHaveCount(100);
+
+  const editAt = async (block: ReturnType<Page["locator"]>, text: string) => {
+    await block.click({ position: { x: 10, y: 10 } });
+    await page.keyboard.press("Home");
+    for (const char of text) await checkChange(page, () => page.keyboard.insertText(char));
+    await expect(block).toContainText(text);
+  };
+  await editAt(page.locator(".tiptap h2").nth(3), "draft 수정 🗒️ ");
+  await editAt(page.locator(".tiptap blockquote p").nth(120), "review 실험 🌙 ");
+  await editAt(page.locator(".tiptap pre code").last(), "// 확인 🧪 ");
+  await checkChange(page, () => send(page, { type: "command", command: "undo" }));
+  await checkChange(page, () => send(page, { type: "command", command: "redo" }));
+
+  const nestedItem = page.locator(".tiptap ul ul li p").nth(80);
+  await nestedItem.click({ position: { x: 10, y: 10 } });
+  await page.keyboard.press("Home");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: "https://editor.test" });
+  await page.evaluate(() => navigator.clipboard.writeText("붙여넣기 📝: "));
+  await checkChange(page, () => page.keyboard.press("ControlOrMeta+v"));
+  await expect(nestedItem).toContainText("붙여넣기 📝:");
+
+  const lastHeading = page.locator(".tiptap h2").last();
+  await lastHeading.click({ position: { x: 10, y: 10 } });
+  await page.keyboard.press("Home");
+  const ime = await page.context().newCDPSession(page);
+  await ime.send("Input.imeSetComposition", { text: "ㅎ", selectionStart: 1, selectionEnd: 1 });
+  await ime.send("Input.imeSetComposition", { text: "한", selectionStart: 1, selectionEnd: 1 });
+  await ime.send("Input.insertText", { text: "한글 " });
+  await expect(lastHeading).toHaveText("한글 현장 기록 100 · Release review 🗒️");
+  const { received, expected } = await latestSnapshot(page);
+  expect(received).toEqual(expected);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => window.editorMessages.some(({ type }) => type === "ready"))).toBe(true);
+  await send(page, { type: "init", dark: false, markdown: received!.markdown });
+  await expect(lastHeading).toHaveText("한글 현장 기록 100 · Release review 🗒️");
+  expect(await changeCount(page)).toBe(0);
+});
+
+test("긴 문서의 연속 빈 문단과 64개 블록 경계는 전체 직렬화 규칙을 유지한다", async ({ page }) => {
+  await openEditor(page);
+  const blanks = await checkChange(page, () => page.evaluate(() => {
+    const { editor } = document.querySelector(".tiptap") as EditorElement;
+    editor.commands.setContent({ type: "doc", content: Array.from({ length: 64 }, () => ({ type: "paragraph" })) });
+  }));
+  expect(blanks.markdown).toBe("");
+  expect(blanks.chars).toBe(0);
+  await page.locator(".tiptap p").nth(62).click({ position: { x: 5, y: 8 } });
+  const marked = await checkChange(page, () => page.keyboard.insertText("경계😀"));
+  expect(marked.markdown).toContain("&nbsp;\n\n경계😀\n\n");
+  expect(marked.chars).toBe(4);
+  await checkChange(page, () => page.keyboard.press("Enter"));
+  await expect(page.locator(".tiptap p")).toHaveCount(65);
+  await checkChange(page, () => page.keyboard.press("Backspace"));
+  await expect(page.locator(".tiptap p")).toHaveCount(64);
+  await page.keyboard.press("Home");
+  await checkChange(page, () => page.keyboard.press("Backspace"));
+  await expect(page.locator(".tiptap p")).toHaveCount(63);
+});
+
+test("synchronization drains a pending DOM edit before acknowledging the same stream", async ({ page }) => {
+  await openEditor(page);
+  const messages = await page.evaluate(() => {
+    window.editorMessages.length = 0;
+    const text = document.querySelector(".tiptap p")?.firstChild;
+    if (!text) throw new Error("Editor paragraph not found");
+    text.nodeValue += "z";
+    window.__mdReceive?.(JSON.stringify({ type: "synchronize", requestId: 7 }));
+    return window.editorMessages.filter(({ type }) => type === "change" || type === "synchronized");
+  });
+  expect(messages).toEqual([
+    expect.objectContaining({ type: "change", markdown: expect.stringMatching(/^Paragraph 1 textz\n\n/) }),
+    { type: "synchronized", requestId: 7, ok: true },
+  ]);
+  const before = await changeCount(page);
+  await send(page, { type: "synchronize", requestId: 8 });
+  expect(await changeCount(page)).toBe(before);
+});
+
+test("synchronization does not acknowledge an active IME composition as committed", async ({ page }) => {
+  await openEditor(page);
+  const paragraph = page.locator(".tiptap p").first();
+  await paragraph.click();
+  await page.keyboard.press("End");
+  const ime = await page.context().newCDPSession(page);
+  await ime.send("Input.imeSetComposition", { text: "ㅎ", selectionStart: 1, selectionEnd: 1 });
+  await send(page, { type: "synchronize", requestId: 1 });
+  expect(await page.evaluate(() => window.editorMessages.at(-1))).toEqual({
+    type: "synchronized", requestId: 1, ok: false,
+  });
+  await ime.send("Input.insertText", { text: "한" });
+  await send(page, { type: "synchronize", requestId: 2 });
+  expect(await page.evaluate(() => window.editorMessages.at(-1))).toEqual({
+    type: "synchronized", requestId: 2, ok: true,
+  });
+  expect((await latestSnapshot(page)).received?.markdown).toMatch(/^Paragraph 1 text한\n\n/);
 });
 
 test("full-height editor never reports content height", async ({ page }) => {
