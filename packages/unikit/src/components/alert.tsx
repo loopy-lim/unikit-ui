@@ -95,7 +95,7 @@ const Alert = forwardRef<BridgeViewRef, AlertProps>(
             <InfoIcon className="size-4 text-foreground" />
           )}
         </View>
-        <View className="flex flex-col gap-0.5">{children}</View>
+        <View className="flex min-w-0 flex-1 flex-col gap-0.5">{children}</View>
       </View>
     </AlertContext.Provider>
   ),

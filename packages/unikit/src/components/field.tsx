@@ -133,7 +133,7 @@ const FieldContent = forwardRef<BridgeViewRef, FieldContentProps>(
     <View
       ref={ref}
       className={cn(
-        "flex flex-1 flex-col gap-1.5 leading-snug",
+        "flex min-w-0 flex-1 flex-col gap-1.5 leading-snug",
         className,
       )}
       {...props}

@@ -4,6 +4,10 @@
 
 ## [미게시]
 
+### 수정
+
+- `Alert`, `CardHeader`(`CardAction` 동반 시), `AlertDialogHeader`(`AlertDialogMedia` 동반 시 `sm:` 가로 배치), `ItemContent`, `FieldContent`의 가로 행(`flex-row`) 내부 콘텐츠 열에 `min-w-0 flex-1`(및 `CardAction`에 `shrink-0`)을 지정해 React Native(Yoga)와 웹에서 텍스트 세로 1글자 붕괴와 우측 넘침을 막았어요.
+
 ## [0.7.0] - 2026-12-08
 
 ### 추가

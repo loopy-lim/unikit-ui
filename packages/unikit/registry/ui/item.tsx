@@ -109,7 +109,7 @@ const ItemContent = forwardRef<BridgeViewRef, ItemContentProps>(
   ({ className, ...props }, ref) => (
     <View
       ref={ref}
-      className={cn("flex flex-1 flex-col gap-1", className)}
+      className={cn("flex min-w-0 flex-1 flex-col gap-1", className)}
       {...props}
     />
   ),
