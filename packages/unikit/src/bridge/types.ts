@@ -236,6 +236,12 @@ export type TextInputProps = {
 
   maxLength?: number;
 
+  caretHidden?: boolean;
+
+  selectionColor?: string;
+
+  underlineColorAndroid?: string;
+
   onKeyDown?: (event: BridgeKeyEvent) => void;
 
   "aria-invalid"?: boolean;

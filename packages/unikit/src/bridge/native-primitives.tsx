@@ -31,7 +31,11 @@ import {
   toNativeRole,
   type NativeKeyDownLike,
 } from "./native-roles";
-import { resolveNativeStyle } from "./native-style";
+import {
+  hasTransparentText,
+  hiddenTextNativeProps,
+  resolveNativeStyle,
+} from "./native-style";
 import { hostRenderer, strictHostProps, tabIndexFor } from "./native-strict-dom";
 import { Slot } from "./slot";
 import type {
@@ -360,6 +364,9 @@ const TextInput = forwardRef<BridgeTextInputRef, TextInputProps>(
       autoComplete,
       multiline,
       maxLength,
+      caretHidden,
+      selectionColor,
+      underlineColorAndroid,
       onKeyDown,
       onFocus,
       onBlur,
@@ -368,51 +375,60 @@ const TextInput = forwardRef<BridgeTextInputRef, TextInputProps>(
       ...rest
     },
     ref,
-  ) => (
-    <html.input
-      id={nativeID}
-      data-testid={testID}
-      aria-label={accessibilityLabel}
-      aria-labelledby={accessibilityLabelledBy}
-    >
-      {hostRenderer((nativeProps) => (
-        <RNTextInput
-          {...strictHostProps(nativeProps)}
-          ref={ref as Ref<TextInputInstance>}
-          accessibilityHint={ariaInvalid ? "유효하지 않은 입력" : undefined}
-          className={className}
-          style={resolveNativeStyle(style).resolvedStyle as TextStyle}
-          value={value}
-          defaultValue={defaultValue}
-          placeholder={placeholder}
-          editable={editable}
-          onChangeText={onChangeText}
-          autoFocus={autoFocus}
-          secureTextEntry={secureTextEntry}
-          inputMode={inputMode}
-          autoComplete={autoComplete as RNTextInputProps["autoComplete"]}
-          multiline={multiline}
-          maxLength={maxLength}
-          onFocus={onFocus ? () => onFocus() : undefined}
-          onBlur={onBlur ? () => onBlur() : undefined}
-          onSelectionChange={undefined}
-          onKeyPress={
-            onKeyDown
-              ? (event) => {
-                  const key = event.nativeEvent.key;
-                  onKeyDown({
-                    key,
-                    preventDefault: () => {},
-                    shiftKey: shiftKeyFromKeyCase(key),
-                  });
-                }
-              : undefined
-          }
-          {...rest}
-        />
-      ))}
-    </html.input>
-  ),
+  ) => {
+    const resolvedStyle = resolveNativeStyle(style).resolvedStyle as TextStyle | undefined;
+    const hidden = hasTransparentText(resolvedStyle, className)
+      ? hiddenTextNativeProps(resolvedStyle)
+      : undefined;
+    return (
+      <html.input
+        id={nativeID}
+        data-testid={testID}
+        aria-label={accessibilityLabel}
+        aria-labelledby={accessibilityLabelledBy}
+      >
+        {hostRenderer((nativeProps) => (
+          <RNTextInput
+            {...strictHostProps(nativeProps)}
+            ref={ref as Ref<TextInputInstance>}
+            accessibilityHint={ariaInvalid ? "유효하지 않은 입력" : undefined}
+            className={className}
+            style={(hidden?.style ?? resolvedStyle) as TextStyle | undefined}
+            value={value}
+            defaultValue={defaultValue}
+            placeholder={placeholder}
+            editable={editable}
+            onChangeText={onChangeText}
+            autoFocus={autoFocus}
+            secureTextEntry={secureTextEntry}
+            inputMode={inputMode}
+            autoComplete={autoComplete as RNTextInputProps["autoComplete"]}
+            multiline={multiline}
+            maxLength={maxLength}
+            onFocus={onFocus ? () => onFocus() : undefined}
+            onBlur={onBlur ? () => onBlur() : undefined}
+            onSelectionChange={undefined}
+            caretHidden={caretHidden ?? hidden?.caretHidden}
+            selectionColor={selectionColor ?? hidden?.selectionColor}
+            underlineColorAndroid={underlineColorAndroid ?? hidden?.underlineColorAndroid}
+            onKeyPress={
+              onKeyDown
+                ? (event) => {
+                    const key = event.nativeEvent.key;
+                    onKeyDown({
+                      key,
+                      preventDefault: () => {},
+                      shiftKey: shiftKeyFromKeyCase(key),
+                    });
+                  }
+                : undefined
+            }
+            {...rest}
+          />
+        ))}
+      </html.input>
+    );
+  },
 );
 TextInput.displayName = "TextInput";
 

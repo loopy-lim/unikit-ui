@@ -4,6 +4,12 @@
 
 ## [미게시]
 
+### 수정
+
+- Android에서 `TextInput`의 글자색이 완전히 투명(`text-transparent` 클래스, `color: "transparent"`·`"#00000000"`·`0`)이면 React Native가 이를 정수 `0`로 넘기고, 제조사(삼성 One UI 등) `EditText`는 `0`을 "색 없음"으로 보고 기본 검은 글자색을 되살려 입력한 글자가 커스텀 OTP 칸 위로 비쳐 보이던 문제를 고쳤어요. 네이티브 브리지 `TextInput`이 투명 글자색을 감지하면 0이 아닌 알파 1/255 색으로 바꾸고 캐럿(`caretHidden`)·선택 영역·밑줄(`underlineColorAndroid`)을 함께 숨겨요. 소비자가 지정한 `caretHidden`·`selectionColor`·`underlineColorAndroid`가 있으면 그 값을 우선해요.
+- `InputOTP`의 숨은 입력이 캐럿·선택 영역·밑줄과 웹 포커스 링(`focus:outline-none`·`focus:ring-0`)을 명시적으로 숨기게 했어요. 웹에서는 `caretHidden`을 `caret-color: transparent`로 연결하고 RN 전용 prop은 React Strict DOM 호스트에 넘기지 않아 콘솔 경고를 내지 않아요.
+- `TextInput`에 `caretHidden`·`selectionColor`·`underlineColorAndroid`를 선택 prop으로 추가했어요.
+
 ## [0.7.1] - 2026-12-08
 
 ### 수정

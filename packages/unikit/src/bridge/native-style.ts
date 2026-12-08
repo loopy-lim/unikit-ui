@@ -1,4 +1,4 @@
-import type { ViewStyle } from "react-native";
+import type { TextStyle, ViewStyle } from "react-native";
 
 import {
   extractUniversalTransform,
@@ -127,3 +127,44 @@ export function resolveNativeStyle(style?: BridgeStyle): ResolvedNativeStyleResu
 
 export const motionNodeOf = (value: BridgeMotionValue | undefined): NativeMotionNode | undefined =>
   value ? motionNode(value) : undefined;
+
+const TRANSPARENT_COLOR = 0x00000000;
+const HEX_WITH_ALPHA = /^#(?:[0-9a-f]{4}|[0-9a-f]{8})$/i;
+const RGBA_ALPHA_ZERO = /^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0?\.?0*\s*\)$/;
+const TEXT_TRANSPARENT_CLASS = /(?:^|\s)text-transparent(?:\s|$)/;
+const NEARLY_TRANSPARENT_TEXT_COLOR = 0x00000001;
+
+export const isTransparentTextColor = (color: unknown): boolean => {
+  if (color === TRANSPARENT_COLOR) return true;
+  if (typeof color !== "string") return false;
+  const value = color.trim().toLowerCase();
+  if (value === "transparent") return true;
+  if (HEX_WITH_ALPHA.test(value)) {
+    return value.length === 5 ? value.endsWith("0") : value.endsWith("00");
+  }
+  return RGBA_ALPHA_ZERO.test(value);
+};
+
+export const hasTransparentText = (
+  style: ViewStyle | undefined,
+  className?: string,
+): boolean =>
+  isTransparentTextColor((style as { color?: unknown } | undefined)?.color) ||
+  (className !== undefined && TEXT_TRANSPARENT_CLASS.test(className));
+
+export type HiddenTextNativeProps = {
+  style: TextStyle;
+  caretHidden: true;
+  selectionColor: "transparent";
+  underlineColorAndroid: "transparent";
+};
+
+export const hiddenTextNativeProps = (style: ViewStyle = {}): HiddenTextNativeProps => {
+  const { color: _color, ...rest } = style as ViewStyle & { color?: unknown };
+  return {
+    style: { ...rest, color: NEARLY_TRANSPARENT_TEXT_COLOR } as TextStyle,
+    caretHidden: true,
+    selectionColor: "transparent",
+    underlineColorAndroid: "transparent",
+  };
+};

@@ -112,9 +112,12 @@ const InputOTP = forwardRef<BridgeTextInputRef, InputOTPProps>(
           <TextInput
             ref={ref}
             className={cn(
-              "absolute inset-0 bg-transparent opacity-0 web:cursor-default",
+              "absolute inset-0 bg-transparent opacity-0 web:cursor-default web:outline-none focus:outline-none focus:ring-0",
               className,
             )}
+            caretHidden
+            selectionColor="transparent"
+            underlineColorAndroid="transparent"
             value={current}
             onChangeText={commit}
             onFocus={() => setFocused(true)}
