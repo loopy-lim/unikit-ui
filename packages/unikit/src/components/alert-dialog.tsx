@@ -268,7 +268,7 @@ const AlertDialogHeader = forwardRef<BridgeViewRef, AlertDialogHeaderProps>(
           <>
             {medias}
 
-            <View className="flex flex-col items-center gap-1.5 sm:items-start">
+            <View className="flex flex-col items-center gap-1.5 sm:min-w-0 sm:flex-1 sm:items-start">
               {content}
             </View>
           </>

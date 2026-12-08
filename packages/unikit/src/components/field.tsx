@@ -129,16 +129,20 @@ Field.displayName = "Field";
 export type FieldContentProps = ViewProps;
 
 const FieldContent = forwardRef<BridgeViewRef, FieldContentProps>(
-  ({ className, ...props }, ref) => (
-    <View
-      ref={ref}
-      className={cn(
-        "flex flex-1 flex-col gap-1.5 leading-snug",
-        className,
-      )}
-      {...props}
-    />
-  ),
+  ({ className, ...props }, ref) => {
+    const field = useContext(FieldContext);
+    return (
+      <View
+        ref={ref}
+        className={cn(
+          "flex min-w-0 flex-col gap-1.5 leading-snug",
+          field?.orientation === "horizontal" && "flex-1",
+          className,
+        )}
+        {...props}
+      />
+    );
+  },
 );
 FieldContent.displayName = "FieldContent";
 
