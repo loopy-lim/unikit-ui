@@ -366,13 +366,19 @@ const TextInput = forwardRef<BridgeTextInputRef, TextInputProps>(
       inputMode,
       autoComplete,
       multiline,
+      caretHidden,
+      selectionColor: _selectionColor,
+      underlineColorAndroid: _underlineColorAndroid,
       onFocus,
       onBlur,
       ...rest
     },
     ref,
   ) => {
-    const resolvedStyle = hostStyle(className, resolveWebStyle(style));
+    const resolvedStyle = hostStyle(
+      className,
+      resolveWebStyle(caretHidden ? { ...style, caretColor: "transparent" } : style),
+    );
     const handleChange = (
       event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
     ) => {
