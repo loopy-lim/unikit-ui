@@ -22,7 +22,7 @@ Avatar, Date Input, File Input, Hover Card, Image Cropper, Menubar, Meter, Progr
 - **Hover Card 포인터:** React Native 0.88.1은 `ReactFeatureFlags.dispatchPointerEvents`가 꺼져 있어 Android 호버 이벤트가 JS에 닿지 않았어요. `scripts/with-pointer-events.cjs`가 prebuild 때 `MainApplication.onCreate()`에 플래그를 켜요. `adb shell input mouse motionevent MOVE`는 호버가 아니어서 `hover-pointer-android.sh`가 InputManager로 `ACTION_HOVER_MOVE`를 주입해요.
 - **파일 선택·자르기(iOS):** File Input의 실제 선택·읽기·제거를 확인했어요. PNG는 테스트 앱의 Documents에서 시스템 선택기로 골랐어요. 기존 SVG 저장 파일은 화면 배율에 따라 240×180이었어요. 내보내기에서 원본을 직접 잘라 Android와 iOS 모두 80×60 파일을 만들었고, 원본의 `(80, 30)` 영역과 픽셀 차이 0을 확인했어요.
 - **문자열 중간 커서·Tab 초점 이동(iOS):** Maestro 대신 XCTest의 하드웨어 화살표와 Tab을 사용했어요. 실제 중간 커서에서 `ab /Note cd`로 치환했고, iOS에서 탭 순서가 Timeline을 건너뛰는 문제는 #44의 키 호스트를 데모에 연결해 수정했어요. Android의 네이티브 Tab 경로는 그대로 유지해요.
-- **Trigger Menu IME:** SDK 계약 테스트에서는 조합 중 추천이 열리지 않고 확정 입력에만 열렸어요. RN 0.88 TextInput의 JS 이벤트에는 iOS의 `markedTextRange`나 Android의 `setComposingText` 상태가 없어 현재 네이티브 어댑터는 미지원이에요.
+- **Trigger Menu IME:** SDK 계약 테스트에서는 조합 중 추천이 열리지 않고 확정 입력에만 열렸어요. RN 0.88 TextInput의 JS 이벤트에는 iOS의 `markedTextRange`나 Android의 `setComposingText` 상태가 없어 #51 당시 네이티브 어댑터에서는 지원하지 않았어요. [#58 후속 검사](../../experiments/ui-sdk-interactions/coverage/README.md#trigger-menu-한글-조합-58)에서 입력란별 네이티브 조회와 iOS 한글 키 이벤트를 연결했어요.
 
 ## iOS 하드웨어 키보드(#44)
 

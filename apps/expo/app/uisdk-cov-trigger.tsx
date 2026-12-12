@@ -1,22 +1,20 @@
 import * as React from "react";
 import { AccessibilityInfo, Button, Text, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  triggerMenu,
-  type EditorChange,
-  type TextEditorAdapter,
-  type TextRange,
-} from "@ui-sdk/core/trigger-menu";
+import { triggerMenu, type TriggerMenuApi } from "@ui-sdk/core/trigger-menu";
 import {
   setSdkElementFocusMode,
   useSdkPart,
   useSdkPrimitive,
   type SdkPrimitiveInstance,
 } from "@unikit-bridge/ui/behaviors/ui-sdk-renderer";
+import { imeComposition, tracksHangulKeys } from "../parts/uisdk-ime";
+import { createImeTextEditor } from "../parts/uisdk-trigger-ime";
 
 const items = [
   { value: "heading", label: "Heading" },
   { value: "note", label: "Note" },
+  { value: "하나", label: "하나" },
 ];
 const triggers = [
   {
@@ -44,48 +42,34 @@ export default function TriggerCoverage() {
   }, []);
 
   const field = React.useRef<React.ComponentRef<typeof TextInput>>(null);
-  const text = React.useRef("");
-  const caret = React.useRef<TextRange>({ start: 0, end: 0 });
   const [value, setValue] = React.useState("");
   const [picked, setPicked] = React.useState("없음");
-  const [listeners] = React.useState(
-    () => new Set<(change: EditorChange) => void>(),
+  const [composing, setComposing] = React.useState(false);
+  const [editor] = React.useState(() =>
+    createImeTextEditor({
+      composition: () => imeComposition(field.current),
+      render: setValue,
+      setSelection: (start, end) => field.current?.setSelection(start, end),
+    }),
   );
-  const emit = (change: EditorChange) =>
-    listeners.forEach((listener) => listener(change));
-  const [editor] = React.useState<TextEditorAdapter>(() => ({
-    element: undefined,
-    selection: () => (field.current?.isFocused() ? caret.current : null),
-    textBefore: (length) => {
-      const end = caret.current.start;
-      const offset = Math.max(0, end - length);
-      return { offset, text: text.current.slice(offset, end) };
-    },
-    replace: (range, content) => {
-      const replacement = typeof content === "string" ? content : content.label;
-      text.current =
-        text.current.slice(0, range.start) +
-        replacement +
-        text.current.slice(range.end);
-      const end = range.start + replacement.length;
-      caret.current = { start: end, end };
-      setValue(text.current);
-      field.current?.setSelection(end, end);
-    },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    rectAt: () => null,
-    composing: () => false,
-  }));
   const instance = useSdkPrimitive(triggerMenu, {
     triggers,
-    editor,
+    editor: editor.editor,
     onSelect: (key) => setPicked(String(key)),
   });
+  React.useEffect(
+    () =>
+      editor.editor.subscribe((change) => {
+        if (change.type === "compositionstart") {
+          setComposing(true);
+          (instance.api as TriggerMenuApi | undefined)?.close();
+        } else if (change.type === "compositionend") {
+          setComposing(false);
+        }
+      }),
+    [editor, instance],
+  );
+  React.useEffect(() => () => editor.destroy(), [editor]);
   const status = useSdkPart(instance, "status");
   const { open, count } = status.snapshot;
   React.useEffect(() => {
@@ -108,35 +92,14 @@ export default function TriggerCoverage() {
         autoCapitalize="none"
         autoCorrect={false}
         style={{ borderWidth: 1, padding: 8 }}
-        onSelectionChange={({ nativeEvent }) => {
-          caret.current = nativeEvent.selection;
-          emit({ type: "selection" });
-        }}
-        onChangeText={(next) => {
-          const previous = text.current;
-          let start = 0,
-            from = previous.length,
-            to = next.length;
-          while (start < from && start < to && previous[start] === next[start])
-            start++;
-          while (
-            from > start &&
-            to > start &&
-            previous[from - 1] === next[to - 1]
-          ) {
-            from--;
-            to--;
-          }
-          text.current = next;
-          caret.current = { start: to, end: to };
-          setValue(next);
-          emit({
-            type: "input",
-            inserted: next.slice(start, to),
-            range: { start, end: from },
-            user: true,
-          });
-        }}
+        onKeyPress={tracksHangulKeys ? (event) => editor.keyPress(event.nativeEvent.key) : undefined}
+        onTouchEnd={tracksHangulKeys ? editor.touchEnd : undefined}
+        onChangeText={editor.change}
+        onSelectionChange={({ nativeEvent }) =>
+          editor.selection(nativeEvent.selection)
+        }
+        onFocus={editor.focus}
+        onBlur={editor.blur}
       />
       {content.snapshot.open === true &&
         options.map((option) => (
@@ -144,6 +107,7 @@ export default function TriggerCoverage() {
         ))}
       <Text>메시지: {value}</Text>
       <Text>선택: {picked}</Text>
+      <Text>조합: {composing ? "진행" : "없음"}</Text>
     </SafeAreaView>
   );
 }

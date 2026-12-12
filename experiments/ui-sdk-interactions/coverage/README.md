@@ -65,4 +65,12 @@ bash experiments/ui-sdk-interactions/coverage/crop-ios.sh "$SIM_UDID" "$SIM_APP"
 
 - iOS File Input은 시스템 선택기 취소·선택·내용 읽기·제거를 통과했어요. Image Cropper도 실제 시스템 선택기에서 PNG를 고르고 확대·드래그한 뒤 저장했어요. Android와 iOS 모두 원본 80×60 영역과 일치했어요.
 - Maestro 대신 [iOS XCTest](../../ui-sdk-hwkeys/README.md)의 `CoverageUITests`가 실제 방향키로 Trigger Menu의 문자열 중간 커서를 옮기고, Tab과 Shift+Tab으로 Timeline·Toolbar 사이의 초점을 움직여요.
-- `bun test experiments/ui-sdk-gestures/trigger-ime.test.ts`는 SDK가 조합 중 추천을 억제하고 확정 입력 뒤에만 추천을 여는 계약을 확인해요. RN 0.88 TextInput은 iOS·Android에서 조합 상태를 JS에 전달하지 않아, 현재 네이티브 어댑터는 조합 중 억제·확정 후 재개를 지원하지 않아요.
+
+## Trigger Menu 한글 조합 (#58)
+
+`bun test experiments/ui-sdk-gestures/trigger-ime*.test.ts`는 SDK 계약과 어댑터의 이벤트 순서를 확인해요. 아래 기기 검사는 Expo Go가 아니라 `apps/expo/modules/unikit-ime`를 포함해 다시 빌드한 데모에서 실행해요. RN 0.88 TextInput의 변경 이벤트만으로는 조합 여부를 알 수 없어 입력란 태그로 해당 뷰의 조합 범위를 조회해요.
+
+- Android: 영어와 한국어 두벌식을 추가한 Gboard 에뮬레이터에서 `bash experiments/ui-sdk-interactions/coverage/trigger-ime-android.sh emulator-PORT /absolute/path/to/evidence`를 실행해요. `/ㅎ`과 `/하` 조합 중 목록이 닫히고, 키보드를 내려 조합 범위가 사라지면 텍스트 변경 없이 `하나`가 떠요. 공백을 넣었다 지운 뒤 항목 선택, 조합 취소 후 `/n` 입력도 확인해요.
+- iOS: [XCTest 실행 절차](../../ui-sdk-hwkeys/README.md)에 `-only-testing:HardwareKeysUITests/TriggerImeUITests`를 추가해요. 한국어 두벌식 화면 키보드가 없으면 건너뛰므로 통과 수와 건너뛴 수를 구분해요. `/하`에서 기다려도 추천이 없어야 해요. 입력란을 탭해 확정하면 `하나`가 나오고, 탭 없이 `ㄴ`, `ㅏ`를 누르면 `/한`, `/하나`로 조합이 이어져요. 중간 커서에서 조합을 취소한 뒤 영문 항목을 골라도 뒷부분이 남아야 해요.
+
+iOS 26 기본 한국어 키보드에서는 `markedTextRange`가 비어 있었어요. 대신 RN `onKeyPress`로 온 자모와 뒤따른 문자열 변경을 짝지어요. 확정 탭에서는 기존 조합 문자열이 키 이벤트로 다시 오지만 텍스트 변경은 없었어요. 이 경로는 관찰한 키보드의 동작에 의존해요. 대기 시간을 확정 신호로 쓰지 않으며 다른 입력기·실기기에서 같은 이벤트 순서를 보장하지 않아요.
