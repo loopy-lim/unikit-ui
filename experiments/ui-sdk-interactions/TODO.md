@@ -17,7 +17,7 @@ Android API 35 x86_64 에뮬레이터와 내부 macOS VM의 iPhone 17(iOS 26.0) 
 
 - Tabs와 Slider는 Android·iPhone에서 수정 후 통과했어요. Slider의 시스템 제스처 취소는 iPhone에서, Android는 SDK 합성 취소만 확인했어요. Number Input의 증가·감소와 확정은 두 시뮬레이터에서 통과했고 [실험 PR #54](https://github.com/loopy-lim/unikit-ui/pull/54)는 아직 미병합이에요.
 - Android의 후속 흐름 10개를 통과했어요. iPhone에서 시스템 파일 선택과 PNG 저장, 하드웨어 키를 이용한 Timeline·Toolbar 초점 이동과 Trigger Menu 중간 입력을 확인했어요. Android와 iPhone에서 내보낸 PNG는 원본의 80×60 영역과 일치했어요.
-- IME 조합 중 추천을 억제하는 SDK 계약은 통과했지만, Expo의 RN TextInput 어댑터는 네이티브 IME 조합을 SDK에 전달하지 않아요. 이 경로를 통과로 집계하지 않아요.
+- 최초 검사에서는 IME 조합 중 추천을 억제하는 SDK 계약만 통과했어요. [#58 후속 검사](coverage/README.md#trigger-menu-한글-조합-58)에서 Expo 어댑터를 연결하고 Android Gboard와 iOS 26 한국어 두벌식의 조합·확정·취소를 확인했어요. 최초 집계는 그대로 유지해요.
 
 ## 최초 검증에서 남긴 항목
 

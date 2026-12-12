@@ -17,7 +17,7 @@ xcodebuild test \
   -derivedDataPath apps/expo/ios/build CODE_SIGNING_ALLOWED=NO
 ```
 
-x86_64 VM에서는 빌드에 `ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES`를 추가해요. 테스트는 `XCUIElement.typeKey`로 물리 키 이벤트를 주입해요. 화면 키패드나 SDK 자체 합성 이벤트는 쓰지 않아요.
+x86_64 VM에서는 빌드에 `ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES`를 추가해요. 하드웨어 키 검사는 `XCUIElement.typeKey`로 물리 키 이벤트를 주입해요. 화면 키패드나 SDK 자체 합성 이벤트는 쓰지 않아요. 별도 [TriggerImeUITests](../ui-sdk-interactions/coverage/README.md#trigger-menu-한글-조합-58)는 한국어 두벌식 화면 키보드의 키를 직접 눌러요. 시뮬레이터의 하드웨어 키보드 연결을 끄고 한국어를 현재 또는 다음 키보드로 설정해요.
 
 | 테스트 | 확인하는 결과 |
 | --- | --- |
