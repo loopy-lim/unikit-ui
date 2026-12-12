@@ -1,43 +1,15 @@
-import { signal, View, type JSX } from "nsh";
+import { signal, View } from "nsh";
 import {
-  AlertDialog,
-  Command,
-  ContextMenu,
-  Dialog,
-  HoverCard,
-  Menu,
-  MenuItem,
-  Popover,
-  Sheet,
-  Tooltip,
-} from "nsh/base";
-import { Action, Body, Card, control, Hint, Label, panel, row } from "./Primitives";
-
-import { MenuBar } from "./DesktopNavigation";
-export { MenuBar } from "./DesktopNavigation";
-export { NotificationSample } from "./DesktopFeedback";
+  AlertDialog, Command, ContextMenu, Dialog, HoverCard, DropdownMenu as Menu,
+  DropdownMenuItem as MenuItem, Popover, Sheet, Tooltip, Drawer, Menubar as MenuBar,
+  Action, Body, Card, control, Hint, Label, panel, row,
+} from "@unikit-bridge/ui/nsh";
 
 function Trigger(p: { label: string }) {
   return (
     <View class={control}>
       <Label>{p.label}</Label>
     </View>
-  );
-}
-export function Drawer(p: { open: boolean; onOpen: (open: boolean) => void; children?: JSX.Element }) {
-  return (
-    <Sheet
-      side="bottom"
-      open={p.open}
-      detents={["medium", "large"]}
-      closeOnSwipe
-      grabber
-      onOpenChange={({ open }) => p.onOpen(open)}
-      popupClass={panel}
-      accessibilityLabel="Review drawer"
-    >
-      {p.children}
-    </Sheet>
   );
 }
 export function OverlaySample() {
@@ -75,7 +47,7 @@ export function OverlaySample() {
           <Label>Review settings</Label>
           <Action label="Close sheet" onPress={() => surface.set("")} />
         </Sheet>
-        <Drawer open={surface() === "Drawer"} onOpen={(open) => sync("Drawer", open)}>
+        <Drawer label="Review drawer" open={surface() === "Drawer"} onOpen={(open) => sync("Drawer", open)}>
           <Label>Review notes</Label>
           <Hint>Drag the handle or close the drawer.</Hint>
           <Action label="Close drawer" onPress={() => surface.set("")} />

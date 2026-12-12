@@ -20,6 +20,12 @@ const partial = matrix.flatMap((line) =>
 );
 assert.deepEqual(source, expected, "Component source and registry differ");
 assert.deepEqual(listed.sort(), expected, "Coverage table has missing, duplicate, or unregistered names");
-console.log(
+if (process.argv.includes("--consumer")) {
+  const roots = { "input-otp": "InputOTP", resizable: "ResizablePanelGroup", sonner: "Toaster" };
+  const names = expected.map((name) => roots[name] ?? name.replace(/(^|-)([a-z])/g, (_, __, c) => c.toUpperCase()));
+  console.log(`import { ${names.join(", ")} } from "@unikit-bridge/ui/nsh";`);
+  console.log(`export const components = [${names.join(", ")}];`);
+}
+console.error(
   `${expected.length} names: ${expected.length - partial.length} core, ${partial.length} partial. Partial: ${partial.sort().join(", ")}.`,
 );

@@ -4,8 +4,11 @@
 
 ## [미게시]
 
+## [0.8.0] - 2026-12-12
+
 ### 추가
 
+- `@unikit-bridge/ui/nsh`에서 레지스트리 62종에 대응하는 NSH 0.8.1 컴포넌트를 내보내요. `nsh/base`의 기본 컨트롤과 UniKit의 입력·메시지·차트·편집기 도구를 조합해요. React용 props·하위 파츠와 호환되지는 않아요. [카탈로그 대응표](https://github.com/loopy-lim/unikit-ui/tree/v0.8.0/experiments/nsh-settings/catalog)에 폼·차트 등 9종의 차이를 정리했어요.
 - NSH 앱에서 React 없이 기본 라이트·다크 토큰을 적용하고 네이티브 버튼을 쓸 수 있도록 `@unikit-bridge/ui/nsh`에 `applyTheme()`과 `Button`을 추가했어요.
 
 ## [0.7.2] - 2026-12-09

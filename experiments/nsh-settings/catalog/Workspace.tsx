@@ -1,110 +1,13 @@
-import { Image, Scroll, signal, View, windowSize, type JSX, type ScrollRef } from "nsh";
+import { Image, signal, View, windowSize } from "nsh";
 import {
-  Accordion,
-  AccordionHeader,
-  AccordionItem,
-  AccordionPanel,
-  AccordionTrigger,
-  Avatar,
-  Button,
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-  Collapsible,
-  Pagination,
-  ResizablePanel,
-  ResizablePanelGroup,
-  Sheet,
-  Tab,
-  Tabs,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "nsh/base";
-import {
-  Action,
-  AspectRatio,
-  Attachment,
-  Badge,
-  Body,
-  Bubble,
-  Card,
-  control,
-  Direction,
-  Empty,
-  Hint,
-  Item,
-  Kbd,
-  Label,
-  Marker,
-  Message,
-  panel,
-  row,
-  Separator,
-  Skeleton,
-  Spinner,
-} from "./Primitives";
+  Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger, Avatar,
+  Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, Collapsible,
+  Pagination, ResizablePanel, ResizablePanelGroup, Tab, Tabs, Table, TableBody, TableCell,
+  TableHead, TableHeader, TableRow, Action, AspectRatio, Attachment, Badge, Body, Bubble,
+  Card, control, Direction, Empty, Hint, Item, Kbd, Label, Marker, Message, row,
+  Separator, Skeleton, Spinner, NavigationMenu, Breadcrumb, Sidebar, MessageScroller,
+} from "@unikit-bridge/ui/nsh";
 
-import { NavigationMenu } from "./DesktopNavigation";
-export { NavigationMenu } from "./DesktopNavigation";
-
-export function Breadcrumb(p: { root: string; current: string; onRoot: () => void }) {
-  return (
-    <View role="navigation" accessibilityLabel="Breadcrumb" class={row}>
-      <Action label={p.root} onPress={p.onRoot} />
-      <Hint>/</Hint>
-      <Label>{p.current}</Label>
-    </View>
-  );
-}
-export function Sidebar(p: {
-  open: boolean;
-  onOpen: (open: boolean) => void;
-  children?: JSX.Element;
-  rail?: { label: string; icon: string; select: () => void }[];
-}) {
-  const collapsed = signal(false);
-  return (
-    <>
-      {windowSize().width >= 600 && p.rail ? (
-        <View
-          role="navigation"
-          accessibilityLabel="Workspace rail"
-          class="self-start gap-2 border-r border-border pr-2"
-          style={{ width: collapsed() ? 62 : 128 }}
-        >
-          <Button
-            class={control}
-            accessibilityLabel={collapsed() ? "Expand sidebar" : "Collapse sidebar"}
-            onPress={() => collapsed.set(!collapsed())}
-          >
-            <Label>{collapsed() ? "»" : "« Collapse"}</Label>
-          </Button>
-          {p.rail.map((item) => (
-            <Button class={control} accessibilityLabel={item.label} onPress={item.select}>
-              <Label>{collapsed() ? item.icon : item.label}</Label>
-            </Button>
-          ))}
-        </View>
-      ) : (
-        <Sheet
-          side="left"
-          open={p.open}
-          onOpenChange={({ open }) => p.onOpen(open)}
-          popupClass={panel}
-          accessibilityLabel="Workspace sidebar"
-        >
-          {p.children}
-        </Sheet>
-      )}
-    </>
-  );
-}
 export function NavigationSample() {
   const sidebar = signal(false);
   const place = signal("Overview");
@@ -255,73 +158,12 @@ export function LayoutSample() {
     </View>
   );
 }
-export function MessageScroller(p: { children?: JSX.Element }) {
-  let scroll: ScrollRef | undefined;
-  let contentHeight = 0;
-  const follow = signal(true);
-  const atEnd = signal(true);
-  let viewport = 0;
-  let offset = 0;
-  const updateVisibility = () => atEnd.set(offset + viewport >= contentHeight - 8);
-  const toEnd = () => scroll?.scrollTo({ y: contentHeight, animated: false });
-  const jump = (end: boolean) => {
-    follow.set(end);
-    if (end) toEnd();
-    else scroll?.scrollTo({ y: 0, animated: false });
-  };
-  return (
-    <View class="gap-2">
-      <Scroll
-        class="h-44 rounded-(--radius) border border-border"
-        ref={(r) => {
-          scroll = r;
-        }}
-        accessibilityLabel="Thread history"
-        focusable
-        captureKeys={["home", "end"]}
-        onKeyDown={(e) => {
-          if (e.key === "Home" || e.key === "End") jump(e.key === "End");
-        }}
-        onLayout={({ bounds }) => {
-          viewport = bounds.size.height;
-          updateVisibility();
-        }}
-        onScroll={(e) => {
-          const moved = e.offset.y !== offset;
-          offset = e.offset.y;
-          viewport = e.size.height;
-          contentHeight = e.contentSize.height;
-          updateVisibility();
-          if (moved) follow.set(atEnd());
-        }}
-      >
-        <View
-          class="gap-3 p-3"
-          onLayout={({ bounds }) => {
-            contentHeight = bounds.size.height;
-            updateVisibility();
-            if (follow()) toEnd();
-          }}
-        >
-          {p.children}
-        </View>
-      </Scroll>
-      <Hint>{follow() ? "Following latest" : "Follow paused"}</Hint>
-      <Hint>{atEnd() ? "Latest message in view" : "More messages below"}</Hint>
-      <View class={row}>
-        <Action label="First message" onPress={() => jump(false)} />
-        <Action label="Latest message" onPress={() => jump(true)} />
-      </View>
-    </View>
-  );
-}
 const cover = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120"><rect width="240" height="120" fill="#244340"/><circle cx="177" cy="60" r="45" fill="#edb05a"/><path d="M16 35h88v9H16zm0 18h63v6H16zm0 15h48v6H16z" fill="#f7f2df"/></svg>')}`;
 function LocalProof(p: { remove: () => void }) {
   const preview = signal(false);
   const status = signal("Local cover available");
   return (
-    <View class="gap-2">
-      <Attachment name="proof.pdf" description="Local sample · bundled cover only" onRemove={p.remove} />
+    <Attachment name="proof.pdf" description="Local sample · bundled cover only" onRemove={p.remove}>
       <Action
         label={preview() ? "Close preview" : "Preview cover"}
         onPress={() => {
@@ -339,7 +181,7 @@ function LocalProof(p: { remove: () => void }) {
         />
       )}
       <Hint>{status()}</Hint>
-    </View>
+    </Attachment>
   );
 }
 export function ConversationSample() {
@@ -348,7 +190,7 @@ export function ConversationSample() {
   return (
     <View class="gap-4">
       <Card title="Studio thread" detail="Message scroller · Scroll area · Message · Bubble · Marker">
-        <MessageScroller>
+        <MessageScroller showStatus>
           <Marker>Today</Marker>
           <Message author="Mira">
             <Bubble>The first proof is ready.</Bubble>

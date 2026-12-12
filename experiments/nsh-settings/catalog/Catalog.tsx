@@ -1,9 +1,9 @@
-import { Scroll, signal, Text, View } from "nsh";
+import { signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
-import { CatalogToastScope, NotificationSample } from "./DesktopFeedback";
+import { NotificationSample } from "./DesktopFeedback";
 import { ChoicesSample, ControlsSample, FormSample } from "./Forms";
 import { MenuSample, OverlaySample } from "./Overlays";
-import { Action, control, Hint, Label } from "./Primitives";
+import { Action, control, Hint, Label, ScrollArea as Scroll, Toaster as CatalogToastScope } from "@unikit-bridge/ui/nsh";
 import { ChartSample, EditorSample } from "./Studio";
 import { ConversationSample, DataSample, LayoutSample, NavigationSample } from "./Workspace";
 

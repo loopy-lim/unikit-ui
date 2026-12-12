@@ -1,7 +1,7 @@
 {
   "name": "@unikit-bridge/ui",
-  "version": "0.7.2",
-  "description": "Cross-platform UI kit with React Strict DOM primitives, Tailwind CSS on web, and uniwind on React Native.",
+  "version": "0.8.0",
+  "description": "Cross-platform UI kit with React Strict DOM primitives, Tailwind CSS on web, uniwind on React Native, and a React-free Native Shell (NSH) entry.",
   "license": "MIT",
   "repository": {
     "type": "git",

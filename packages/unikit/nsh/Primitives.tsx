@@ -161,12 +161,22 @@ export function Message(p: Slot & { author: string; outgoing?: boolean }) {
     </View>
   );
 }
-export function Attachment(p: { name: string; description: string; onRemove: () => void }) {
+export function Attachment(p: Slot & {
+  name: string;
+  description: string;
+  media?: JSX.Element;
+  onRemove?: () => void;
+  removeLabel?: string;
+}) {
   return (
-    <Item
-      title={p.name}
-      detail={p.description}
-      trailing={<Action label="Remove file" onPress={p.onRemove} />}
-    />
+    <View class="gap-2">
+      <Item
+        title={p.name}
+        detail={p.description}
+        leading={p.media}
+        trailing={p.onRemove && <Action label={p.removeLabel ?? "Remove file"} onPress={p.onRemove} />}
+      />
+      {p.children}
+    </View>
   );
 }

@@ -151,6 +151,7 @@ Both demos render the same screens via `@unikit-bridge/ui`.
 | [docs/components.md](docs/components.md) | Props · variants · a11y (Korean) |
 | [docs/roadmap-components.md](docs/roadmap-components.md) | Port history · gaps · landscape (Korean) |
 | [packages/unikit/README.md](packages/unikit/README.md) | npm package docs (English) |
+| [Native Shell](packages/unikit/README.md#native-shell-nsh) | React-free `@unikit-bridge/ui/nsh` entry, examples and compatibility notes for 62 components |
 | [packages/a2ui/README.md](packages/a2ui/README.md) | Shared A2UI example for React Web and NSH (Korean) |
 | [packages/unikit/docs/tokens.md](packages/unikit/docs/tokens.md) | Token catalog (generated) |
 | [llms.txt](llms.txt) | Summary for AI tools |

@@ -13,3 +13,10 @@ cp "$root"/fixtures/nsh-consumer/*.tsx .
 "$nsh" check
 "$nsh" build
 "$nsh" test App.test.tsx
+catalog="$root/experiments/nsh-settings/catalog"
+rm App.test.tsx
+cp "$catalog"/*.tsx .
+bun "$catalog/verify-inventory.mjs" --consumer > Inventory.tsx
+"$nsh" check
+"$nsh" build --release
+"$nsh" test
