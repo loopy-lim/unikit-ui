@@ -116,6 +116,28 @@ function ThemeToggle() {
 
 The provider holds both color scheme and color preset (`zinc` | `blue` | `emerald` | `amber`) and binds them to each engine: `Uniwind.setTheme()` on native, a `.dark` class on `<html>` on web, plus runtime preset overrides via `defaultPreset` and `useUnikitTheme().setPreset()` (propagated to Expo icons, charts, and the native editor). Prebuilt token presets (`themePresets`) and raw token access (`getThemeTokens`, `lightTokens`, `darkTokens`) are exported for advanced theming.
 
+## Native Shell (NSH)
+
+In an NSH 0.8.1 TSX app, install a build of this package that includes the `/nsh` entry. Import that subpath, not the React package root. NSH provides `nsh` and `nsh/base`; no React renderer, CSS build, or provider is needed.
+
+```tsx
+import { mount, signal, Text, View } from "nsh";
+import { applyTheme, Button } from "@unikit-bridge/ui/nsh";
+
+applyTheme();
+mount(() => {
+  const count = signal(0);
+  return <View class="bg-background">
+    <Text class="text-foreground">{count()}</Text>
+    <Button title="Add one" onPress={() => count.set(count() + 1)} />
+  </View>;
+});
+```
+
+`applyTheme(): void` installs the default UniKit light and dark token sets in the app-wide NSH theme. Call it before mounting; NSH selects the active color scheme. `Button` takes only `title: string` (visible text and accessible name) and `onPress: () => void`. It does not accept React children, variants or `className`. The remaining React components and the experimental NSH catalog are not exported here.
+
+From the repository root, `NSH_BIN=/path/to/nsh bash scripts/check-nsh-consumer.sh` checks, builds and headlessly presses the button in an app using the packed package.
+
 ## Components — 62 universal components
 
 The full shadcn/ui catalog (new-york-v4, 61 items) ported to one source that renders on web and native alike, plus one original component:

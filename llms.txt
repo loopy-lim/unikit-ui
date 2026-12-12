@@ -25,6 +25,11 @@
 - 미지원 기능 로드맵: `docs/roadmap-components.md`(머리 주석 "로드맵"의 집성 — 소스는 2026-11-28 전면 무주석). 포팅 판단·한계는 `docs/roadmap-components.md`와 `docs/sdd/`가 근거예요.
 - @ui-sdk/core 53종 카탈로그(패밀리 의존·이중 유지 35종·기기 실증 목록): `docs/ui-sdk-catalog.md` — 단일 출처는 `/behaviors/ui-sdk-catalog`이고 `bun run probe:ui-sdk`가 매 실행마다 실물 패키지와 대조해요.
 
+## NSH 네이티브 진입점 (소스 빌드)
+
+- NSH 0.8.1은 React 없이 `@unikit-bridge/ui/nsh`의 `applyTheme()`과 `Button`(`title`, `onPress`)을 사용해요. `mount` 전에 테마를 적용해요. npm 0.7.2에는 이 진입점이 없으니 `packages/unikit`에서 `bun pm pack`으로 만든 패키지를 사용해요.
+- `experiments/nsh-settings`의 62종 카탈로그 및 A2UI는 동작 예제이며 React 패키지의 전체 API를 내보내지 않아요.
+
 ## 소비 방식
 
 - npm: React 19 + `bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge` + 플랫폼 엔진(웹 Tailwind CSS v4와 lucide-react, 네이티브 uniwind·react-native·react-strict-dom@0.0.55와 lucide-react-native). 웹의 React Strict DOM은 패키지가 미리 컴파일하므로 소비자 StyleX 설정은 필요 없어요. import는 배럴에서, 복사본이면 `@/components/unikit/<이름>`. 절차: docs/install.md.
