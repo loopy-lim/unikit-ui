@@ -29,6 +29,7 @@
       "react-native": "./src/bridge/native.tsx",
       "default": "./src/bridge/web.tsx"
     },
+    "./nsh": "./nsh/index.tsx",
     "./chart": "./src/chart/index.ts",
     "./chart/primitives": {
       "react-native": "./src/chart/native.tsx",
@@ -59,6 +60,7 @@
   "types": "./src/index.ts",
   "files": [
     "src",
+    "nsh",
     "docs",
     "tools/motion-css.cjs",
     "CHANGELOG.md",

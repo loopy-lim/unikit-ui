@@ -1,18 +1,9 @@
-import { colorScheme, mount, Scroll, setColorScheme, setTheme, signal, Text, View } from "nsh";
+import { colorScheme, mount, Scroll, setColorScheme, signal, Text, View } from "nsh";
 import { Button, Input, Switch } from "nsh/base";
-import { darkTokens, lightTokens, type UnikitThemeTokens } from "../../packages/unikit/src/theme/tokens";
+import { applyTheme } from "@unikit-bridge/ui/nsh";
 import { A2uiProfileDemo } from "./a2ui/A2uiDemo";
 import { Catalog } from "./catalog/Catalog";
 import { Updates } from "./ota/Updates";
-
-function nativeTokens(tokens: UnikitThemeTokens) {
-  return Object.fromEntries(
-    Object.entries(tokens).map(([name, value]) => [
-      name.slice(2),
-      name === "--radius" ? value : `hsl(${value})`,
-    ]),
-  );
-}
 
 type Profile = { name: string; notifications: boolean };
 
@@ -143,5 +134,5 @@ function App() {
   );
 }
 
-setTheme({ cssVars: { light: nativeTokens(lightTokens), dark: nativeTokens(darkTokens) } });
+applyTheme();
 mount(App);
