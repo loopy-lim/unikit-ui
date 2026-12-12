@@ -1,5 +1,20 @@
 /* UniKit UI 소개 사이트 — generate:design 마커 밖. 마케팅 전용 표면. */
 
+:root {
+  /* 헤더 h-16(64px)과 맞춰 격자·헤더 border가 8px 어긋나 이중선처럼 보이던 것 방지 */
+  --site-grid: rgba(24, 24, 27, 0.05);
+  --site-wash: rgba(24, 24, 27, 0.05);
+  --site-grid-size: 64px;
+  /* 차트 팔레트(--chart-1..5)는 2026-11-28 토큰 편입 이후 globals.css의
+   * generate:design 블록(zinc 기본)과 프리셋 스위처의 인라인 주입이 소유한다.
+   * 여기 마케팅 표면에는 정의하지 않는다(이중 정의 금지). */
+}
+
+.dark {
+  --site-grid: rgba(250, 250, 250, 0.045);
+  --site-wash: rgba(250, 250, 250, 0.04);
+}
+
 .site-body {
   font-family: var(--font-site-sans), ui-sans-serif, sans-serif;
   background-color: hsl(var(--background));
@@ -14,11 +29,29 @@
   font-family: var(--font-site-mono), ui-monospace, monospace;
 }
 
+/* 랜딩(.site-canvas)·쇼케이스 문서(.site-docs-canvas) 공통 캔버스 배경.
+ * 이전 배경 디자인 복원(8d4c8e0에서 제거 — 2026-11-11 재도입, 문서 셸로 확장).
+ * 셀 크기 = 헤더 높이(64px). SVG crispEdges로 DPR2에서 1px 선이 번지거나
+ * 이중으로 보이는 현상을 줄인다. 동적 높이 섹션의 border-b는 격자와 어긋나
+ * 깨져 보이므로 랜딩 섹션에서는 쓰지 않는다(여백만으로 구분). */
+.site-canvas,
 .site-docs-canvas {
   position: relative;
   isolation: isolate;
   min-height: 100dvh;
   background-color: hsl(var(--background));
+  background-image:
+    radial-gradient(ellipse 90% 50% at 50% -8%, var(--site-wash), transparent 68%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' shape-rendering='crispEdges'%3E%3Cpath d='M64 0V64M0 64H64' fill='none' stroke='rgba(24,24,27,0.05)' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: auto, var(--site-grid-size) var(--site-grid-size);
+  background-position: 0 0, 0 0;
+}
+
+.dark .site-canvas,
+.dark .site-docs-canvas {
+  background-image:
+    radial-gradient(ellipse 90% 50% at 50% -8%, var(--site-wash), transparent 68%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' shape-rendering='crispEdges'%3E%3Cpath d='M64 0V64M0 64H64' fill='none' stroke='rgba(250,250,250,0.045)' stroke-width='1'/%3E%3C/svg%3E");
 }
 
 /* 쇼케이스 Preview 스테이지 — AI-slop 점 격자 제거하고 깔끔한 배경 사용 */
