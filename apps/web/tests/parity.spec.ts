@@ -36,7 +36,8 @@ for (const { name, route } of comparisons) {
 
 test(`${name} Select 선택·Slider 확정·Dialog 초점 복귀`, async ({ page }) => {
   await page.goto(route);
-  await page.getByRole("combobox", { name: "목록 간격" }).click();
+  const density = page.getByRole("combobox", { name: "목록 간격" });
+  await density.click();
   await page.getByRole("option", { name: "좁게" }).click();
   await expect(page.getByTestId("parity-density")).toHaveText("선택: 좁게");
   await expect(page.getByRole("listbox")).not.toBeVisible();
@@ -48,9 +49,10 @@ test(`${name} Select 선택·Slider 확정·Dialog 초점 복귀`, async ({ page
     });
     expect(valueAfterReset).toBe("일반");
     await expect(page.getByTestId("parity-density")).toHaveText("선택: 일반");
-    await page.getByRole("combobox", { name: "목록 간격" }).click();
+    await density.click();
     await page.getByRole("option", { name: "좁게" }).click();
   }
+  await expect(density).toBeFocused();
 
   const slider = page.getByRole("slider");
   await slider.focus();

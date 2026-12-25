@@ -17,6 +17,7 @@ unikit-ui/  (bun 워크스페이스: apps/*, packages/*, packages/unikit/editor-
 │   ├── src/editor/             # 마크다운 에디터 엔진(web.tsx·native.tsx·types.ts·colors.ts·recovery.ts 복구 정책·stream.ts·flush-editor-input.ts) — @unikit-bridge/ui/editor 진입점(npm 전용, 배럴·registry 미등록)
 │   ├── src/motion/             # Reanimated 4 모션 드라이버·CSS 모션 시트 컴파일 런타임 — @unikit-bridge/ui/motion 진입점(npm 전용)
 │   ├── src/behaviors/          # 행동 훅 재노출(index.ts) + ui-sdk 계열 5종(ui-sdk·ui-sdk-dom·ui-sdk-renderer·ui-sdk-agent·ui-sdk-catalog + 가상 DOM 모듈) — @unikit-bridge/ui/behaviors* 진입점(npm 전용, 배럴·registry 미등록)
+│   ├── src/a2ui/               # A2UI v1.0 렌더러 — @unikit-bridge/ui/a2ui, /a2ui/catalog-basic, /a2ui/demo, /a2ui/optional (npm 전용, 배럴·registry 미등록). 헤드리스 @a2ui/web_core 사용
 │   ├── src/lib/overlay.tsx     # 통합 오버레이 훅(포털·백드롭·포커스 관리·앵커 위치 계산)
 │   ├── src/lib/utils.ts        # cn(clsx + tailwind-merge)
 │   ├── src/theme/              # tokens.ts(디자인 토큰 25종 단일 출처)·presets.ts·Provider(런타임 프리셋 전환)

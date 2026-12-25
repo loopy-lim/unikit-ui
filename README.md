@@ -92,6 +92,8 @@ export default function Home() {
 
 > npm `@unikit-bridge/ui` 0.7.0 ships all **62** components (61 barrel + `@unikit-bridge/ui/chart` declarative API and primitives), runtime color presets (`defaultPreset` · `useUnikitTheme().setPreset()`), `@unikit-bridge/ui/motion` + `unikit-motion-css` (Reanimated 4 CSS motion), the `@unikit-bridge/ui/editor` engine entry point (web: tiptap directly, native: bundled WebView), and `@unikit-bridge/ui/behaviors` interaction hooks. **Option 2 (registry copy)** still applies when you want to own and edit the component source — the editor entry point is npm-only, since its engine HTML bundle is a build artifact.
 
+**A2UI renderer** — `@unikit-bridge/ui/a2ui` renders [A2UI](https://a2ui.org) v1.0 agent messages with the same 62 components on web and React Native: `createA2uiProcessor` + `createUnikitCatalog` drive the headless `@a2ui/web_core` pipeline, `UnikitA2uiSurface` mounts the resolved tree. `@unikit-bridge/ui/a2ui/optional` opts into the `Chart` and `Form` components (pulls `react-hook-form`; the base entry stays free of it). Demo: `/a2ui` in the web app, `/demo/a2ui` in the Expo app.
+
 **Option 2 — source copy (summary)**
 
 ```bash
@@ -160,5 +162,6 @@ Both demos render the same screens via `@unikit-bridge/ui`.
 ## Known limits
 
 - **Native on device** — CI covers web / bundle builds. Use [docs/expo-go.md](docs/expo-go.md) for hardware.
+- **A2UI** — media components (`Video` · `AudioPlayer`) render content without captions or transport controls; `Chart` covers `line` · `bars` only; `Calendar` exposes single-date ISO selection. Function-valued props serialize poorly, so catalog contracts replace them with value bindings + actions. Details in [docs/roadmap-components.md](docs/roadmap-components.md) «A2UI 렌더러».
 - **Compatibility and unsupported behaviors** — see [docs/parity.md](docs/parity.md) for platform fallbacks and verification coverage, and [docs/roadmap-components.md](docs/roadmap-components.md) for port history and remaining gaps.
 - **Icon peers** — web `lucide-react`, native `lucide-react-native` (bridged). Components never import Lucide directly.

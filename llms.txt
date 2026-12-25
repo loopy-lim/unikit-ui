@@ -30,6 +30,14 @@
 - NSH 0.8.1은 React 없이 `@unikit-bridge/ui/nsh`의 `applyTheme()`과 `Button`(`title`, `onPress`)을 사용해요. `mount` 전에 테마를 적용해요. npm 0.7.2에는 이 진입점이 없어요. 0.8.0부터 레지스트리 62종의 NSH 대응 컴포넌트를 제공해요. `InputOTP`, `ResizablePanelGroup`, `Toaster`와 `useToast` 등은 React 루트가 아닌 `/nsh`에서 가져와요.
 - `experiments/nsh-settings/catalog`에 실제 `/nsh` 사용 예시와 9종의 기능 차이가 있어요. NSH는 `class`, signal, 네이티브 이벤트를 사용하며 React props·하위 파츠와 일대일 호환되지 않아요. A2UI는 별도 실험이에요.
 
+## A2UI 렌더러 (에이전트→사용자 UI)
+
+- `@unikit-bridge/ui/a2ui`: A2UI v1.0 메시지(createSurface·updateComponents·updateDataModel·deleteSurface)를 UniKit 62종으로 웹·RN 동일 렌더해요. 카탈로그는 유니킷 직작 54종(Tier A 표현 18·Tier B 제어 18·Tier C 오버레이·조합 18) + 기본 카탈로그 공유 6종(Button·Card·CheckBox·Divider·Slider·Tabs) + A2UI 프리미티브 12종(Row·Column·Text 등) = 72 엔트리.
+- `/a2ui/catalog-basic`은 공식 기본 카탈로그 18종을, `/a2ui/demo`는 데모 메시지를 제공해요. `@a2ui/web_core`와 `zod`가 필요해요.
+- 값 입력 컴포넌트(Input·Select·CheckBox 등)는 value에 쓰기 바인딩(`{"@path": ...}`)을 걸고 변경 시 action을 발화해요. 문자열 조합은 formatString(`${...}` 표기).
+- 함수형 prop(onValueChange 등)은 직렬화 불가라 계약에서 제외하고 바인딩+액션으로 치환했어요. 미디어(Video·AudioPlayer)는 콘텐츠 표시만, Chart는 line·bars만, Calendar는 단일 날짜 ISO만 노출(축소 계약 전체 목록은 docs/roadmap-components.md).
+- 소비: `createA2uiProcessor([createUnikitCatalog()])` → `processor.process(messages)` → `<UnikitA2uiSurface surface={...} />`. Chart·Form이 필요하면 `/a2ui/optional`의 `createUnikitCatalogWithExtras({ extras: ["chart", "form"] })`.
+
 ## 소비 방식
 
 - npm: React 19 + `bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge` + 플랫폼 엔진(웹 Tailwind CSS v4와 lucide-react, 네이티브 uniwind·react-native·react-strict-dom@0.0.55와 lucide-react-native). 웹의 React Strict DOM은 패키지가 미리 컴파일하므로 소비자 StyleX 설정은 필요 없어요. import는 배럴에서, 복사본이면 `@/components/unikit/<이름>`. 절차: docs/install.md.
