@@ -138,14 +138,17 @@ export function createUnikitTierBComponents(): UnikitA2uiComponent[] {
       ),
       view: (context) => {
         const raw = context.text("value");
-        const parsed = raw ? new Date(raw) : undefined;
-        const selected = parsed && !Number.isNaN(parsed.getTime()) ? parsed : undefined;
+        const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(raw);
+        const parsed = new Date(dateOnly ? `${raw}T00:00:00` : raw);
+        const selected = Number.isNaN(parsed.getTime()) ? undefined : parsed;
         return (
           <Calendar
             selected={selected}
             onSelect={(date) => {
-              const next = date.toISOString().slice(0, 10);
-              context.set("value", next);
+              const year = String(date.getFullYear()).padStart(4, "0");
+              const month = String(date.getMonth() + 1).padStart(2, "0");
+              const day = String(date.getDate()).padStart(2, "0");
+              context.set("value", `${year}-${month}-${day}`);
               fireChange(context);
             }}
             style={context.weightStyle()}

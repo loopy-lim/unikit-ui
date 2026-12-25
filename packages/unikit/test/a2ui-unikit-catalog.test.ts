@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { getValue, NodeResolver } from "@a2ui/web_core";
+import type { ReactElement } from "react";
 
 import {
+  type A2uiViewContext,
   createUnikitCatalog,
   createUnikitTierAComponents,
   createUnikitTierBComponents,
@@ -124,6 +126,35 @@ describe("unikit a2ui catalog composition", () => {
     expect(json.components["Chart"]).toBeDefined();
     expect(json.components["Form"]).toBeUndefined();
   });
+});
+
+test.each(["Asia/Seoul", "America/Los_Angeles"])("Calendar preserves the local date in %s", (zone) => {
+  const previousZone = process.env.TZ;
+  try {
+    process.env.TZ = zone;
+    const calendar = createUnikitTierBComponents().find((component) => component.name === "Calendar")!;
+    let value = "";
+    const context = {
+      text: () => value,
+      set: (_, next) => {
+        value = String(next);
+      },
+      action: () => undefined,
+      weightStyle: () => undefined,
+    } as A2uiViewContext;
+    const render = () => calendar.view(context) as ReactElement<{
+      selected?: Date;
+      onSelect(date: Date): void;
+    }>;
+    const cell = new Date(2026, 0, 15);
+    expect(render().props.selected).toBeUndefined();
+    render().props.onSelect(cell);
+    expect(value).toBe("2026-01-15");
+    expect(render().props.selected).toEqual(cell);
+  } finally {
+    if (previousZone === undefined) delete process.env.TZ;
+    else process.env.TZ = previousZone;
+  }
 });
 
 describe("unikit a2ui catalog runtime", () => {
