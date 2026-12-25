@@ -22,7 +22,13 @@ permissions:
 
 jobs:
   ios-simulator:
-    runs-on: macos-latest
+    runs-on: >-
+      ${{ github.repository_owner_id == '45393030' && github.actor_id == '45393030' &&
+          github.triggering_actor == 'loopy-lim' && github.event.sender.id == 45393030 &&
+          ((github.event_name == 'workflow_dispatch' && github.ref_type == 'branch') ||
+           (github.event_name == 'pull_request' && github.event.pull_request.user.id == 45393030 &&
+            github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft)) &&
+          fromJSON(format('["git-tester-macos","mac-{0}-{1}-ios-simulator"]', github.run_id, github.run_attempt)) || 'macos-latest' }}
     # 콜드 러너 실측: bun install + iOS export + prebuild/CocoaPods에만 ~10분,
     # xcodebuild Release(시뮬레이터)가 나머지를 쓴다 — 30분이면 빌드 도중 만료된다
     # (2026-11-26 실행 45844589367에서 빌드 스텝 취소로 확인).
@@ -32,6 +38,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: oven-sh/setup-bun@v2
 
@@ -55,10 +63,18 @@ jobs:
           bun x expo prebuild --platform ios --non-interactive
           if [ ! -d ios/Pods ]; then (cd ios && pod install); fi
 
+      - name: Create a disposable iPhone on the Mac runner
+        id: device
+        if: runner.environment == 'self-hosted'
+        run: |
+          udid=$(xcrun simctl create "unikit-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" com.apple.CoreSimulator.SimDeviceType.iPhone-17)
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+
       - name: Build iOS Simulator app (Release)
         working-directory: apps/expo
         run: |
-          SIM_UDID=$(node -e '
+          SIM_UDID=${SIM_UDID:-$(node -e '
             const { execSync } = require("node:child_process");
             const data = JSON.parse(execSync("xcrun simctl list devices available -j", { encoding: "utf8" }));
             const candidates = [];
@@ -73,7 +89,7 @@ jobs:
             if (candidates.length === 0) process.exit(1);
             candidates.sort((a, b) => b.runtime.localeCompare(a.runtime) || a.name.localeCompare(b.name));
             console.log(candidates[0].udid);
-          ')
+          ')}
           echo "Selected Simulator UDID: $SIM_UDID"
           echo "SIM_UDID=$SIM_UDID" >> "$GITHUB_ENV"
 
@@ -94,7 +110,7 @@ jobs:
         working-directory: apps/expo
         run: |
           mkdir -p ios-artifacts
-          touch /tmp/ios-launch-marker
+          touch "$RUNNER_TEMP/ios-launch-marker"
 
           xcrun simctl boot "$SIM_UDID" || true
           xcrun simctl bootstatus "$SIM_UDID" -b
@@ -107,7 +123,7 @@ jobs:
           xcrun simctl install "$SIM_UDID" "$APP_PATH"
           xcrun simctl launch "$SIM_UDID" com.anonymous.unikitexpo
           sleep 10
-          xcrun simctl io "$SIM_UDID" screenshot ios-artifacts/ios-parity-test-home.png
+          xcrun simctl io "$SIM_UDID" screenshot "$PWD/ios-artifacts/ios-parity-test-home.png"
 
           xcrun simctl spawn "$SIM_UDID" launchctl list | grep -i unikitexpo > ios-artifacts/launchctl.txt || true
 
@@ -116,7 +132,7 @@ jobs:
             while IFS= read -r report; do
               cp "$report" ios-artifacts/
               CRASH_FOUND=1
-            done < <(find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 2 -type f \( -name "*unikitexpo*.ips" -o -name "*unikitexpo*.crash" \) -newer /tmp/ios-launch-marker)
+            done < <(find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 2 -type f \( -name "*unikitexpo*.ips" -o -name "*unikitexpo*.crash" \) -newer "$RUNNER_TEMP/ios-launch-marker")
           fi
 
           if [ "$CRASH_FOUND" -ne 0 ]; then
@@ -134,11 +150,12 @@ jobs:
           MAESTRO_VERSION: "2.12.1"
           MAESTRO_SHA256: "54dbb0716425626604973cbb374c585ca30272375d9ce15177a1152765ddd9d7"
         run: |
-          curl -fsSL -o /tmp/maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
-          echo "${MAESTRO_SHA256}  /tmp/maestro.zip" | shasum -a 256 -c -
-          unzip -q /tmp/maestro.zip -d /tmp/maestro-dist
-          /tmp/maestro-dist/maestro/bin/maestro --version
-          echo /tmp/maestro-dist/maestro/bin >> "$GITHUB_PATH"
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          echo "${MAESTRO_SHA256}  maestro.zip" | shasum -a 256 -c -
+          unzip -q maestro.zip -d maestro-dist
+          ./maestro-dist/maestro/bin/maestro --version
+          echo "$RUNNER_TEMP/maestro-dist/maestro/bin" >> "$GITHUB_PATH"
 
       - name: Common interaction flow on iOS
         run: |
@@ -146,6 +163,14 @@ jobs:
           maestro --device "$SIM_UDID" test .maestro/z-parity.yaml .maestro/z-parity-overlays.yaml \
             --test-output-dir apps/expo/ios-artifacts/parity \
             --format junit --output apps/expo/ios-artifacts/parity.xml
+
+      - name: Delete the disposable iPhone
+        if: always() && steps.device.outputs.udid != ''
+        env:
+          DEVICE: ${{ steps.device.outputs.udid }}
+        run: |
+          xcrun simctl shutdown "$DEVICE" || true
+          xcrun simctl delete "$DEVICE"
 
       - name: Upload iOS artifacts
         if: always()
