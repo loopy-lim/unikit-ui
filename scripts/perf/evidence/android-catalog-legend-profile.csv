@@ -1,0 +1,22 @@
+variant,thread,event,occurrences,inclusive_ms
+section-list-matched,RenderThread,DrawFrames,118,408.000000
+section-list-matched,mous.unikitexpo,traversal,118,89.000000
+section-list-matched,mous.unikitexpo,input,70,28.600000
+section-list-matched,mous.unikitexpo,MountItemDispatcher::mountViews mountItems to execute,97,24.400000
+section-list-matched,mous.unikitexpo,IntBufferBatchMountItem::mountViews,111,23.500000
+section-list-matched,mous.unikitexpo,Record View#draw(),118,21.500000
+section-list-matched,mous.unikitexpo,ReactScrollView.onScrollChanged,128,17.100000
+legend-list-250,RenderThread,DrawFrames,117,359.400000
+legend-list-250,mous.unikitexpo,traversal,117,72.700000
+legend-list-250,mous.unikitexpo,input,69,25.700000
+legend-list-250,mous.unikitexpo,MountItemDispatcher::mountViews mountItems to execute,98,19.000000
+legend-list-250,mous.unikitexpo,IntBufferBatchMountItem::mountViews,103,18.000000
+legend-list-250,mous.unikitexpo,Record View#draw(),117,17.600000
+legend-list-250,mous.unikitexpo,ReactScrollView.onScrollChanged,126,15.600000
+legend-list,RenderThread,DrawFrames,118,389.300000
+legend-list,mous.unikitexpo,traversal,118,88.100000
+legend-list,mous.unikitexpo,input,70,29.700000
+legend-list,mous.unikitexpo,Record View#draw(),118,19.100000
+legend-list,mous.unikitexpo,ReactScrollView.onScrollChanged,126,17.700000
+legend-list,mous.unikitexpo,MountItemDispatcher::mountViews mountItems to execute,99,12.400000
+legend-list,mous.unikitexpo,IntBufferBatchMountItem::mountViews,103,11.400000

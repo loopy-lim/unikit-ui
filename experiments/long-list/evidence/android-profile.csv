@@ -1,0 +1,15 @@
+engine,thread,event,occurrences,inclusive_ms
+flat,RenderThread,DrawFrames,106,385.200000
+flat,mous.unikitexpo,traversal,106,98.700000
+flat,mous.unikitexpo,Record View#draw(),106,53.100000
+flat,mous.unikitexpo,ReactScrollView.onScrollChanged,136,50.300000
+flat,mous.unikitexpo,MountItemDispatcher::mountViews mountItems to execute,85,48.400000
+flat,mous.unikitexpo,IntBufferBatchMountItem::mountViews,94,46.600000
+flat,mous.unikitexpo,input,36,40.800000
+legend,RenderThread,DrawFrames,106,300.300000
+legend,mous.unikitexpo,traversal,106,65.400000
+legend,mous.unikitexpo,Record View#draw(),106,25.700000
+legend,mous.unikitexpo,MountItemDispatcher::mountViews mountItems to execute,86,24.000000
+legend,mous.unikitexpo,IntBufferBatchMountItem::mountViews,96,22.600000
+legend,mous.unikitexpo,ReactScrollView.onScrollChanged,138,19.700000
+legend,mous.unikitexpo,input,36,17.700000

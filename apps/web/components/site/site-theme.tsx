@@ -2,6 +2,8 @@
 
 import {
   createContext,
+  lazy,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -18,15 +20,12 @@ import {
   Toaster,
   UnikitThemeProvider,
   cn,
-  darkTokens,
-  lightTokens,
-  themePresets,
   useUnikitTheme,
   type PresetKey,
 } from "@unikit-bridge/ui";
 import { Text, View } from "@unikit-bridge/ui/primitives";
 
-import { CommandSearch } from "../showcase/command-search";
+const CommandSearch = lazy(() => import("../showcase/command-search-dialog"));
 
 export type SiteThemePreset = "zinc" | PresetKey;
 export type SiteRadius = "0rem" | "0.3rem" | "0.5rem" | "0.75rem" | "1rem";
@@ -69,8 +68,6 @@ const COLOR_SCHEME_STORAGE_KEY = "unikit-color-scheme";
 const PRESET_STORAGE_KEY = "unikit-theme-preset";
 const RADIUS_STORAGE_KEY = "unikit-theme-radius";
 
-const TOKEN_KEYS = Object.keys(lightTokens) as Array<keyof typeof lightTokens>;
-
 type SiteThemeContextValue = {
   colorScheme: "light" | "dark";
   setColorScheme: (next: "light" | "dark") => void;
@@ -94,40 +91,12 @@ export function useSiteTheme(): SiteThemeContextValue {
   return ctx;
 }
 
-function getTokensForPreset(
-  preset: SiteThemePreset,
-  scheme: "light" | "dark",
-) {
-  if (preset === "zinc") {
-    return scheme === "dark" ? darkTokens : lightTokens;
-  }
-  return scheme === "dark" ? themePresets[preset].dark : themePresets[preset].light;
-}
-
-function applyRootTokens(
-  preset: SiteThemePreset,
-  radius: SiteRadius,
-  scheme: "light" | "dark",
-) {
-  if (typeof document === "undefined") return;
-  const rootStyle = document.documentElement.style;
-  if (preset === "zinc" && radius === "0.5rem") {
-    for (const key of TOKEN_KEYS) {
-      rootStyle.removeProperty(key);
-    }
-    return;
-  }
-  const tokens = getTokensForPreset(preset, scheme);
-  for (const key of TOKEN_KEYS) {
-    rootStyle.setProperty(key, key === "--radius" ? radius : tokens[key]);
-  }
-}
-
 function SiteThemeBridge({ children }: { children: ReactNode }) {
-  const { colorScheme, setColorScheme, toggleColorScheme } = useUnikitTheme();
-  const [preset, setPresetState] = useState<SiteThemePreset>("zinc");
+  const { colorScheme, setColorScheme, toggleColorScheme, preset, setPreset: setPresetState } = useUnikitTheme();
   const [radius, setRadiusState] = useState<SiteRadius>("0.5rem");
   const [commandOpen, setCommandOpen] = useState(false);
+  const [searchMounted, setSearchMounted] = useState(false);
+  useEffect(() => { if (commandOpen) setSearchMounted(true); }, [commandOpen]);
 
   useEffect(() => {
     try {
@@ -153,11 +122,14 @@ function SiteThemeBridge({ children }: { children: ReactNode }) {
     } catch {
       // storage 접근 불가 환경 무시
     }
-  }, []);
+  }, [setPresetState]);
 
   useEffect(() => {
-    applyRootTokens(preset, radius, colorScheme);
-  }, [preset, radius, colorScheme]);
+    if (radius === "0.5rem") return;
+    const style = document.documentElement.style;
+    style.setProperty("--radius", radius);
+    return () => { style.removeProperty("--radius"); };
+  }, [radius]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -177,7 +149,7 @@ function SiteThemeBridge({ children }: { children: ReactNode }) {
     } catch {
       // storage 접근 불가 환경 무시
     }
-  }, []);
+  }, [setPresetState]);
 
   const setRadius = useCallback((next: SiteRadius) => {
     setRadiusState(next);
@@ -222,7 +194,7 @@ function SiteThemeBridge({ children }: { children: ReactNode }) {
   return (
     <SiteThemeContext.Provider value={value}>
       {children}
-      <CommandSearch open={commandOpen} onOpenChange={setCommandOpen} />
+      {(commandOpen || searchMounted) && <Suspense fallback={null}><CommandSearch open={commandOpen} onOpenChange={setCommandOpen} /></Suspense>}
       <Toaster position="bottom-right" richColors closeButton />
     </SiteThemeContext.Provider>
   );

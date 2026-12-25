@@ -8,11 +8,18 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { PortalHost, applyColorScheme } from "@unikit-bridge/ui/primitives";
+import { PortalHost, ThemeVariables, applyColorScheme } from "@unikit-bridge/ui/primitives";
 
-import type { UnikitColorScheme } from "./tokens";
+import { getThemeTokens, type UnikitColorScheme, type UnikitThemeTokens } from "./tokens";
+import { themePresets, type PresetKey } from "./presets";
+
+export type UnikitPreset = "zinc" | PresetKey;
+const inheritedVariables: Record<string, string> = {};
 
 export type UnikitThemeContextValue = {
+  preset: UnikitPreset;
+  setPreset: (preset: UnikitPreset) => void;
+  tokens: UnikitThemeTokens;
 
   colorScheme: UnikitColorScheme;
 
@@ -26,6 +33,7 @@ const UnikitThemeContext = createContext<UnikitThemeContextValue | null>(null);
 export type UnikitThemeProviderProps = {
   children: ReactNode;
 
+  defaultPreset?: UnikitPreset;
   defaultColorScheme?: UnikitColorScheme;
 
   storageKey?: string;
@@ -35,12 +43,21 @@ export type UnikitThemeProviderProps = {
 
 export function UnikitThemeProvider({
   children,
+  defaultPreset = "zinc",
   defaultColorScheme = "light",
   storageKey,
   onColorSchemeChange,
 }: UnikitThemeProviderProps) {
   const [colorScheme, setColorSchemeState] =
     useState<UnikitColorScheme>(defaultColorScheme);
+  const nested = useContext(UnikitThemeContext) !== null;
+  const [preset, setPreset] = useState(defaultPreset);
+  const tokens = preset === "zinc" ? getThemeTokens(colorScheme) : themePresets[preset][colorScheme];
+  const variables = useMemo(() => {
+    if (preset === "zinc" && !nested) return inheritedVariables;
+    const { "--radius": radius, ...colors } = tokens;
+    return colors;
+  }, [nested, preset, tokens]);
   const onChangeRef = useRef(onColorSchemeChange);
   onChangeRef.current = onColorSchemeChange;
 
@@ -88,11 +105,12 @@ export function UnikitThemeProvider({
 
   const value = useMemo<UnikitThemeContextValue>(
     () => ({
+      preset, setPreset, tokens,
       colorScheme,
       setColorScheme,
       toggleColorScheme,
     }),
-    [colorScheme, setColorScheme, toggleColorScheme],
+    [preset, tokens, colorScheme, setColorScheme, toggleColorScheme],
   );
 
   useEffect(() => {
@@ -101,7 +119,7 @@ export function UnikitThemeProvider({
 
   return (
     <UnikitThemeContext.Provider value={value}>
-      <PortalHost>{children}</PortalHost>
+      <ThemeVariables variables={variables}><PortalHost>{children}</PortalHost></ThemeVariables>
     </UnikitThemeContext.Provider>
   );
 }

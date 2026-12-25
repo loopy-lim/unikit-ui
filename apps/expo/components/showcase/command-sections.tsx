@@ -49,7 +49,7 @@ import {
 } from "@unikit-bridge/ui";
 
 import type { CatalogEntry } from "./catalog";
-import { Hint, outlineTriggerClass } from "./section";
+import { DemoLabel, Hint, outlineTriggerClass } from "./section";
 
 /** 슬라이드 본문 공통 세로 간격 래퍼 */
 function Stack({ children }: { children: ReactNode }) {
@@ -59,8 +59,8 @@ function Stack({ children }: { children: ReactNode }) {
 /** Command — 검색 필터: 결과 있음 ↔ CommandEmpty 전환 */
 function CommandDemo() {
   return (
-    <View className="gap-2">
-      <View className="rounded-md border">
+    <View className="w-full gap-2">
+      <View className="rounded-md border border-border">
         <Command>
           <CommandInput placeholder="명령을 검색해 보세요 (예: 색)" />
           <CommandList>
@@ -123,7 +123,7 @@ function MenubarDemo() {
     <Menubar>
       <MenubarMenu value="file">
         <MenubarTrigger>
-          <Text>파일</Text>
+          <DemoLabel>파일</DemoLabel>
         </MenubarTrigger>
         <MenubarContent>
           <MenubarItem>
@@ -133,7 +133,7 @@ function MenubarDemo() {
           <MenubarSeparator />
           <MenubarSub>
             <MenubarSubTrigger>
-              <Text>내보내기</Text>
+              <DemoLabel>내보내기</DemoLabel>
             </MenubarSubTrigger>
             <MenubarSubContent>
               <MenubarItem>PDF</MenubarItem>
@@ -144,7 +144,7 @@ function MenubarDemo() {
       </MenubarMenu>
       <MenubarMenu value="edit">
         <MenubarTrigger>
-          <Text>편집</Text>
+          <DemoLabel>편집</DemoLabel>
         </MenubarTrigger>
         <MenubarContent>
           <MenubarItem>되돌리기</MenubarItem>
@@ -162,7 +162,7 @@ function NavigationMenuDemo() {
       <NavigationMenuList>
         <NavigationMenuItem value="components">
           <NavigationMenuTrigger>
-            <Text>컴포넌트</Text>
+            <DemoLabel>컴포넌트</DemoLabel>
           </NavigationMenuTrigger>
           <NavigationMenuContent>
             <View className="flex w-56 flex-col gap-1">
@@ -197,14 +197,14 @@ function SelectDemo() {
             선택 전 — placeholder
           </Text>
           <Select value={language} onValueChange={setLanguage}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-40" testID="demo-language-trigger">
               <SelectValue placeholder="언어 선택" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ko">한국어</SelectItem>
-              <SelectItem value="en">영어</SelectItem>
-              <SelectItem value="ja">일본어</SelectItem>
-              <SelectItem value="etc" disabled>
+              <SelectItem className="min-h-14" value="ko" testID="demo-language-ko">한국어</SelectItem>
+              <SelectItem className="min-h-14" value="en" testID="demo-language-en">영어</SelectItem>
+              <SelectItem className="min-h-14" value="ja" testID="demo-language-ja">일본어</SelectItem>
+              <SelectItem className="min-h-14" value="etc" disabled>
                 기타 (준비 중)
               </SelectItem>
             </SelectContent>

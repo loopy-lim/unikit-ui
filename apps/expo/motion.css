@@ -1,0 +1,12 @@
+@keyframes unikit-travel {
+  from { transform: translateX(0px); }
+  to { transform: translateX(128px); }
+}
+
+.motion-travel {
+  animation: unikit-travel 1s linear infinite alternate;
+}
+
+.motion-fade {
+  transition: opacity 600ms ease-in-out;
+}

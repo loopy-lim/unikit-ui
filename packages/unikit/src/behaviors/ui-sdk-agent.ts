@@ -1,5 +1,5 @@
 import { agentTools, createAgent } from "@ui-sdk/core/agent";
-import { installSdkEventGlobals, setSdkElementAgentMode } from "./ui-sdk-renderer";
+import { installSdkEventGlobals } from "./ui-sdk-renderer";
 
 export type SdkAgentOptions = Parameters<typeof createAgent>[0];
 export type SdkAgent = ReturnType<typeof createAgent>;
@@ -21,7 +21,6 @@ export function installSdkAgentDom(): void {
 
 export function createSdkAgent(options?: SdkAgentOptions): SdkAgent {
   installSdkAgentDom();
-  setSdkElementAgentMode(true);
   return createAgent(options);
 }
 

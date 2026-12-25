@@ -1,0 +1,25 @@
+appId: com.anonymous.unikitexpo
+name: 셀렉트 옵션 선택과 닫힘
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "UniKit UI"
+    timeout: 60000
+- openLink: unikitexpo:///component/select
+- extendedWaitUntil:
+    visible: "언어 선택"
+    timeout: 60000
+- tapOn:
+    id: demo-language-trigger
+- assertVisible:
+    id: demo-language-ko
+- waitForAnimationToEnd
+- takeScreenshot: select-open
+- tapOn:
+    id: demo-language-en
+- assertNotVisible:
+    id: demo-language-ja
+- assertVisible: '선택 전 셀렉트를 고르면 값이 "en"으로 바뀌어요\.'
+- assertVisible: "영어"
+- takeScreenshot: select-chosen

@@ -9,7 +9,7 @@
 > "I want one import that looks the same on React and React Native, like HeroUI.
 > The shape should be like shad/cn." — original request
 
-**One import** for UI that looks the same on React (web) and React Native. The full shadcn/ui (new-york-v4) catalog — **61 components** — ported universally, plus the original **EditorToolbar** (62 total). Package name: `@unikit-bridge/ui`.
+`@unikit-bridge/ui` shares component APIs and design tokens across React (web) and React Native. It covers all **61 components** in the checked-in shadcn/ui `new-york-v4` snapshot, plus UniKit's **EditorToolbar** (62 total). It is not a drop-in replacement for every shadcn prop, interaction, or rendering detail. See the [compatibility and verification guide](docs/parity.md).
 
 | | |
 |---|---|
@@ -70,7 +70,7 @@ Full install steps: **[docs/install.en.md](docs/install.en.md)** (Korean: [docs/
 bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge
 ```
 
-Web: Tailwind v4 + `@source` / `web:` variants + `lucide-react`. Native: uniwind + `lucide-react-native`. Tokens via the registry `theme` item or [packages/unikit/README.md](packages/unikit/README.md).
+Requires React 19. Web: Tailwind v4 + `@source` / `web:` variants + `lucide-react`; React Strict DOM is precompiled. Native: `react-strict-dom@0.0.55` + uniwind + `lucide-react-native`. Tokens via the registry `theme` item or [packages/unikit/README.md](packages/unikit/README.md).
 
 ```tsx
 "use client";
@@ -90,7 +90,7 @@ export default function Home() {
 }
 ```
 
-> npm `@unikit-bridge/ui` 0.5.0 ships all **62** components (61 barrel + `@unikit-bridge/ui/chart`) plus the `@unikit-bridge/ui/editor` engine entry point (web: tiptap directly, native: bundled WebView) and the `@unikit-bridge/ui/behaviors` interaction-hooks entry point. **Option 2 (registry copy)** still applies when you want to own and edit the component source — the editor entry point is npm-only, since its engine HTML bundle is a build artifact.
+> npm `@unikit-bridge/ui` 0.7.0 ships all **62** components (61 barrel + `@unikit-bridge/ui/chart` declarative API and primitives), runtime color presets (`defaultPreset` · `useUnikitTheme().setPreset()`), `@unikit-bridge/ui/motion` + `unikit-motion-css` (Reanimated 4 CSS motion), the `@unikit-bridge/ui/editor` engine entry point (web: tiptap directly, native: bundled WebView), and `@unikit-bridge/ui/behaviors` interaction hooks. **Option 2 (registry copy)** still applies when you want to own and edit the component source — the editor entry point is npm-only, since its engine HTML bundle is a build artifact.
 
 **A2UI renderer** — `@unikit-bridge/ui/a2ui` renders [A2UI](https://a2ui.org) v1.0 agent messages with the same 62 components on web and React Native: `createA2uiProcessor` + `createUnikitCatalog` drive the headless `@a2ui/web_core` pipeline, `UnikitA2uiSurface` mounts the resolved tree. `@unikit-bridge/ui/a2ui/optional` opts into the `Chart` and `Form` components (pulls `react-hook-form`; the base entry stays free of it). Demo: `/a2ui` in the web app, `/demo/a2ui` in the Expo app.
 
@@ -134,6 +134,8 @@ unikit-ui/
 ├── apps/expo/           # Expo demo (showcase · blocks, uniwind)
 ├── apps/web/            # Next.js demo (landing · /components · /blocks · /r/)
 ├── packages/unikit/     # @unikit-bridge/ui (src + registry + registry.json)
+├── packages/a2ui/       # @unikit-bridge/a2ui (private shared UI contract)
+├── experiments/nsh-settings/  # NSH and OTA verification example
 ├── docs/                # Guides · install · roadmap · SDD
 ├── shadcn-ref/          # Upstream reference (do not edit)
 └── AGENTS.md            # Agent / contributor rules
@@ -151,6 +153,8 @@ Both demos render the same screens via `@unikit-bridge/ui`.
 | [docs/components.md](docs/components.md) | Props · variants · a11y (Korean) |
 | [docs/roadmap-components.md](docs/roadmap-components.md) | Port history · gaps · landscape (Korean) |
 | [packages/unikit/README.md](packages/unikit/README.md) | npm package docs (English) |
+| [Native Shell](packages/unikit/README.md#native-shell-nsh) | React-free `@unikit-bridge/ui/nsh` entry, examples and compatibility notes for 62 components |
+| [packages/a2ui/README.md](packages/a2ui/README.md) | Shared A2UI example for React Web and NSH (Korean) |
 | [packages/unikit/docs/tokens.md](packages/unikit/docs/tokens.md) | Token catalog (generated) |
 | [llms.txt](llms.txt) | Summary for AI tools |
 | [AGENTS.md](AGENTS.md) | Contribute · verify · port rules |
@@ -158,6 +162,6 @@ Both demos render the same screens via `@unikit-bridge/ui`.
 ## Known limits
 
 - **Native on device** — CI covers web / bundle builds. Use [docs/expo-go.md](docs/expo-go.md) for hardware.
-- **Unsupported behaviors** — overlay exit animations (enter animations supported on web), native hover open, chart responsive/dark, etc. See [docs/roadmap-components.md](docs/roadmap-components.md).
 - **A2UI** — media components (`Video` · `AudioPlayer`) render content without captions or transport controls; `Chart` covers `line` · `bars` only; `Calendar` exposes single-date ISO selection. Function-valued props serialize poorly, so catalog contracts replace them with value bindings + actions. Details in [docs/roadmap-components.md](docs/roadmap-components.md) «A2UI 렌더러».
+- **Compatibility and unsupported behaviors** — see [docs/parity.md](docs/parity.md) for platform fallbacks and verification coverage, and [docs/roadmap-components.md](docs/roadmap-components.md) for port history and remaining gaps.
 - **Icon peers** — web `lucide-react`, native `lucide-react-native` (bridged). Components never import Lucide directly.

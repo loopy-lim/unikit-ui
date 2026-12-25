@@ -1,0 +1,17 @@
+appId: com.anonymous.unikitexpo
+name: 입력 커서 · 슬래시 메뉴에서 선택
+---
+- stopApp
+- openLink: unikitexpo:///uisdk-cov-trigger
+- extendedWaitUntil:
+    visible: { id: message }
+    timeout: 60000
+- tapOn: { id: message }
+- inputText: 'hi /'
+- assertVisible: Heading
+- inputText: 'n'
+- assertNotVisible: Heading
+- tapOn: Note
+- assertVisible: '선택: note'
+- assertVisible: '메시지: hi /Note\s*'
+- assertNotVisible: Note

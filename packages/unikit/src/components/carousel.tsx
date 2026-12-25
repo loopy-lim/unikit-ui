@@ -15,12 +15,15 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   ArrowUpIcon,
+  Platform,
   ScrollView,
   View,
   measureInWindow,
+  type BridgeLayout,
   type BridgePressableRef,
   type BridgeScrollEvent,
   type BridgeScrollViewRef,
+  type BridgeStyle,
   type BridgeViewRef,
   type ScrollViewProps,
   type ViewProps,
@@ -48,6 +51,9 @@ type CarouselContextValue = {
   reportItemCount: (count: number) => void;
 
   handleScroll: (event: BridgeScrollEvent) => void;
+
+  viewport: number;
+  reportViewport: (layout: BridgeLayout) => void;
 };
 
 const CarouselContext = createContext<CarouselContextValue | null>(null);
@@ -73,6 +79,7 @@ const Carousel = forwardRef<BridgeViewRef, CarouselProps>(
   ) => {
     const [canScrollPrev, setCanScrollPrev] = useState(false);
     const [canScrollNext, setCanScrollNext] = useState(false);
+    const [viewport, setViewport] = useState(0);
     const carouselRef = useRef<BridgeScrollViewRef | null>(null);
 
     const rootRef = useRef<BridgeViewRef | null>(null);
@@ -155,6 +162,14 @@ const Carousel = forwardRef<BridgeViewRef, CarouselProps>(
     const scrollPrev = useCallback(() => scrollBy(-1), [scrollBy]);
     const scrollNext = useCallback(() => scrollBy(1), [scrollBy]);
 
+    const reportViewport = useCallback(
+      (layout: BridgeLayout) => {
+        const next = orientation === "horizontal" ? layout.width : layout.height;
+        setViewport((prev) => (Math.abs(prev - next) >= 0.5 ? next : prev));
+      },
+      [orientation],
+    );
+
     const handleKeyDown = useCallback(
       (event: { key: string; preventDefault: () => void }) => {
         if (event.key === "ArrowLeft") {
@@ -183,6 +198,8 @@ const Carousel = forwardRef<BridgeViewRef, CarouselProps>(
         canScrollNext,
         reportItemCount,
         handleScroll,
+        viewport,
+        reportViewport,
       }),
       [
         orientation,
@@ -192,6 +209,8 @@ const Carousel = forwardRef<BridgeViewRef, CarouselProps>(
         canScrollNext,
         reportItemCount,
         handleScroll,
+        viewport,
+        reportViewport,
       ],
     );
 
@@ -215,8 +234,9 @@ Carousel.displayName = "Carousel";
 export type CarouselContentProps = ScrollViewProps;
 
 const CarouselContent = forwardRef<BridgeScrollViewRef, CarouselContentProps>(
-  ({ className, children, onScroll, ...props }, ref) => {
-    const { carouselRef, orientation, reportItemCount, handleScroll } = useCarousel();
+  ({ className, children, onScroll, onLayout, ...props }, ref) => {
+    const { carouselRef, orientation, reportItemCount, handleScroll, reportViewport } =
+      useCarousel();
 
     useEffect(() => {
       reportItemCount(Children.count(children));
@@ -242,6 +262,10 @@ const CarouselContent = forwardRef<BridgeScrollViewRef, CarouselContentProps>(
         contentContainerClassName={
           orientation === "horizontal" ? "flex-row -ml-4" : "flex-col -mt-4"
         }
+        onLayout={(layout: BridgeLayout) => {
+          reportViewport(layout);
+          onLayout?.(layout);
+        }}
         {...props}
       >
         {children}
@@ -254,8 +278,14 @@ CarouselContent.displayName = "CarouselContent";
 export type CarouselItemProps = ViewProps;
 
 const CarouselItem = forwardRef<BridgeViewRef, CarouselItemProps>(
-  ({ className, ...props }, ref) => {
-    const { orientation } = useCarousel();
+  ({ className, style, ...props }, ref) => {
+    const { orientation, viewport } = useCarousel();
+    const itemSize: BridgeStyle | undefined =
+      Platform.OS !== "web" && viewport > 0
+        ? orientation === "horizontal"
+          ? { width: viewport }
+          : { height: viewport }
+        : undefined;
     return (
       <View
         ref={ref}
@@ -265,6 +295,7 @@ const CarouselItem = forwardRef<BridgeViewRef, CarouselItemProps>(
           orientation === "horizontal" ? "pl-4" : "pt-4",
           className,
         )}
+        style={itemSize ? { ...itemSize, ...style } : style}
         {...props}
       />
     );

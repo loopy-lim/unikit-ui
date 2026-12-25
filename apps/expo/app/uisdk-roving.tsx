@@ -22,9 +22,6 @@
 // ✓, tab press → value b(item-press) ✓, radio ArrowDown → 값·포커스 동시
 // 이동(list-navigation) ✓, Metro·logcat 무오류.
 //
-// 판독 계약(실측): value·stop의 화면 판독은 커널 변경이 마이크로태스크로
-// 흐르기 때문에 «다음 렌더»부터 정착해요 — 즉시 판독은 stale(null)이 뜨고
-// tabindex·activeElement는 동기라 그 즉시 움직여요. 판독은 지연 후 읽어야 해요.
 import * as React from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable, Text, View } from "@unikit-bridge/ui/primitives";
@@ -37,6 +34,7 @@ import {
   setSdkElementFocusMode,
   useSdkPart,
   useSdkPrimitive,
+  useSdkSnapshot,
   type SdkPrimitiveInstance,
 } from "@unikit-bridge/ui/behaviors/ui-sdk-renderer";
 
@@ -94,12 +92,16 @@ function TabItem({
   );
 }
 
+type RovingState = { value: string | null; stop: string | null };
+
+const selectedValue = (state: unknown) => (state as RovingState).value;
+const focusedStop = (state: unknown) => (state as RovingState).stop;
+
 function TabsDemo() {
   const [log, setLog] = React.useState<string[]>([]);
   const pushLog = React.useCallback((line: string) => {
     setLog((prev) => [line, ...prev].slice(0, 4));
   }, []);
-  const [value, setValue] = React.useState("a");
   const [focusLabel, setFocusLabel] = React.useState("(없음)");
 
   const elements = React.useRef(new Map<string, unknown>());
@@ -111,13 +113,12 @@ function TabsDemo() {
   const instance = useSdkPrimitive(tabs, {
     defaultValue: "a",
     onValueChange: (next: string | null, details: { reason: string }) => {
-      const value = next ?? "";
-      setValue(value);
-      pushLog(`onValueChange("${value}") 이유:${details.reason}`);
+      pushLog(`onValueChange("${next ?? ""}") 이유:${details.reason}`);
     },
   });
   const list = useSdkPart(instance, "list");
-  const state = () => instance.get() as { value: string; stop: string | null };
+  const value = useSdkSnapshot(instance, selectedValue);
+  const stop = useSdkSnapshot(instance, focusedStop);
 
   // 포커스 판독 — 가상 레지스트리(document.activeElement)와 등록 요소를
   // 비교해 라벨로 보여요.
@@ -136,8 +137,9 @@ function TabsDemo() {
   // 목록 파트 핸들러가 event.target으로 항목을 찾아요 — 현재 stop 탭 요소를
   // target으로 list 요소에 발송(프로브 (11)과 같은 계약).
   const sendKey = (key: string) => {
-    const stop = state().stop ?? state().value;
-    const target = elements.current.get(stop);
+    const { stop, value } = instance.get() as RovingState;
+    const current = stop ?? value;
+    const target = current === null ? null : elements.current.get(current);
     const listEl = list.sdkElement;
     if (!target || !listEl) return;
     fireSdkEvent(listEl as never, "keydown", { key, target: target as never });
@@ -149,10 +151,6 @@ function TabsDemo() {
     fireSdkEvent(element as never, "click", { detail: 1 });
     if (!disabled) readFocus();
   };
-
-  const panels = PANEL_PROPS.map((props) => (
-    <PanelBlock key={props.value} instance={instance} props={props} />
-  ));
 
   return (
     <View className="gap-2">
@@ -169,7 +167,9 @@ function TabsDemo() {
           />
         ))}
       </View>
-      {panels.find((node) => node !== null) ?? null}
+      {PANEL_PROPS.map((props) => (
+        <PanelBlock key={props.value} instance={instance} props={props} />
+      ))}
       <View className="flex-row gap-2" accessibilityLabel="탭 키 패드">
         {[
           ["ArrowLeft", "←"],
@@ -188,7 +188,7 @@ function TabsDemo() {
         ))}
       </View>
       <Text className="font-sans text-xs leading-4 text-muted-foreground">
-        value «{state().value}» · stop {state().stop === null ? "null" : `«${state().stop}»`} · 포커스 {focusLabel}
+        value «{value}» · stop {stop === null ? "null" : `«${stop}»`} · 포커스 {focusLabel}
       </Text>
       {log.map((line, i) => (
         <Text key={`${line}-${i}`} className="font-sans text-xs leading-4 text-muted-foreground">

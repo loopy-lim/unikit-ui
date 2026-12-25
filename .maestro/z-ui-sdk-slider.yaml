@@ -1,0 +1,22 @@
+appId: com.anonymous.unikitexpo
+name: UI SDK 슬라이더 트랙과 드래그 확정
+---
+- runFlow:
+    file: helpers/open-demo-link.yaml
+    env:
+      DEMO_URL: unikitexpo:///uisdk-slider
+- extendedWaitUntil:
+    visible: 'value 20 · active null · data-dragging 없음'
+    timeout: 60000
+- tapOn: '값 \+1 스텝'
+- assertVisible: 'onValueCommit\(21\) 이유:step-key'
+- assertVisible: 'value 21 · active null · data-dragging 없음'
+- tapOn: 슬라이더 트랙
+- assertVisible: 'onValueCommit\([0-9]+\) 이유:track-press'
+- swipe:
+    from:
+      text: 슬라이더 트랙
+    direction: RIGHT
+    duration: 500
+- assertVisible: 'onValueCommit\([0-9]+\) 이유:drag'
+- assertVisible: 'value (100|[6-9][0-9]) · active null · data-dragging 없음'

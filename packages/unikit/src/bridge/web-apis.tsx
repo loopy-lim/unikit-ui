@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+
+import { interpolateClamped } from "./motion-math";
+import { createMotionValue, type WebMotionValue } from "./motion-web";
 
 import type {
   AnimateLayoutFn,
@@ -41,9 +44,12 @@ const screenSnapshot = () => ({
 });
 
 const Dimensions: BridgeDimensions = {
-  get: (dim) => (dim === "screen" ? screenSnapshot() : windowSnapshot()),
+  get: (dim) => {
+    if (typeof window === "undefined") return { width: 0, height: 0, scale: 1, fontScale: 1 };
+    return dim === "screen" ? screenSnapshot() : windowSnapshot();
+  },
   addEventListener: (type, handler) => {
-    if (type !== "change") return { remove: () => {} };
+    if (type !== "change" || typeof window === "undefined") return { remove: () => {} };
     const listener = () => handler({ window: windowSnapshot(), screen: screenSnapshot() });
     window.addEventListener("resize", listener);
     return { remove: () => window.removeEventListener("resize", listener) };
@@ -72,16 +78,34 @@ const measureInWindow: MeasureInWindow = (ref, callback) => {
   callback(rect.x, rect.y, rect.width, rect.height, rect.x, rect.y);
 };
 
+const mapOffset = (
+  track: UseDragOptions["track"],
+  dx: number,
+  dy: number,
+): number => {
+  const raw = track?.axis === "y" ? dy : dx;
+  const map = track?.map;
+  return map ? interpolateClamped(raw, map.inputRange, map.outputRange) : raw;
+};
+
 const useDrag = (options: UseDragOptions): UseDragResult => {
   const [dragging, setDragging] = useState(false);
   const draggingRef = useRef(false);
   const optionsRef = useRef(options);
   optionsRef.current = options;
+  const trackRef = useRef(options.track);
+  trackRef.current = options.track;
+  const tracked = options.track !== undefined;
+  const offset = useMemo<WebMotionValue | undefined>(
+    () => (tracked ? createMotionValue(0) : undefined),
+    [tracked],
+  );
   const originRef = useRef({ x: 0, y: 0 });
   const sampleRef = useRef({ x: 0, y: 0, t: 0, vx: 0, vy: 0 });
   const lastEventRef = useRef<BridgeDragEvent>({ x: 0, y: 0, dx: 0, dy: 0, vx: 0, vy: 0 });
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.isPrimary === false || event.button !== 0) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     const now = typeof performance !== "undefined" ? performance.now() : Date.now();
     originRef.current = { x: event.clientX, y: event.clientY };
@@ -109,13 +133,15 @@ const useDrag = (options: UseDragOptions): UseDragResult => {
       vy,
     };
     lastEventRef.current = payload;
+    offset?.set(mapOffset(trackRef.current, payload.dx, payload.dy));
     optionsRef.current.onMove?.(payload);
   };
-  const onPointerEnd = () => {
+  const onPointerEnd = (event: ReactPointerEvent<HTMLElement>) => {
     if (!draggingRef.current) return;
     draggingRef.current = false;
     setDragging(false);
-    optionsRef.current.onEnd?.(lastEventRef.current);
+    optionsRef.current.onEnd?.(lastEventRef.current, event.type === "pointercancel");
+    offset?.set(0);
   };
 
   return {
@@ -126,6 +152,7 @@ const useDrag = (options: UseDragOptions): UseDragResult => {
       onPointerCancel: onPointerEnd,
     },
     dragging,
+    offset,
   };
 };
 
@@ -140,28 +167,25 @@ function toElement(target: unknown): HTMLElement | null {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-const useOverlayFocus: UseOverlayFocus = (target, active, returnTo) => {
-  const prevActiveRef = useRef(false);
-  useEffect(() => {
-    const node = toElement(target);
-    if (active) {
-      const first = node?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ?? null;
-      (first ?? node)?.focus({ preventScroll: true });
-    } else if (prevActiveRef.current) {
-      toElement(returnTo)?.focus({ preventScroll: true });
-    }
-    prevActiveRef.current = active;
-  }, [active, target, returnTo]);
+const overlayTabStops = (node: HTMLElement) => Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+  .filter((element) => element.tabIndex >= 0 && !element.matches(":disabled") && element.getClientRects().length > 0 && !element.closest('[inert], [aria-disabled="true"], [aria-hidden="true"]'));
 
+const focusLayers: HTMLElement[] = [];
+const focusFirstInLayer = (node: HTMLElement) => (overlayTabStops(node)[0] ?? node).focus({ preventScroll: true });
+
+const useOverlayFocus: UseOverlayFocus = (target, active, returnTo) => {
   useEffect(() => {
     if (!active) return;
     const node = toElement(target);
     if (!node) return;
+    focusLayers.push(node);
+    const isTopLayer = () => focusLayers[focusLayers.length - 1] === node;
+    const onFocusIn = (event: FocusEvent) => {
+      if (isTopLayer() && event.target instanceof Node && !node.contains(event.target)) focusFirstInLayer(node);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Tab") return;
-      const items = Array.from(
-        node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      ).filter((el) => el.offsetParent !== null);
+      if (!isTopLayer() || event.key !== "Tab") return;
+      const items = overlayTabStops(node);
       if (items.length === 0) {
         event.preventDefault();
         return;
@@ -177,9 +201,22 @@ const useOverlayFocus: UseOverlayFocus = (target, active, returnTo) => {
         first.focus();
       }
     };
-    node.addEventListener("keydown", onKeyDown);
-    return () => node.removeEventListener("keydown", onKeyDown);
-  }, [active, target]);
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("focusin", onFocusIn);
+    focusFirstInLayer(node);
+    return () => {
+      const wasTop = isTopLayer();
+      const index = focusLayers.indexOf(node);
+      if (index >= 0) focusLayers.splice(index, 1);
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("focusin", onFocusIn);
+      if (!wasTop) return;
+      const previous = toElement(returnTo);
+      const nextLayer = focusLayers[focusLayers.length - 1];
+      if (previous?.isConnected && (!nextLayer || nextLayer.contains(previous))) previous.focus({ preventScroll: true });
+      else if (nextLayer) focusFirstInLayer(nextLayer);
+    };
+  }, [active, target, returnTo]);
 };
 
 const dismissStack: unknown[] = [];

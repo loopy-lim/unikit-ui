@@ -41,9 +41,9 @@ import {
 } from "@unikit-bridge/ui/behaviors/ui-sdk-renderer";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable, ScrollView, Text, View } from "@unikit-bridge/ui/primitives";
-import { HwDialogDemo } from "./uisdk-hwkeys-dialog";
-import { HwRadioDemo, HwTabsDemo } from "./uisdk-hwkeys-tabs";
-import { HwSliderDemo } from "./uisdk-hwkeys-dialog";
+import { HwDialogDemo } from "../parts/uisdk-hwkeys-dialog";
+import { HwRadioDemo, HwTabsDemo } from "../parts/uisdk-hwkeys-tabs";
+import { HwSliderDemo } from "../parts/uisdk-hwkeys-dialog";
 export default function UisdkHwkeys() {
   const insets = useSafeAreaInsets();
   const [log, setLog] = React.useState<string[]>([]);
@@ -74,9 +74,8 @@ export default function UisdkHwkeys() {
         하드웨어 키 → 커널 직결
       </Text>
         <Text className="mt-1 font-sans text-xs leading-4 text-muted-foreground">
-          실제 하드웨어 키(RN 0.88 View onKeyDown — enableKeyEvents 플래그)가 sdkKeyHostProps를
-          거쳐 커널 keydown으로 흘러요. 목록 파트만 focusable(컨테이너 전략) — 방향키 소유권이
-          커널 roving에 있어요. 터치도 함께 동작해요.
+          조작할 목록이나 트랙을 누른 뒤 하드웨어 키보드로 이동하거나 선택해요.
+          Android는 React Native 키 이벤트를, iOS 개발 빌드는 Expo 네이티브 모듈을 사용해요.
         </Text>
         <View className="mt-5 gap-6">
           <HwTabsDemo onKey={pushLog} />

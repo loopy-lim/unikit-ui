@@ -1,11 +1,7 @@
 {
   "extends": ["expo/tsconfig.base", "../../tsconfig.base.json"],
   "compilerOptions": {
-    "paths": {
-      "@unikit-bridge/ui/primitives": [
-        "../../packages/unikit/src/bridge/native.tsx"
-      ]
-    }
+    "customConditions": ["react-native"]
   },
   "include": [
     "**/*.ts",

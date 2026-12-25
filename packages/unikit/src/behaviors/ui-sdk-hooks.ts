@@ -90,6 +90,7 @@ export function useSdkPart(
   instance: SdkPrimitiveInstance,
   slot: string,
   props: Record<string, unknown> = EMPTY_PROPS,
+  hostTag?: string,
 ): SdkPartOutput {
   const part = instance.part(slot, props, true);
 
@@ -146,7 +147,7 @@ export function useSdkPart(
       kernel,
       props,
       compute().domAttrs,
-      String((instance.get() as Record<string, unknown>).element ?? "unknown"),
+      hostTag ?? String((instance.get() as Record<string, unknown>).element ?? "unknown"),
     );
     sdkElementRef.current = bound.element;
     if (!elementSeenRef.current) {
@@ -158,7 +159,7 @@ export function useSdkPart(
       elementSeenRef.current = false;
       bound.unbind();
     };
-  }, [instance]);
+  }, [instance, hostTag]);
 
   const current = compute();
   lastRef.current = current;

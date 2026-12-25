@@ -1,0 +1,19 @@
+appId: com.anonymous.unikitexpo
+name: 입력 커서 · 문자열 중간에서 슬래시 메뉴 선택
+---
+- stopApp
+- openLink: unikitexpo:///uisdk-cov-trigger
+- extendedWaitUntil:
+    visible: { id: message }
+    timeout: 60000
+- tapOn: { id: message }
+- inputText: 'ab cd'
+- pressKey: Remote Dpad Left
+- pressKey: Remote Dpad Left
+- inputText: '/n'
+- assertNotVisible: Heading
+- assertVisible: Note
+- tapOn: Note
+- assertVisible: '선택: note'
+- assertVisible: '메시지: ab /Note cd'
+- assertNotVisible: Note

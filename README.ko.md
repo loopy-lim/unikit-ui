@@ -9,12 +9,12 @@
 > "HeroUI처럼 한개의 import로 react, react-native에서 두개 같이 보이게 만들고 싶어.
 > 형태는 shad/cn 처럼 이루어지게 하면 좋을꺼 같아." — 이 프로젝트의 원 요청
 
-**import 하나**로 React(웹)와 React Native에서 같은 모습의 UI를 쓰는 컴포넌트 모음이에요. shadcn/ui(new-york-v4) 카탈로그 **61종**을 유니버설로 이식했고, 여기에 자작 **EditorToolbar**를 더해 **62종**이에요. 패키지명은 `@unikit-bridge/ui`예요.
+`@unikit-bridge/ui`는 React(웹)와 React Native에서 API와 디자인 토큰을 공유해요. 저장소의 shadcn/ui `new-york-v4` 기준본 **61종**에 대응하고, 자체 **EditorToolbar**를 포함해 **62종**이에요. 원본의 모든 props나 화면이 1:1로 일치하지는 않아요. [호환 범위와 플랫폼별 검증](docs/parity.md)을 확인하세요.
 
 | | |
 |---|---|
 | 한 벌 소스 | 컴포넌트는 브리지 프리미티브(`View`·`Text`·`Pressable`…) + `className`만 사용. 플랫폼 분기는 패키지 exports가 담당 |
-| 같은 디자인 | zinc 계열 CSS 변수 토큰(라이트/다크)으로 웹·네이티브 동일 룩 |
+| 디자인 토큰 공유 | 웹·네이티브에서 zinc 라이트·다크의 의미 토큰을 공유하고 플랫폼별 입력과 렌더링을 사용해요 |
 | 두 가지 소비 | npm 설치, 또는 shadcn CLI로 소스 복사 |
 
 안내·명령은 한글로 적었고, 루트에서 실행해 확인한 것만 적어요.
@@ -70,7 +70,7 @@ bunx serve apps/expo/dist -l 8081
 bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge
 ```
 
-웹은 Tailwind v4 + `@source`/`web:` 변형 + `lucide-react`, 네이티브는 uniwind + `lucide-react-native`. 토큰은 레지스트리 `theme` 항목으로 받거나 [packages/unikit/README.md](packages/unikit/README.md)를 따르세요.
+React 19가 필요해요. 웹은 Tailwind v4 + `@source`/`web:` 변형 + `lucide-react`를 쓰고, React Strict DOM은 미리 컴파일돼요. 네이티브는 `react-strict-dom@0.0.55` + uniwind + `lucide-react-native`를 설치해요. 토큰은 레지스트리 `theme` 항목으로 받거나 [packages/unikit/README.md](packages/unikit/README.md)를 따르세요.
 
 ```tsx
 "use client";
@@ -90,7 +90,7 @@ export default function Home() {
 }
 ```
 
-> npm `@unikit-bridge/ui` 0.5.0 게시분은 **62종**(배럴 61종 + `@unikit-bridge/ui/chart`)과 에디터 엔진 진입점 `@unikit-bridge/ui/editor`(웹=tiptap 직접, 네이티브=동봉 WebView 번들), 행동 훈 진입점 `@unikit-bridge/ui/behaviors`를 담고 있어요. 컴포넌트 소스를 직접 소유·수정하고 싶을 때는 **방법 2(레지스트리 복사)**를 쓰세요 — 에디터 진입점은 엔진 HTML 번들이 빌드 산출물이라 npm 설치로만 제공돼요.
+> npm `@unikit-bridge/ui` 0.7.0은 **62종**(배럴 61종 + `@unikit-bridge/ui/chart` 선언형 API·프리미티브), 런타임 색 프리셋(`defaultPreset`·`useUnikitTheme().setPreset()`), `@unikit-bridge/ui/motion`·`unikit-motion-css`(Reanimated 4 CSS 모션), 에디터 엔진 진입점 `@unikit-bridge/ui/editor`(웹=tiptap 직접, 네이티브=동봉 WebView 번들), 행동 훅 진입점 `@unikit-bridge/ui/behaviors`를 담고 있어요. 컴포넌트 소스를 직접 소유·수정하고 싶을 때는 **방법 2(레지스트리 복사)**를 쓰세요 — 에디터 진입점은 엔진 HTML 번들이 빌드 산출물이라 npm 설치로만 제공돼요.
 
 **A2UI 렌더러** — `@unikit-bridge/ui/a2ui`는 [A2UI](https://a2ui.org) v1.0 에이전트 메시지를 같은 62종 컴포넌트로 웹·React Native 양쪽에 렌더링해요. `createA2uiProcessor` + `createUnikitCatalog`가 헤드리스 `@a2ui/web_core` 파이프라인을 구동하고 `UnikitA2uiSurface`가 해석된 트리를 마운트해요. `@unikit-bridge/ui/a2ui/optional`은 `Chart`·`Form` 두 종을 옵트인해요(react-hook-form 끌어당김 — 기본 진입점은 무관). 데모: 웹 앱 `/a2ui`, Expo 앱 `/demo/a2ui`.
 
@@ -134,6 +134,8 @@ unikit-ui/
 ├── apps/expo/           # Expo 데모(쇼케이스·블록, uniwind)
 ├── apps/web/            # Next.js 데모(랜딩·/components·/blocks·레지스트리 /r/)
 ├── packages/unikit/     # @unikit-bridge/ui (src + registry + registry.json)
+├── packages/a2ui/       # @unikit-bridge/a2ui (비공개 공용 화면 계약)
+├── experiments/nsh-settings/  # NSH 실행 및 OTA 검증 예제
 ├── docs/                # 사용법·설치·로드맵·SDD
 ├── shadcn-ref/          # 이식 원본(수정 금지)
 └── AGENTS.md            # 에이전트·기여자 지침
@@ -151,6 +153,8 @@ unikit-ui/
 | [docs/roadmap-components.md](docs/roadmap-components.md) | 이식 이력·미지원 로드맵·경쟁 현황 |
 | [docs/expo-go.md](docs/expo-go.md) | 스마트폰 Expo Go 실물 확인 |
 | [packages/unikit/README.md](packages/unikit/README.md) | npm 패키지 문서(영어) |
+| [NSH 컴포넌트](experiments/nsh-settings/catalog/README.md) | `@unikit-bridge/ui/nsh` 설치와 62종 대응표, React와의 차이 |
+| [packages/a2ui/README.md](packages/a2ui/README.md) | React Web·NSH에서 같은 A2UI 화면을 쓰는 내부 예제 |
 | [packages/unikit/docs/tokens.md](packages/unikit/docs/tokens.md) | 토큰 카탈로그(자동 생성) |
 | [llms.txt](llms.txt) | AI 도구용 요약 |
 | [AGENTS.md](AGENTS.md) | 기여·검증·이식 규칙 |
@@ -159,6 +163,6 @@ unikit-ui/
 ## 알려진 한계
 
 - **실물 네이티브** — CI는 웹·번들 빌드까지. 기기 화면은 [docs/expo-go.md](docs/expo-go.md)로 확인하세요.
-- **미지원 기능** — 오버레이 퇴장 애니메이션(진입 애니메이션만 웹 지원), 네이티브 hover 개방, chart 반응형·다크 등. 목록은 [docs/roadmap-components.md](docs/roadmap-components.md).
 - **A2UI** — 미디어 컴포넌트(Video·AudioPlayer)는 자막·재생 제어 없이 콘텐츠 표시만, Chart는 line·bars 두 도형만, Calendar는 단일 날짜 ISO 선택만 노출해요. 함수형 prop은 직렬화가 안 돼 카탈로그 계약에서 값 바인딩+액션으로 치환했어요. 상세는 [docs/roadmap-components.md](docs/roadmap-components.md) «A2UI 렌더러» 절.
+- **호환 범위와 미지원 기능** — [docs/parity.md](docs/parity.md)에서 대체 동작과 미검증 범위를, [docs/roadmap-components.md](docs/roadmap-components.md)에서 이식 이력을 확인할 수 있어요.
 - **아이콘 peer** — 웹 `lucide-react`, 네이티브 `lucide-react-native`(브리지가 감쌈). 컴포넌트는 lucide를 직접 import하지 않아요.

@@ -15,7 +15,7 @@ import {
   type ChartDatum,
   type ChartScale,
 } from "./geometry";
-import type { ChartContextValue } from "./context";
+import type { SelectionRect } from "./context";
 
 export type ChartInteractionOptions = {
   interactive: boolean;
@@ -29,7 +29,7 @@ export type ChartInteractionOptions = {
   chipY: number;
   nearest: (x: number, y: number) => number | null;
   setActiveIndex: Dispatch<SetStateAction<number | null>>;
-  setSelectionRect: Dispatch<SetStateAction<ChartContextValue["selectionRect"]>>;
+  setSelectionRect: Dispatch<SetStateAction<SelectionRect>>;
   setBrushWindow: Dispatch<SetStateAction<[number, number] | null>>;
   setZoomDomain: Dispatch<SetStateAction<{ min: number; max: number } | null>>;
   resetDomain: () => void;
@@ -67,7 +67,7 @@ export function useChartInteraction(options: ChartInteractionOptions) {
 
   }, [interactive]);
 
-  const handleTap = (local: { x: number; y: number }) => {
+  const handleTap = (local: { x: number; y: number }, now = Date.now()) => {
     if (
       zoomed &&
       local.x >= chipX &&
@@ -78,7 +78,6 @@ export function useChartInteraction(options: ChartInteractionOptions) {
       resetDomain();
       return;
     }
-    const now = Date.now();
     const last = lastTapRef.current;
     if (
       last &&
@@ -130,12 +129,12 @@ export function useChartInteraction(options: ChartInteractionOptions) {
         buildSelectionRect(gestureStartRef.current, local, scale, hasZoom ? "rect" : "band"),
       );
     },
-    onEnd: (event?: BridgeDragEvent) => {
+    onEnd: (event, cancelled) => {
       const start = gestureStartRef.current;
       gestureStartRef.current = null;
       setSelectionRect(null);
       const origin = wrapperOriginRef.current;
-      if (!origin || !event) return;
+      if (cancelled || !origin || !event) return;
       const local = { x: event.x - origin.x, y: event.y - origin.y };
       const tiny = Math.abs(event.dx) < TAP_THRESHOLD && Math.abs(event.dy) < TAP_THRESHOLD;
       if (!start || tiny) {
@@ -146,5 +145,10 @@ export function useChartInteraction(options: ChartInteractionOptions) {
     },
   });
 
-  return { wrapperRef, dragHandlers };
+  const finish = (start: { x: number; y: number }, end: { x: number; y: number }, time: number) => {
+    if (Math.abs(end.x - start.x) < TAP_THRESHOLD && Math.abs(end.y - start.y) < TAP_THRESHOLD) handleTap(end, time);
+    else commitSelection(start, end);
+  };
+
+  return { wrapperRef, dragHandlers, finish };
 }

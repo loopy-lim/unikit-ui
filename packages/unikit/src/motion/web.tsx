@@ -1,4 +1,7 @@
-export function installReanimatedMotion(): void {}
+import type { MotionStylesheet } from "./stylesheet";
+export type { MotionStylesheet } from "./stylesheet";
+
+export function installReanimatedMotion(_sheet?: MotionStylesheet): void {}
 
 export function uninstallReanimatedMotion(): void {}
 

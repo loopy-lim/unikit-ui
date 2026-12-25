@@ -8,6 +8,7 @@ on:
       - main
     paths:
       - "apps/web/**"
+      - "packages/a2ui/**"
       - "packages/unikit/**"
       - ".github/workflows/deploy-pages.yml"
       - "bun.lock"

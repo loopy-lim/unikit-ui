@@ -98,12 +98,12 @@ export type ButtonProps = PressableProps &
 
 const Button = forwardRef<BridgePressableRef, ButtonProps>(
   (
-    { className, variant, size, disabled, hitSlop, children, ...props },
+    { className, variant, size, disabled, hitSlop, asChild, children, ...props },
     ref,
   ) => {
     const resolvedSize = size ?? "default";
     const textClass = cn(buttonTextVariants({ variant, size }));
-    const content = Children.map(children, (child) =>
+    const content = asChild ? children : Children.map(children, (child) =>
       typeof child === "string" || typeof child === "number" ? (
         <Text className={textClass}>{child}</Text>
       ) : (
@@ -113,7 +113,8 @@ const Button = forwardRef<BridgePressableRef, ButtonProps>(
     return (
       <Pressable
         ref={ref}
-        accessibilityRole="button"
+        asChild={asChild}
+        accessibilityRole={asChild ? undefined : "button"}
         disabled={disabled}
         aria-disabled={disabled ? true : undefined}
         hitSlop={hitSlop ?? HIT_SLOP[resolvedSize]}

@@ -1,0 +1,33 @@
+appId: com.anonymous.unikitexpo
+name: iOS PNG 선택 · 확대와 이동 후 파일 내보내기
+---
+- stopApp
+- openLink: 'unikitexpo:///uisdk-cov-crop?folder=documents'
+- runFlow:
+    when:
+      visible: '^Open$'
+    commands:
+      - tapOn: '^Open$'
+- extendedWaitUntil:
+    visible: PNG 선택
+    timeout: 30000
+- tapOn: PNG 선택
+- extendedWaitUntil:
+    visible: '^unikit-expo$'
+    timeout: 15000
+- waitForAnimationToEnd
+- tapOn:
+    point: '18%,29%'
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: '영역: 128x96 @ 16,12'
+    timeout: 12000
+- tapOn: 두 배 확대
+- assertVisible: '영역: 80x60 @ 40,30'
+- swipe:
+    from: { id: crop-selection }
+    direction: RIGHT
+    duration: 600
+- assertVisible: '영역: 80x60 @ 80,30'
+- tapOn: PNG 저장
+- assertVisible: 'PNG 저장: 80x60'

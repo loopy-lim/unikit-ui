@@ -21,9 +21,9 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "bun x serve out -p 4173",
+    command: "node ../../node_modules/serve/build/main.js out -p 4173 --no-port-switching",
     url: "http://localhost:4173/components",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 60_000,
   },
 });

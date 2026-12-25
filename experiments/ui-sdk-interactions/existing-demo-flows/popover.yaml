@@ -1,0 +1,20 @@
+appId: com.anonymous.unikitexpo
+name: Popover — 닫기 버튼과 바깥누름
+---
+- launchApp: { permissions: {} }
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open uisdk-popover
+- tapOn: 팝업 열기
+- assertVisible: 'side (bottom|top|left|right) · available [0-9.]+dp'
+- tapOn: 팝업 닫기
+- assertNotVisible: 팝업 닫기
+- assertVisible: 'onOpenChange\(false\) 이유:close-press'
+- tapOn: 팝업 열기
+- assertVisible: 팝업 닫기
+- tapOn:
+    text: 팝업 바깥 영역 — 닫기
+    point: '10%,80%'
+- assertNotVisible: 팝업 닫기
+- assertVisible: 'onOpenChange\(false\) 이유:outside-press'

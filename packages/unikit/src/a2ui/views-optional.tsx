@@ -11,7 +11,7 @@ import { UNIKIT_CATALOG_ID } from "./types";
 
 import { Button } from "../components/button";
 import { Form } from "../components/form";
-import { ChartPath, ChartRect, ChartSurface } from "@unikit-bridge/ui/chart";
+import { ChartPath, ChartRect, ChartSurface } from "@unikit-bridge/ui/chart/primitives";
 import {
   ActionSchema,
   ChildListSchema,

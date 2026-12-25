@@ -1,8 +1,5 @@
-/*
- * 문서 저장소 — expo-file-system File/Directory API로 Documents/markdown/*.md를 관리한다.
- * 동기 API(textSync/writeSync)를 쓴다: 문서 수가 작고 UI 스레드 부담이 관찰될 만큼 크지 않다.
- */
-import { Directory, File, Paths } from "expo-file-system";
+import { Directory, File, FileMode, Paths } from "expo-file-system";
+import { readPreview } from "./preview";
 
 export const DOC_EXT = ".md";
 
@@ -40,16 +37,11 @@ export type DocMeta = {
   name: string;
   title: string;
   mtimeMs: number;
-  preview: string;
 };
 
-const firstMeaningfulLine = (text: string): string => {
-  for (const line of text.split("\n")) {
-    const trimmed = line.trim().replace(/^#+\s*/, "");
-    if (trimmed) return trimmed.slice(0, 80);
-  }
-  return "";
-};
+export async function readDocPreview(name: string, cancelled: () => boolean): Promise<string> {
+  return readPreview(docFile(name).open(FileMode.ReadOnly), cancelled);
+}
 
 export function listDocs(): DocMeta[] {
   ensureDocsDir();
@@ -59,12 +51,12 @@ export function listDocs(): DocMeta[] {
     .flatMap((file): DocMeta[] => {
       try {
         const meta = file.info();
+        if (!meta.exists) return [];
         return [
           {
             name: file.name,
             title: file.name.slice(0, -DOC_EXT.length),
             mtimeMs: meta.modificationTime ?? 0,
-            preview: firstMeaningfulLine(file.textSync()),
           },
         ];
       } catch {
@@ -155,8 +147,8 @@ export function renameDoc(
 /** 목록과 겹치지 않는 새 문서 이름 — "문서 N.md" */
 export function nextDocName(): string {
   ensureDocsDir();
-  const titles = new Set(listDocs().map((d) => d.title));
+  const names = new Set(docsDir.list().map((entry) => entry.name));
   let i = 1;
-  while (titles.has(`문서 ${i}`)) i++;
+  while (names.has(`문서 ${i}${DOC_EXT}`)) i++;
   return `문서 ${i}${DOC_EXT}`;
 }

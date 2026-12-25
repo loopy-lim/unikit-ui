@@ -1,4 +1,13 @@
+export { ThemeVariables } from "./web-theme";
 import { Slot } from "./slot";
+import {
+  createMotionValue,
+  motionAdd,
+  motionDivide,
+  motionMap,
+  motionMultiply,
+  motionSubtract,
+} from "./motion-web";
 import {
   animateLayout,
   applyColorScheme,
@@ -144,6 +153,12 @@ export {
   getViewport,
   applyColorScheme,
   useColorScheme,
+  createMotionValue,
+  motionAdd,
+  motionSubtract,
+  motionMultiply,
+  motionDivide,
+  motionMap,
   CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,

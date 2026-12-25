@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { Text, View } from "@unikit-bridge/ui/primitives";
 import type { BridgeLayout } from "@unikit-bridge/ui/primitives";
 
@@ -6,6 +6,7 @@ import { cn } from "../../lib/utils";
 
 
 import {
+  ActiveIndexContext,
   TOOLTIP_WIDTH,
   getChartColor,
   resolveSeriesColor,
@@ -25,7 +26,7 @@ export function ChartTooltip({ content }: ChartTooltipProps) {
   const ctx = useChart("ChartTooltip");
 
   const [cardWidth, setCardWidth] = useState(0);
-  const active = ctx.activeIndex;
+  const active = useContext(ActiveIndexContext);
   if (active == null) return null;
 
   const pieArc = ctx.pie?.arcs.find((arc) => arc.index === active);
@@ -74,8 +75,8 @@ type TooltipItem = {
   colorValue: string | undefined;
 };
 
-function tooltipItems(ctx: ChartContextValue): TooltipItem[] {
-  const datum = ctx.activeIndex == null ? undefined : ctx.data[ctx.activeIndex];
+function tooltipItems(ctx: ChartContextValue, active: number): TooltipItem[] {
+  const datum = ctx.data[active];
   if (!datum) return [];
   if (ctx.pie) {
 
@@ -87,7 +88,7 @@ function tooltipItems(ctx: ChartContextValue): TooltipItem[] {
     const resolved = resolveSeriesColor(
       ctx.config,
       labelText,
-      ctx.activeIndex ?? 0,
+      active,
       "bg",
       ctx.colorScheme,
     );
@@ -131,8 +132,9 @@ export function ChartTooltipContent({
   labelKey,
 }: ChartTooltipContentProps) {
   const ctx = useChart("ChartTooltipContent");
-
-  const datum = ctx.activeIndex == null ? undefined : ctx.data[ctx.activeIndex];
+  const active = useContext(ActiveIndexContext);
+  if (active == null) return null;
+  const datum = ctx.data[active];
   if (!datum) return null;
 
   const rawLabel = labelKey ? datum[labelKey] : datum[ctx.xKey];
@@ -140,7 +142,7 @@ export function ChartTooltipContent({
   const labelText =
     typeof labelConfig === "string" ? labelConfig : rawLabel == null ? "" : String(rawLabel);
 
-  const items = tooltipItems(ctx);
+  const items = tooltipItems(ctx, active);
 
   const nestLabel = items.length === 1 && indicator !== "dot";
 

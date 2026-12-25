@@ -1,5 +1,3 @@
-import { Platform } from "react-native";
-
 import type {
   BridgeKeyEvent,
   BridgeRole,
@@ -51,11 +49,6 @@ export const toBridgeKeyEvent = (event: NativeKeyDownLike): BridgeKeyEvent => ({
   preventDefault: () => event.preventDefault(),
   stopPropagation: () => event.stopPropagation(),
 });
-
-export const androidKeyDown = (onKeyDown?: (event: BridgeKeyEvent) => void) =>
-  onKeyDown && Platform.OS === "android"
-    ? (event: NativeKeyDownLike) => onKeyDown(toBridgeKeyEvent(event))
-    : undefined;
 
 export function toAccessibilityState(props: {
   disabled?: boolean;

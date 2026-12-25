@@ -36,7 +36,6 @@ import { field } from "@ui-sdk/core/field";
 import { input } from "@ui-sdk/core/input";
 import {
   installSdkFormGlobals,
-  setSdkElementFormMode,
   typeSdkValue,
   useSdkPart,
   useSdkPrimitive,
@@ -52,14 +51,6 @@ installSdkFormGlobals();
 
 export default function UisdkForm() {
   const insets = useSafeAreaInsets();
-
-  // 폼 모드 — 요소 조회(elements() bound 필터)가 성립하고 인스턴스 api가
-  // 요소에 닿아요. 마운트에서 켜고 언마운트에서 끄는 경계(팝업 모드와 같은
-  // 운영).
-  React.useEffect(() => {
-    setSdkElementFormMode(true);
-    return () => setSdkElementFormMode(false);
-  }, []);
 
   return (
     <View className="flex-1 bg-background">

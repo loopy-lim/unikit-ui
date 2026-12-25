@@ -128,18 +128,33 @@ export const Select = forwardRef<BridgeViewRef, SelectProps>(
       [runtimeLabels, staticLabels],
     );
 
+    const mirrorOptions = useMemo(
+      () => ({ ...staticLabels, ...runtimeLabels }),
+      [staticLabels, runtimeLabels],
+    );
     const formSelectRef = useRef<BridgeSelectRef | null>(null);
+    useEffect(() => {
+      if (Platform.OS !== "web" || !name) return;
+      const selectEl = formSelectRef.current as HTMLSelectElement | null;
+      if (!selectEl) return;
+      for (const option of selectEl.options) option.defaultSelected = option.value === (defaultValue ?? "");
+      selectEl.value = stateRef.current.current;
+    }, [defaultValue, mirrorOptions, name]);
     useEffect(() => {
       if (Platform.OS !== "web" || !name) return;
       const selectEl = formSelectRef.current as HTMLSelectElement | null;
       const form = selectEl?.form;
       if (!selectEl || !form) return;
-      const handleReset = () => {
-        queueMicrotask(() => setValue(selectEl.value));
+      const handleReset = (event: Event) => {
+        queueMicrotask(() => {
+          if (event.defaultPrevented) return;
+          selectEl.value = stateRef.current.current;
+          setValue(defaultValue ?? "");
+        });
       };
       form.addEventListener("reset", handleReset);
       return () => form.removeEventListener("reset", handleReset);
-    }, [name, setValue]);
+    }, [defaultValue, name, setValue]);
 
     const contextValue = useMemo<SelectContextValue>(
       () => ({
@@ -154,11 +169,6 @@ export const Select = forwardRef<BridgeViewRef, SelectProps>(
         labelOf,
       }),
       [isOpen, setOpen, current, setValue, disabled, name, required, registerLabel, labelOf],
-    );
-
-    const mirrorOptions = useMemo(
-      () => ({ ...staticLabels, ...runtimeLabels }),
-      [staticLabels, runtimeLabels],
     );
 
     return (

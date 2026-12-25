@@ -1,0 +1,8 @@
+appId: com.anonymous.unikitexpo
+name: 슬라이더 · 시스템 취소 뒤 확정
+---
+- extendedWaitUntil:
+    visible: 'value (2[1-9]|[3-8][0-9]|9[0-9]) · active null · data-dragging 없음'
+    timeout: 15000
+- assertVisible: 'onValueCommit\([0-9]+\) 이유:drag'
+- assertNotVisible: 'value 100 ·.*'

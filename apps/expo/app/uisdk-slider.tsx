@@ -27,18 +27,20 @@ import { Pressable, Text, View } from "@unikit-bridge/ui/primitives";
 
 import { slider } from "@ui-sdk/core/slider";
 import {
-  dispatchSdkDocumentEvent,
   fireSdkEvent,
   installSdkEventGlobals,
   setSdkElementFocusMode,
   setSdkRect,
   useSdkPart,
   useSdkPrimitive,
+  useSdkSnapshot,
 } from "@unikit-bridge/ui/behaviors/ui-sdk-renderer";
+import { sliderTouchCallbacks } from "../parts/uisdk-slider-touch";
 
 installSdkEventGlobals();
 
 const TRACK_WIDTH = 300;
+type SliderState = { value: number; active: number | null };
 
 function SliderDemo() {
   const [log, setLog] = React.useState<string[]>([]);
@@ -85,50 +87,17 @@ function SliderDemo() {
     };
   }, [track.sdkElement]);
 
-  const touchInit = (clientX: number, buttons = 1) => ({
-    clientX,
-    clientY: 10,
-    pointerId: 1,
-    pointerType: "touch" as const,
-    button: 0,
-    buttons,
-    isPrimary: true,
-  });
-
-  // PanResponder → 커널 문서 리스너. grant는 control pointerdown(track-press),
-  // move는 document pointermove(drag), release는 pointerup + 같은 틱 click
-  // (swallowNextClick 계약 — 웹에서 pointerup→click은 같은 작업 안에서 연속).
-  // PanResponder는 한 번만 만들어요 — 핸들러가 첫 렌더의 파츠(sdkElement
-  // 아직 null)를 얼지 않도록 최신 파츠를 가리키는 ref를 읽어요.
-  const latest = React.useRef({ control, instance });
-  latest.current = { control, instance };
+  const controlElement = React.useRef(control.sdkElement);
+  React.useLayoutEffect(() => {
+    controlElement.current = control.sdkElement;
+  }, [control.sdkElement]);
   const pan = React.useRef<PanResponderInstance | null>(null);
   if (!pan.current) {
-    pan.current = PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: (event) => {
-        const el = latest.current.control.sdkElement;
-        if (!el) return;
-        fireSdkEvent(el, "pointerdown", touchInit(event.nativeEvent.touches[0]?.pageX ?? 0));
-      },
-      onPanResponderMove: (event) => {
-        dispatchSdkDocumentEvent("pointermove", touchInit(event.nativeEvent.touches[0]?.pageX ?? 0));
-      },
-      onPanResponderRelease: (event) => {
-        const x = event.nativeEvent.changedTouches[0]?.pageX ?? 0;
-        dispatchSdkDocumentEvent("pointerup", touchInit(x, 0));
-        dispatchSdkDocumentEvent("click", { detail: 1, pointerId: 1 });
-      },
-      onPanResponderTerminate: (event) => {
-        const x = event.nativeEvent.changedTouches[0]?.pageX ?? 0;
-        dispatchSdkDocumentEvent("pointercancel", touchInit(x, 0));
-      },
-    });
+    pan.current = PanResponder.create(sliderTouchCallbacks(() => controlElement.current));
   }
 
-  const state = () => instance.get() as { value: number; active: number | null };
-  const value = state().value;
+  const value = useSdkSnapshot(instance, (state) => (state as SliderState).value);
+  const active = useSdkSnapshot(instance, (state) => (state as SliderState).active);
   const dragging = root.domAttrs["data-dragging"] === "";
 
   const step = (key: string) => {
@@ -175,7 +144,7 @@ function SliderDemo() {
         ))}
       </View>
       <Text className="font-sans text-xs leading-4 text-muted-foreground">
-        value {state().value} · active {state().active === null ? "null" : String(state().active)} · data-dragging{" "}
+        value {value} · active {active ?? "null"} · data-dragging{" "}
         {dragging ? "표시" : "없음"}
       </Text>
       {log.map((line, i) => (

@@ -9,7 +9,7 @@ import {
   ChartYAxis,
   type ChartConfig,
   type ChartDatum,
-} from "../../ui/chart";
+} from "@unikit-bridge/ui/chart";
 import type { ShowcaseDemo } from "./types";
 
 const chartConfig = {

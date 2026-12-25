@@ -10,6 +10,9 @@ import { run as runInputForm } from "./probe/section-10";
 import { run as runKeysGestures } from "./probe/sections-11-12";
 import { run as runModality } from "./probe/section-13";
 import { run as runCatalogKeys } from "./probe/sections-14-15";
+import { run as runDisclosure } from "./probe/section-16-disclosure";
+import { run as runCatalogBindings } from "./probe/section-17-catalog-bindings";
+import { run as runNativeSurfaces } from "./probe/section-18-native-surfaces";
 
 await runEarly();
 await runPrimitives();
@@ -18,5 +21,8 @@ await runInputForm();
 await runKeysGestures();
 await runModality();
 await runCatalogKeys();
+await runDisclosure();
+await runCatalogBindings();
+await runNativeSurfaces();
 
 finishProbe();

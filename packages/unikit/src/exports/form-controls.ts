@@ -193,7 +193,9 @@ export {
 
 export {
   Calendar,
+  CalendarDayButton,
   matchesCalendarDate,
+  type CalendarDayButtonProps,
   type CalendarProps,
   type DateRange,
   type CalendarDateMatcher,

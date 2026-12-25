@@ -1,5 +1,6 @@
 import { SdkEvent, sdkSyntheticEvent } from "./ui-sdk-event";
 import type { SdkElement } from "./ui-sdk-element";
+import { notifySdkResize } from "./ui-sdk-layout";
 
 let sdkActiveElement: SdkElement | null = null;
 
@@ -7,16 +8,18 @@ export function getSdkActiveElement(): SdkElement | null {
   return sdkActiveElement;
 }
 
-export function sdkSetFocus(next: SdkElement | null) {
+export function sdkSetFocus(next: SdkElement | null, silent = false): void {
   const previous = sdkActiveElement;
   if (previous === next) return;
   sdkActiveElement = null;
 
-  if (previous) {
+  if (previous && !silent) {
     previous.dispatchEvent(sdkSyntheticEvent("blur", { target: previous }));
     previous.dispatchEvent(sdkSyntheticEvent("focusout", { target: previous }));
     previous.blurObserver?.();
+    if (sdkActiveElement !== null) return;
   }
+  if (next !== null && !next.isConnected) return;
   sdkActiveElement = next;
   if (next) {
     next.dispatchEvent(sdkSyntheticEvent("focus", { target: next }));
@@ -25,34 +28,15 @@ export function sdkSetFocus(next: SdkElement | null) {
   }
 }
 
-let sdkElementAgentMode = false;
 let sdkElementPopupMode = false;
-let sdkElementFormMode = false;
 let sdkElementFocusMode = false;
-
-export function setSdkElementAgentMode(enabled: boolean): void {
-  sdkElementAgentMode = enabled;
-}
 
 export function setSdkElementPopupMode(enabled: boolean): void {
   sdkElementPopupMode = enabled;
 }
 
-export function setSdkElementFormMode(enabled: boolean): void {
-  sdkElementFormMode = enabled;
-}
-
 export function setSdkElementFocusMode(enabled: boolean): void {
   sdkElementFocusMode = enabled;
-}
-
-export function sdkElementConnected(): boolean {
-  return (
-    sdkElementAgentMode ||
-    sdkElementPopupMode ||
-    sdkElementFormMode ||
-    sdkElementFocusMode
-  );
 }
 
 export function sdkElementMeasuresRect(): boolean {
@@ -76,13 +60,14 @@ export function installSdkFormGlobals(): void {
     "HTMLTextAreaElement",
     "HTMLLabelElement",
     "HTMLButtonElement",
+    "HTMLFieldSetElement",
     "HTMLMeterElement",
     "HTMLOutputElement",
     "HTMLProgressElement",
-    "Node",
   ]) {
     if (typeof g[name] !== "function") g[name] = class {};
   }
+  if (typeof g.Node !== "function") g.Node = class { static ELEMENT_NODE = 1; static TEXT_NODE = 3; };
   if (typeof g.Event !== "function") g.Event = SdkEvent;
 }
 
@@ -118,6 +103,7 @@ export function setSdkRect(
   height: number,
 ): void {
   const rect = element.rect;
+  const resized = rect.width !== width || rect.height !== height;
   rect.x = x;
   rect.y = y;
   rect.width = width;
@@ -126,6 +112,7 @@ export function setSdkRect(
   rect.left = x;
   rect.right = x + width;
   rect.bottom = y + height;
+  if (resized) notifySdkResize(element);
 }
 
 export type SdkViewportReader = () => { width: number; height: number };

@@ -1,6 +1,9 @@
+import { Platform } from "react-native";
+import { batchBarPaths } from "./bar-paths";
 import { Circle, Line, Path, Rect, Svg, Text } from "react-native-svg";
 
 import type {
+  ChartBarRectsProps,
   ChartCircleProps,
   ChartLineProps,
   ChartPathProps,
@@ -97,4 +100,10 @@ const ChartCircle = ({ cx, cy, r, className, fill }: ChartCircleProps) => (
   />
 );
 
-export { ChartSurface, ChartLine, ChartRect, ChartText, ChartPath, ChartCircle };
+function ChartBarRects(props: ChartBarRectsProps) {
+  const paths = Platform.OS === "android" ? batchBarPaths(props) : null;
+  if (paths) return <>{paths.map((d, i) => <Path key={i} d={d} fill={props.fill} />)}</>;
+  return <>{props.bars.map(({ index, x, y, height }) => <ChartRect key={index} x={x} y={y} width={props.width} height={height} rx={props.rx} className={props.className} fill={props.fill} />)}</>;
+}
+
+export { ChartBarRects, ChartSurface, ChartLine, ChartRect, ChartText, ChartPath, ChartCircle };

@@ -1,17 +1,15 @@
-// 사이클 40 신규(엑스포) — 레이아웃·피드백 티어: ScrollArea·Resizable(웹
-// 전용)·Carousel·Sidebar(고정·isMobile)·Sonner(toast)·Spinner. 카탈로그
-// 재구성: 컴포넌트별 CatalogEntry로 분리. Spinner는 웹 CSS 회전 · 네이티브
-// RN Animated 회전(UI 스레드) 브리지 계약의 실물 증명 지점이기도 하다.
 import { type ReactNode } from "react";
 import { Text, View } from "@unikit-bridge/ui/primitives";
 import {
   Badge,
   Button,
+  Calendar,
   Carousel,
   CarouselContent,
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
+  DirectionProvider,
   ScrollArea,
   Sidebar,
   SidebarContent,
@@ -30,7 +28,7 @@ import {
 } from "@unikit-bridge/ui";
 
 import type { CatalogEntry } from "./catalog";
-import { Hint, WebOnlyNotice } from "./section";
+import { Hint } from "./section";
 
 /** 슬라이드 본문 공통 세로 간격 래퍼 */
 function Stack({ children }: { children: ReactNode }) {
@@ -61,9 +59,9 @@ function ScrollAreaDemo() {
 /** Carousel — 이전/다음 버튼(끝에서 비활성 전환 관찰) */
 function CarouselDemo() {
   return (
-    <View className="px-12">
+    <View className="w-full px-10">
       <Carousel>
-        <CarouselContent>
+        <CarouselContent className="h-24">
           {["하나", "둘", "셋", "넷", "다섯"].map((label, index) => (
             <CarouselItem key={label}>
               <View className="flex h-24 items-center justify-center rounded-lg border bg-muted">
@@ -74,8 +72,8 @@ function CarouselDemo() {
             </CarouselItem>
           ))}
         </CarouselContent>
-        <CarouselPrevious accessibilityLabel="이전 슬라이드" />
-        <CarouselNext accessibilityLabel="다음 슬라이드" />
+        <CarouselPrevious className="-left-10" accessibilityLabel="이전 슬라이드" />
+        <CarouselNext className="-right-10" accessibilityLabel="다음 슬라이드" />
       </Carousel>
       <Hint>
         첫 슬라이드에서는 &quot;이전&quot;, 마지막에서는 &quot;다음&quot; 버튼이
@@ -88,8 +86,8 @@ function CarouselDemo() {
 /** Sidebar — 고정(트리거로 접힘) */
 function SidebarFixedDemo() {
   return (
-    <SidebarProvider className="h-56 rounded-md border web:min-h-0">
-      <Sidebar collapsible="offcanvas">
+    <SidebarProvider className="h-56 overflow-hidden rounded-md border border-border web:min-h-0">
+      <Sidebar className="max-w-32" collapsible="offcanvas">
         <SidebarHeader className="p-3">
           <Badge variant="secondary" className="self-start">
             UniKit UI
@@ -114,10 +112,10 @@ function SidebarFixedDemo() {
           </SidebarGroup>
         </SidebarContent>
       </Sidebar>
-      <SidebarInset className="gap-2 p-3">
+      <SidebarInset className="w-auto min-w-0 gap-2 p-3">
         <View className="flex flex-row items-center gap-2">
           <SidebarTrigger accessibilityLabel="사이드바 접기" />
-          <Text className="font-sans text-sm font-medium text-foreground">
+          <Text className="shrink font-sans text-sm font-medium text-foreground">
             본문 영역
           </Text>
         </View>
@@ -132,7 +130,7 @@ function SidebarFixedDemo() {
 /** Sidebar — isMobile prop: 시트로 전환 */
 function SidebarMobileDemo() {
   return (
-    <SidebarProvider isMobile className="h-24 rounded-md border web:min-h-0">
+    <SidebarProvider isMobile className="min-h-24 rounded-md border border-border web:min-h-0">
       <Sidebar collapsible="offcanvas">
         <SidebarContent>
           <SidebarGroup>
@@ -153,8 +151,8 @@ function SidebarMobileDemo() {
       <SidebarInset className="gap-1 p-3">
         <View className="flex flex-row items-center gap-2">
           <SidebarTrigger accessibilityLabel="사이드바 시트 열기" />
-          <Text className="font-sans text-sm text-foreground">
-            isMobile — 트리거를 누르면 시트가 열려요.
+          <Text className="shrink font-sans text-sm text-foreground">
+            트리거를 누르면 시트가 열려요.
           </Text>
         </View>
       </SidebarInset>
@@ -237,16 +235,19 @@ export const LAYOUT_ENTRIES: CatalogEntry[] = [
     title: "Resizable",
     subtitle: "패널 크기 조절",
     category: "레이아웃",
-    description: "마우스 드래그로 패널 크기를 조절하는 웹 전용 컴포넌트예요.",
-    webOnly: true,
-    slides: [
-      {
-        name: "웹 전용",
-        element: (
-          <WebOnlyNotice reason="마우스 드래그로 패널 크기를 조절하는 컴포넌트예요. 웹 쇼케이스에서 확인할 수 있어요." />
-        ),
-      },
-    ],
+    description: "두 패널 사이 손잡이로 공간을 나눠요. 웹에서 실습할 수 있어요.",
+    slides: [{
+      name: "웹 검증 범위",
+      element: <Hint>이 Expo 화면에서는 터치 드래그 실습을 제공하지 않아요.</Hint>,
+    }],
+  },
+  {
+    slug: "direction",
+    title: "Direction",
+    subtitle: "읽기 방향",
+    category: "레이아웃",
+    description: "RTL 컨텍스트를 받는 달력은 이전·다음 화살표의 방향을 바꿔요.",
+    slides: [{ name: "RTL 달력", element: <DirectionProvider dir="rtl"><Calendar defaultMonth={new Date(2026, 11, 1)} /></DirectionProvider> }],
   },
   {
     slug: "carousel",

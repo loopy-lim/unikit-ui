@@ -1,0 +1,19 @@
+appId: com.anonymous.unikitexpo
+name: Button — 비동기 작업 시작과 완료
+---
+- launchApp: { permissions: {} }
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open uisdk-press
+- assertVisible:
+    text: 비활성 버튼
+    enabled: false
+- tapOn:
+    text: 비동기 작업 버튼
+    waitToSettleTimeoutMs: 1
+- assertVisible: 'attrs: .*"data-pending".*'
+- assertNotVisible: 'attrs: .*"data-pending".*'
+- assertVisible:
+    text: 비동기 작업 버튼
+    enabled: true

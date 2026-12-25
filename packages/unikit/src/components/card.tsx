@@ -20,7 +20,7 @@ const cardHeaderActionVariants = cva(
   "flex flex-row items-start justify-between gap-2 px-6",
 );
 
-const cardActionVariants = cva("flex flex-col self-start");
+const cardActionVariants = cva("flex shrink-0 flex-col self-start");
 
 const cardTitleVariants = cva("font-sans text-foreground leading-none font-semibold");
 const cardDescriptionVariants = cva("font-sans text-sm text-muted-foreground");
@@ -68,7 +68,7 @@ const CardHeader = forwardRef<BridgeViewRef, CardHeaderProps>(
         {actions.length > 0 ? (
           <>
 
-            <View className="flex flex-col items-start gap-2">{content}</View>
+            <View className="flex min-w-0 flex-1 flex-col items-start gap-2">{content}</View>
             {actions}
           </>
         ) : (

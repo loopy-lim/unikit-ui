@@ -15,7 +15,10 @@ import ts from "typescript";
 import { lightTokens } from "../src/theme/tokens";
 import { runRegistryCopyAudit } from "./audit-registry-copy";
 import {
-  buildGlobalsBlock,
+  APP_STYLES,
+  buildThemeMapBlock,
+  MAP_BEGIN,
+  MAP_END,
   buildTokensDoc,
   contrastRatioHsl,
   THEME_ITEMS,
@@ -26,7 +29,6 @@ import {
 
 const PKG = path.resolve(import.meta.dir, "..");
 const REPO = path.resolve(PKG, "..", "..");
-const GLOBALS_CSS = path.join(REPO, "apps", "web", "app", "globals.css");
 const REGISTRY_JSON = path.join(PKG, "registry.json");
 const TOKENS_DOC = path.join(PKG, "docs", "tokens.md");
 
@@ -44,11 +46,12 @@ const report = (id: string, ok: boolean, summary: string, violations: Violation[
   }
 };
 
-function walk(dir: string, exts: string[], acc: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    const p = path.join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, exts, acc);
-    else if (exts.some((e) => name.endsWith(e))) acc.push(p);
+function walk(dir: string, exts: string[], skipDir?: (p: string) => boolean, acc: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory() || (entry.isSymbolicLink() && statSync(p).isDirectory())) {
+      if (!skipDir?.(p)) walk(p, exts, skipDir, acc);
+    } else if (exts.some((e) => entry.name.endsWith(e))) acc.push(p);
   }
   return acc;
 }
@@ -63,6 +66,7 @@ function lines(p: string) {
 
 /** 파서 기반 주석 범위 수집 — 토큰 사이 trivia 갭 전수(문자열·템플릿·JSX 텍스트 내부는 미포함). (j)용. */
 function collectCommentRanges(text: string, isTsx: boolean): Array<[number, number]> {
+  if (!text.includes("//") && !text.includes("/*")) return [];
   const sf = ts.createSourceFile(
     "f." + (isTsx ? "tsx" : "ts"),
     text,
@@ -119,18 +123,15 @@ function scanPattern(files: string[], pattern: RegExp, label: string): Violation
 
 // ── (a1) globals.css 생성 영역 == tokens 재생성 내용 ─────────────────────────
 {
-  const src = readFileSync(GLOBALS_CSS, "utf8");
-  const s = src.indexOf(BEGIN);
-  const e = src.indexOf(END);
-  if (s === -1 || e === -1) {
-    report("a1", false, "globals.css 생성 마커 없음 — `bun run generate:design` 실행 필요");
-  } else {
-    const region = src.slice(s + BEGIN.length, e).replace(/^\n/, "").replace(/\n$/, "");
-    const expect = buildGlobalsBlock();
-    const vs: Violation[] =
-      region === expect ? [] : [{ file: rel(GLOBALS_CSS), detail: "마커 영역이 tokens.ts 생성물과 다름(값 또는 서식 드리프트)" }];
-    report("a1", region === expect, `globals.css 생성 영역 일치(${region.length}B)`, vs);
+  const vs: Violation[] = [];
+  for (const [file, values] of APP_STYLES) {
+    const src = readFileSync(file, "utf8");
+    for (const [begin, expected, end] of [[BEGIN, values(), END], [MAP_BEGIN, buildThemeMapBlock(), MAP_END]] as const) {
+      if (!src.includes(`${begin}\n${expected}\n${end}`) || src.split(begin).length !== 2 || src.split(end).length !== 2)
+        vs.push({ file: rel(file), detail: `${begin} 생성 영역 불일치` });
+    }
   }
+  report("a1", !vs.length, `${APP_STYLES.length}개 앱 토큰 값·매핑 검사`, vs);
 }
 
 // ── (a2) theme 항목 4종: 소스 값·형식·대비 (type 기반 전수 — AC-13 (b)(c)(d)·AC-15 (a)(b)) ──
@@ -169,12 +170,14 @@ function scanPattern(files: string[], pattern: RegExp, label: string): Violation
       for (const k of keySet)
         if (k !== "--radius" && !HSL.test(dst[k] ?? ""))
           vs.push({ file: rel(REGISTRY_JSON), detail: `${def.name} ${scheme} ${k}: HSL 채널 형식 아님 — ${dst[k]}` });
+      const alertRatio = contrastRatioHsl(src["--card"]!, src["--destructive"]!);
+      if (!(alertRatio >= 4.5)) vs.push({ file: rel(REGISTRY_JSON), detail: `${def.name} ${scheme}: 경고 설명 대비 ${alertRatio.toFixed(2)}:1` });
+      for (const fg of keySet.filter(key => key.endsWith("foreground"))) {
+        const bg = fg === "--foreground" ? "--background" : fg.slice(0, -"-foreground".length);
+        const ratio = contrastRatioHsl(src[bg]!, src[fg]!);
+        if (!(ratio >= 4.5)) vs.push({ file: rel(REGISTRY_JSON), detail: `${def.name} ${scheme}: ${bg}↔${fg} 대비 ${ratio.toFixed(2)}:1` });
+      }
     }
-    // 4) WCAG 대비 산수(라이트 기준 ≥4.5:1) — 소스 정의 자체의 품질 검사(AC-13 (d) 상시 시행)
-    const cp = contrastRatioHsl(def.light["--primary"]!, def.light["--primary-foreground"]!);
-    const cb = contrastRatioHsl(def.light["--background"]!, def.light["--foreground"]!);
-    if (cp < 4.5) vs.push({ file: rel(REGISTRY_JSON), detail: `${def.name}: primary↔primary-foreground 대비 ${cp.toFixed(2)}:1 < 4.5 (소스 값 품질)` });
-    if (cb < 4.5) vs.push({ file: rel(REGISTRY_JSON), detail: `${def.name}: background↔foreground 대비 ${cb.toFixed(2)}:1 < 4.5 (소스 값 품질)` });
   }
   report("a2", vs.length === 0, `theme 항목 ${themes.length}/${expectedNames.length}종 — 값 ${schemes}스킴 전수·형식·대비(≥4.5) 일치`, vs);
 }
@@ -406,10 +409,11 @@ runRegistryCopyAudit(PKG, report);
   }
 }
 
-// ── (j) 주석 0건 (src + registry + test ts/tsx — 생성물 editor-html.ts 제외) ──
 {
   const files = [
     ...walk(path.join(PKG, "src"), [".ts", ".tsx"]),
+    ...walk(path.join(PKG, "editor-web-view", "src"), [".ts", ".tsx"]),
+    path.join(PKG, "editor-web-view", "vite.config.ts"),
     ...walk(path.join(PKG, "registry"), [".ts", ".tsx"]),
     ...walk(path.join(PKG, "test"), [".ts", ".tsx"]),
   ].filter((f) => !f.endsWith("editor-html.ts"));
@@ -428,28 +432,19 @@ runRegistryCopyAudit(PKG, report);
 // ── (k) 소스 파일 500줄 상한 (생성물 제외 — 분리·축소 경계 장치) ─────────────
 {
   const MAX = 500;
+  const generatedDirs = new Set(["node_modules", ".next", "out", "dist", "android", "ios"]);
+  const skipGenerated = (p: string) => generatedDirs.has(path.basename(p)) || p.endsWith(`${path.sep}public${path.sep}r`) || p.endsWith(`${path.sep}expo${path.sep}web`);
   const dirs = [
     ...[path.join(PKG, "src"), path.join(PKG, "registry"), path.join(PKG, "test"), path.join(PKG, "scripts")].flatMap((d) =>
-      walk(d, [".ts", ".tsx"]),
+      walk(d, [".ts", ".tsx"], skipGenerated),
     ),
     ...[
       path.join(REPO, "apps", "expo"),
       path.join(REPO, "apps", "web"),
       path.join(REPO, "apps", "desktop"),
       path.join(REPO, "apps", "mobile"),
-    ].flatMap((d) => walk(d, [".ts", ".tsx", ".mts", ".cts"])),
-  ].filter(
-    (f) =>
-      !f.endsWith("editor-html.ts") &&
-      !f.includes(`${path.sep}node_modules${path.sep}`) &&
-      !f.includes(`${path.sep}.next${path.sep}`) &&
-      !f.includes(`${path.sep}out${path.sep}`) &&
-      !f.includes(`${path.sep}dist${path.sep}`) &&
-      !f.includes(`${path.sep}public${path.sep}r${path.sep}`) &&
-      !f.includes(`${path.sep}android${path.sep}`) &&
-      !f.includes(`${path.sep}ios${path.sep}`) &&
-      !f.includes(`${path.sep}expo${path.sep}web${path.sep}`),
-  );
+    ].flatMap((d) => walk(d, [".ts", ".tsx", ".mts", ".cts"], skipGenerated)),
+  ].filter(f => !f.endsWith("editor-html.ts"));
   const vs: Violation[] = [];
   for (const f of dirs) {
     const count = readFileSync(f, "utf8").split("\n").length;

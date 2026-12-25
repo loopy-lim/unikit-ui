@@ -1,0 +1,273 @@
+diff --git i/apps/expo/app/index.tsx w/apps/expo/app/index.tsx
+index dc16b19..d9c6a47 100644
+--- i/apps/expo/app/index.tsx
++++ w/apps/expo/app/index.tsx
+@@ -9,18 +9,11 @@
+ //   import 폐지, 이 화면 소스가 웹/Tauri 번들에서도 그대로 해석된다).
+ //   SafeArea/Toaster는 _layout이 담당.
+ // - 헤더 카피는 기존(02-design §1.2·§5)을 그대로 유지한다(문구 수정 금지).
+-import {
+-  memo,
+-  useCallback,
+-  useDeferredValue,
+-  useMemo,
+-  useState,
+-} from "react";
++import { useCallback, useDeferredValue, useMemo, useState } from "react";
+ import { Link } from "expo-router";
+ import { SafeAreaView } from "react-native-safe-area-context";
+-import { ChevronRight, Search, SearchX } from "lucide-react-native";
++import { SearchX } from "lucide-react-native";
+ import {
+-  Badge,
+   Button,
+   Empty,
+   EmptyContent,
+@@ -28,29 +21,31 @@ import {
+   EmptyHeader,
+   EmptyMedia,
+   EmptyTitle,
+-  Input,
+-  cn,
+ } from "@unikit-bridge/ui";
+-import { Image, Pressable, SectionList, Text, View } from "@unikit-bridge/ui/primitives";
++import {
++  Pressable,
++  SectionList,
++  Text,
++  View,
++  type SectionListRenderItemInfo,
++  type SectionListSection,
++} from "@unikit-bridge/ui/primitives";
+ 
+ import {
+   CATALOG,
+   CATEGORIES,
+   type CatalogEntry,
+ } from "../components/showcase/catalog";
+-import { ThemeToggleButton } from "../components/theme-toggle";
+ import { useIconColors } from "../lib/token-colors";
+-
+ import {
+-  BRAND_IMAGE_STYLE,
+   CatalogListHeader,
+   CatalogRow,
+-  CatalogSectionCard,
+   INDEXED_CATALOG,
+   SAFE_AREA_STYLE,
+-  brandMark,
+ } from "../parts/index-parts";
+ 
++const catalogKey = (entry: CatalogEntry) => entry.slug;
++
+ export default function Index() {
+   const icons = useIconColors();
+   const [query, setQuery] = useState("");
+@@ -72,27 +67,20 @@ export default function Index() {
+         grouped.set(entry.category, [entry]);
+       }
+     }
+-    // SectionList는 섹션 래퍼를 못 그리므로, 카테고리당 data를
+-    // [entries[]] 한 칸으로 묶어 CatalogSectionCard가 테두리를 맡는다.
+-    return CATEGORIES.map((category) => {
+-      const entries = grouped.get(category) ?? [];
+-      return {
+-        title: category,
+-        data: entries.length > 0 ? [entries] : [],
+-        count: entries.length,
+-      };
+-    }).filter((section) => section.count > 0);
++    return CATEGORIES.flatMap((title) => {
++      const data = grouped.get(title);
++      return data ? [{ key: title, title, data }] : [];
++    });
+   }, [deferredQuery]);
+ 
+-  const keyExtractor = useCallback(
+-    (entries: readonly CatalogEntry[]) =>
+-      entries[0]?.slug ?? "empty-section",
+-    [],
+-  );
+-
+   const renderItem = useCallback(
+-    ({ item }: { item: readonly CatalogEntry[] }) => (
+-      <CatalogSectionCard entries={item} chevronColor={icons.muted} />
++    ({ item, index, section }: SectionListRenderItemInfo<CatalogEntry>) => (
++      <CatalogRow
++        entry={item}
++        first={index === 0}
++        last={index === section.data.length - 1}
++        chevronColor={icons.muted}
++      />
+     ),
+     [icons.muted],
+   );
+@@ -101,15 +89,14 @@ export default function Index() {
+     ({
+       section,
+     }: {
+-      // SectionList 표준 섹션 타입엔 count가 없어 선택형으로 받는다(빌드 시점엔 항상 채워짐).
+-      section: { title?: string; count?: number };
++      section: SectionListSection<CatalogEntry>;
+     }) => (
+       <View className="flex-row items-baseline justify-between px-1 pb-2 pt-6">
+         <Text className="font-sans text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+           {section.title}
+         </Text>
+         <Text className="font-sans text-xs text-muted-foreground/60">
+-          {section.count ?? 0}종
++          {section.data.length}종
+         </Text>
+       </View>
+     ),
+@@ -344,7 +331,8 @@ export default function Index() {
+           keyboardDismissMode="on-drag"
+           stickySectionHeadersEnabled={false}
+           sections={sections}
+-          keyExtractor={keyExtractor}
++          windowSize={5}
++          keyExtractor={catalogKey}
+           renderItem={renderItem}
+           renderSectionHeader={renderSectionHeader}
+           ListHeaderComponent={listHeader}
+diff --git i/apps/expo/parts/index-parts.tsx w/apps/expo/parts/index-parts.tsx
+index 4e43b66..a856b1d 100644
+--- i/apps/expo/parts/index-parts.tsx
++++ w/apps/expo/parts/index-parts.tsx
+@@ -9,39 +9,16 @@
+ //   import 폐지, 이 화면 소스가 웹/Tauri 번들에서도 그대로 해석된다).
+ //   SafeArea/Toaster는 _layout이 담당.
+ // - 헤더 카피는 기존(02-design §1.2·§5)을 그대로 유지한다(문구 수정 금지).
+-import {
+-  memo,
+-  useCallback,
+-  useDeferredValue,
+-  useMemo,
+-  useState,
+-} from "react";
++import { memo } from "react";
+ import { Link } from "expo-router";
+-import { SafeAreaView } from "react-native-safe-area-context";
+-import { ChevronRight, Search, SearchX } from "lucide-react-native";
+-import {
+-  Badge,
+-  Button,
+-  Empty,
+-  EmptyContent,
+-  EmptyDescription,
+-  EmptyHeader,
+-  EmptyMedia,
+-  EmptyTitle,
+-  Input,
+-  cn,
+-} from "@unikit-bridge/ui";
+-import { Image, Pressable, SectionList, Text, View } from "@unikit-bridge/ui/primitives";
++import { ChevronRight, Search } from "lucide-react-native";
++import { Badge, Input, cn } from "@unikit-bridge/ui";
++import { Image, Pressable, Text, View } from "@unikit-bridge/ui/primitives";
+ 
+-import {
+-  CATALOG,
+-  CATEGORIES,
+-  type CatalogEntry,
+-} from "../components/showcase/catalog";
++import { CATALOG, type CatalogEntry } from "../components/showcase/catalog";
+ import { ThemeToggleButton } from "../components/theme-toggle";
+-import { useIconColors } from "../lib/token-colors";
+ 
+-export const brandMark = require("../assets/images/icon.png");
++const brandMark = require("../assets/images/icon.png");
+ 
+ export type IndexedCatalogEntry = {
+   entry: CatalogEntry;
+@@ -54,29 +31,26 @@ export const INDEXED_CATALOG: IndexedCatalogEntry[] = CATALOG.map((entry) => ({
+ }));
+ 
+ export const SAFE_AREA_STYLE = { flex: 1 } as const;
+-export const BRAND_IMAGE_STYLE = { width: 44, height: 44, borderRadius: 10 } as const;
++const BRAND_IMAGE_STYLE = { width: 44, height: 44, borderRadius: 10 } as const;
+ 
+-/**
+- * 카탈로그 항목 — 미니멀 인셋 리스트 행.
+- * 바깥 테두리·모서리는 섹션 래퍼가 한 겹으로 그린다. 행마다 border-x를 주면
+- * 행 이음새에서 세로선이 2px 끊겨 점선처럼 보이므로(에뮬 실측) 구분선만 담당한다.
+- */
+ export const CatalogRow = memo(function CatalogRow({
+   entry,
+-  showDivider,
++  first,
++  last,
+   chevronColor,
+ }: {
+   entry: CatalogEntry;
+-  showDivider: boolean;
++  first: boolean;
++  last: boolean;
+   chevronColor: string;
+ }) {
+   return (
+     <Link href={`/component/${entry.slug}`} asChild>
+       <Pressable
+         className={cn(
+-          "flex-row items-center justify-between bg-card px-4 py-3 active:bg-muted/50 active:opacity-85",
+-          // /40은 라이트에서 대비가 너무 낮아 선이 끊긴 것처럼 보인다.
+-          showDivider && "border-b border-border/70",
++          "flex-row items-center justify-between border-x border-b border-border bg-card px-4 py-3 active:bg-muted/50 active:opacity-85",
++          first && "rounded-t-2xl border-t",
++          last ? "rounded-b-2xl" : "border-b-border/70",
+         )}
+         accessibilityLabel={`${entry.title} ${entry.subtitle} 데모 열기`}
+       >
+@@ -94,28 +68,6 @@ export const CatalogRow = memo(function CatalogRow({
+   );
+ });
+ 
+-/** 카테고리 묶음 — 단일 카드 테두리로 세로선을 연속 유지 */
+-export const CatalogSectionCard = memo(function CatalogSectionCard({
+-  entries,
+-  chevronColor,
+-}: {
+-  entries: readonly CatalogEntry[];
+-  chevronColor: string;
+-}) {
+-  return (
+-    <View className="overflow-hidden rounded-2xl border border-border bg-card">
+-      {entries.map((entry, index) => (
+-        <CatalogRow
+-          key={entry.slug}
+-          entry={entry}
+-          showDivider={index < entries.length - 1}
+-          chevronColor={chevronColor}
+-        />
+-      ))}
+-    </View>
+-  );
+-});
+-
+ export const CatalogListHeader = memo(function CatalogListHeader({
+   query,
+   onChangeQuery,
+diff --git i/packages/unikit/src/bridge/types-lists.ts w/packages/unikit/src/bridge/types-lists.ts
+index 58e9af7..1c29dd0 100644
+--- i/packages/unikit/src/bridge/types-lists.ts
++++ w/packages/unikit/src/bridge/types-lists.ts
+@@ -25,6 +25,7 @@ export type SectionListProps<T = unknown> = Omit<
+   renderSectionHeader?: (info: { section: SectionListSection<T> }) => ReactNode;
+ 
+   stickySectionHeadersEnabled?: boolean;
++  windowSize?: number;
+   ListHeaderComponent?: SectionListNode;
+   ListEmptyComponent?: SectionListNode;
+   ListFooterComponent?: SectionListNode;
+diff --git i/packages/unikit/src/bridge/web-lists.tsx w/packages/unikit/src/bridge/web-lists.tsx
+index ff44733..788b584 100644
+--- i/packages/unikit/src/bridge/web-lists.tsx
++++ w/packages/unikit/src/bridge/web-lists.tsx
+@@ -137,6 +137,7 @@ const SectionList: SectionListComponent = ({
+   keyExtractor,
+   renderSectionHeader,
+   stickySectionHeadersEnabled = true,
++  windowSize: _windowSize,
+   ListHeaderComponent,
+   ListEmptyComponent,
+   ListFooterComponent,

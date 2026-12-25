@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -21,6 +22,8 @@ import { cn } from "@unikit-bridge/ui";
 import { classifyChartChildren, type AxisChildMeta, type PieChildMeta, type SeriesChildMeta } from "./children";
 import {
   ChartContext,
+  ChartFeedback,
+  ChartFeedbackDispatch,
   DEFAULT_Y_AXIS_ID,
   INITIAL_DIMENSION,
   RESET_CHIP,
@@ -28,9 +31,10 @@ import {
   summarizeSeries,
   useChart,
   type ChartConfig,
+  type ChartGestureDriver,
   type ChartContextValue,
 } from "./context";
-import { useChartInteraction } from "./interaction";
+import { useChartInteraction, type ChartInteractionOptions } from "./interaction";
 import {
   CHART_PADDING_AXIS_RIGHT,
   chartPlotBox,
@@ -66,6 +70,7 @@ export function ChartStyle(_props: { id?: string; config?: ChartConfig }) {
 
 export type ChartContainerProps = Omit<ViewProps, "children"> & {
   config: ChartConfig;
+  gestureDriver?: ChartGestureDriver;
   data?: ChartDatum[];
 
   xKey?: string;
@@ -78,10 +83,26 @@ export type ChartContainerProps = Omit<ViewProps, "children"> & {
   children?: ReactNode;
 };
 
-export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
+function GestureSurface({ interaction, driver, ...props }: ViewProps & { interaction: ChartInteractionOptions; driver?: ChartGestureDriver }) {
+  const { wrapperRef, dragHandlers, finish } = useChartInteraction(interaction);
+  if (driver && interaction.interactive) {
+    const { plotLeft, plotTop, plotWidth, plotHeight } = interaction.scale;
+    return (
+      <View {...props}>
+        <driver.Surface plot={{ plotLeft, plotTop, plotWidth, plotHeight }} zoom={interaction.hasZoom} finish={finish}>
+          {props.children}
+        </driver.Surface>
+      </View>
+    );
+  }
+  return <View {...props} ref={wrapperRef} {...(interaction.interactive ? dragHandlers as ViewProps : {})} />;
+}
+
+const ChartBody = forwardRef<BridgeViewRef, ChartContainerProps>(
   (
     {
       config,
+      gestureDriver,
       data = [],
       xKey,
       width = INITIAL_DIMENSION.width,
@@ -94,7 +115,7 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
     },
     ref,
   ) => {
-    const [activeIndex, setActiveIndex] = useState<number | null>(null);
+    const { setActiveIndex, setSelectionRect } = useContext(ChartFeedbackDispatch)!;
     const colorScheme = useColorScheme();
 
     const [fluidWidth, setFluidWidth] = useState(0);
@@ -135,7 +156,6 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
 
     const [brushWindow, setBrushWindow] = useState<[number, number] | null>(null);
     const [zoomDomain, setZoomDomain] = useState<{ min: number; max: number } | null>(null);
-    const [selectionRect, setSelectionRect] = useState<ChartContextValue["selectionRect"]>(null);
     const resetDomain = () => {
       setBrushWindow(null);
       setZoomDomain(null);
@@ -270,7 +290,7 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
     const chipX = scale.plotLeft + scale.plotWidth - RESET_CHIP.width - RESET_CHIP.offset;
     const chipY = scale.plotTop + RESET_CHIP.offset;
 
-    const { wrapperRef, dragHandlers } = useChartInteraction({
+    const interaction = {
       interactive,
       zoomed,
       scale,
@@ -286,12 +306,13 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
       setBrushWindow,
       setZoomDomain,
       resetDomain,
-    });
+    } satisfies ChartInteractionOptions;
 
     return (
       <ChartContext.Provider
         value={{
           config,
+          gestureDriver: interactive ? gestureDriver : undefined,
           data: viewData,
           xKey: resolvedXKey,
           scale,
@@ -301,10 +322,8 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
           radar: radarGeometry,
           fullData: data,
           brushWindow: windowRange,
-          selectionRect,
           zoomed,
           seriesKeys,
-          activeIndex,
           width: canvasWidth,
           height: canvasHeight,
           colorScheme,
@@ -321,8 +340,9 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
           )}
           {...props}
         >
-          <View
-            ref={wrapperRef}
+          <GestureSurface
+            interaction={interaction}
+            driver={gestureDriver}
             className={cn(
               "relative",
 
@@ -340,7 +360,6 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
                   }
                 : undefined
             }
-            {...(interactive ? (dragHandlers as ViewProps) : {})}
           >
             <ChartSurface
               width={canvasWidth}
@@ -429,11 +448,15 @@ export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>(
             <View pointerEvents="box-none" className="absolute inset-0">
               {overlayChildren}
             </View>
-          </View>
+          </GestureSurface>
           {flowChildren}
         </View>
       </ChartContext.Provider>
     );
   },
 );
+export const ChartContainer = forwardRef<BridgeViewRef, ChartContainerProps>((props, ref) => (
+  <ChartFeedback><ChartBody {...props} ref={ref} /></ChartFeedback>
+));
+
 ChartContainer.displayName = "ChartContainer";

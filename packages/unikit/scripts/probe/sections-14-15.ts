@@ -173,7 +173,8 @@ console.log("(14) M3 카탈로그 — 53종 export·패밀리 재스캔·이중 
     unlisted.length === 0,
     unlisted.join(", ") || `${componentExports.length}종 전부 등재`,
   );
-  hard("screen 실증 12종(기기 화면)", SDK_SCREEN_VERIFIED.length === 12, String(SDK_SCREEN_VERIFIED.length));
+  const newScreens = ["accordion", "collapsible", "color-picker", "label", "scroll-area", "toast"];
+  hard("Android 실증 18종에 신규 화면 대상이 포함", SDK_SCREEN_VERIFIED.length === 18 && newScreens.every(sdk => SDK_SCREEN_VERIFIED.some(entry => entry.sdk === sdk)), String(SDK_SCREEN_VERIFIED.length));
 }
 
 console.log("(15) 하드웨어 키 호스트 — sdkKeyHostProps가 브리지 onKeyDown을 커널 발송으로(컨테이너 전략)");

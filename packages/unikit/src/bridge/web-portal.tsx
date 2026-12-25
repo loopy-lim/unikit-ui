@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { usePortalThemeStyle } from "./web-theme";
 import { createPortal } from "react-dom";
 
 import type { PortalHostProps, PortalProps } from "./types";
@@ -27,6 +28,7 @@ const Portal = ({
   dismissIgnoreRef,
 }: PortalProps) => {
 
+  const themeStyle = usePortalThemeStyle();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef(onBackdropPress);
   closeRef.current = onBackdropPress;
@@ -65,11 +67,11 @@ const Portal = ({
       {renderBackdrop ? (
         <div
           className={backdropClassName}
-          style={{ position: "fixed", inset: 0 }}
+          style={{ ...themeStyle, position: "fixed", inset: 0, display: "block" }}
           onPointerDown={onBackdropPress}
         />
       ) : null}
-      <div ref={hostRef} style={{ display: "contents" }}>
+      <div ref={hostRef} style={themeStyle ?? { display: "contents" }}>
         {children}
       </div>
     </>,

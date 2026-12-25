@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { AccessibilityInfo, Animated, Easing, View as RNView, type ViewInstance, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Animated, Easing, useAnimatedValue, View as RNView, type ViewInstance, type ViewStyle } from "react-native";
 import { useResolveClassNames } from "uniwind";
 
 import {
@@ -77,6 +77,15 @@ export function useMotionDriver() {
     getMotionDriverSnapshot,
   );
 }
+
+export const isNativeAnimatedEvent = (value: unknown): boolean =>
+  typeof value === "object" &&
+  value !== null &&
+  (value as { __isNative?: unknown }).__isNative === true &&
+  typeof (value as { __attach?: unknown }).__attach === "function";
+
+export const hasNativeAnimatedEvent = (props: Record<string, unknown>): boolean =>
+  Object.values(props).some(isNativeAnimatedEvent);
 
 export const MODAL_EXIT_WAIT_MS = 180;
 export const EASE_OUT_EXPO = Easing.bezier(0.22, 1, 0.36, 1);
@@ -165,13 +174,11 @@ function CoreAnimatedView({
   const targetScale = extracted.scale;
   const durationMs = parseDurationMs(className, 200);
 
-  const presenceProgress = useRef(
-    new Animated.Value(reducedMotion || !preset ? 1 : 0),
-  ).current;
-  const transOpacity = useRef(new Animated.Value(targetOpacity)).current;
-  const transX = useRef(new Animated.Value(targetTx)).current;
-  const transY = useRef(new Animated.Value(targetTy)).current;
-  const transScale = useRef(new Animated.Value(targetScale)).current;
+  const presenceProgress = useAnimatedValue(reducedMotion || !preset ? 1 : 0);
+  const transOpacity = useAnimatedValue(targetOpacity);
+  const transX = useAnimatedValue(targetTx);
+  const transY = useAnimatedValue(targetTy);
+  const transScale = useAnimatedValue(targetScale);
   const prevTargets = useRef({
     opacity: targetOpacity,
     tx: targetTx,
@@ -255,113 +262,129 @@ function CoreAnimatedView({
     transScale,
   ]);
 
-  const combinedOpacity = preset
-    ? hasTransition
-      ? Animated.multiply(presenceProgress, transOpacity)
-      : presenceProgress
-    : hasTransition || styleOpacity !== undefined
-      ? transOpacity
-      : undefined;
+  const motion = extracted.motion;
+  const motionScaleX = motion?.scaleX;
+  const motionScaleY = motion?.scaleY;
+  const motionOpacity = motion?.opacity;
+  const motionTranslateX = motion?.translateX;
+  const motionTranslateY = motion?.translateY;
+  const motionScale = motion?.scale;
+  const presenceOpacity = useMemo(
+    () =>
+      preset
+        ? hasTransition
+          ? Animated.multiply(presenceProgress, transOpacity)
+          : presenceProgress
+        : hasTransition || styleOpacity !== undefined
+          ? transOpacity
+          : undefined,
+    [preset, hasTransition, styleOpacity, presenceProgress, transOpacity],
+  );
+  const opacityNode = useMemo(
+    () =>
+      motionOpacity
+        ? presenceOpacity
+          ? Animated.multiply(presenceOpacity, motionOpacity)
+          : motionOpacity
+        : presenceOpacity,
+    [motionOpacity, presenceOpacity],
+  );
 
-  const animatedTransforms: Record<string, unknown>[] = [];
-  if (preset && !reducedMotion) {
-    switch (preset) {
-      case "dialog":
-        animatedTransforms.push({
-          scale: presenceProgress.interpolate({
-            inputRange: [0, 1],
-            outputRange: [0.95, 1],
-          }),
-        });
-        break;
-      case "popover":
-        animatedTransforms.push({
-          scale: presenceProgress.interpolate({
-            inputRange: [0, 1],
-            outputRange: [0.96, 1],
-          }),
-        });
-        animatedTransforms.push({
-          translateY: presenceProgress.interpolate({
-            inputRange: [0, 1],
-            outputRange: [-4, 0],
-          }),
-        });
-        break;
-      case "sheet-top":
-        animatedTransforms.push({
-          translateY: presenceProgress.interpolate({
-            inputRange: [0, 1],
-            outputRange: [-64, 0],
-          }),
-        });
-        break;
-      case "sheet-bottom":
-        animatedTransforms.push({
-          translateY: presenceProgress.interpolate({
-            inputRange: [0, 1],
-            outputRange: [64, 0],
-          }),
-        });
-        break;
-      case "sheet-left":
-        animatedTransforms.push({
-          translateX: presenceProgress.interpolate({
-            inputRange: [0, 1],
-            outputRange: [-64, 0],
-          }),
-        });
-        break;
-      case "sheet-right":
-        animatedTransforms.push({
-          translateX: presenceProgress.interpolate({
-            inputRange: [0, 1],
-            outputRange: [64, 0],
-          }),
-        });
-        break;
-      case "toast":
-        animatedTransforms.push({
-          translateY: presenceProgress.interpolate({
-            inputRange: [0, 1],
-            outputRange: [12, 0],
-          }),
-        });
-        animatedTransforms.push({
-          scale: presenceProgress.interpolate({
-            inputRange: [0, 1],
-            outputRange: [0.97, 1],
-          }),
-        });
-        break;
+  const animatedTransforms = useMemo(() => {
+    const list: Record<string, unknown>[] = [];
+    if (preset && !reducedMotion) {
+      switch (preset) {
+        case "dialog":
+          list.push({
+            scale: presenceProgress.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] }),
+          });
+          break;
+        case "popover":
+          list.push({
+            scale: presenceProgress.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }),
+          });
+          list.push({
+            translateY: presenceProgress.interpolate({ inputRange: [0, 1], outputRange: [-4, 0] }),
+          });
+          break;
+        case "sheet-top":
+          list.push({
+            translateY: presenceProgress.interpolate({ inputRange: [0, 1], outputRange: [-64, 0] }),
+          });
+          break;
+        case "sheet-bottom":
+          list.push({
+            translateY: presenceProgress.interpolate({ inputRange: [0, 1], outputRange: [64, 0] }),
+          });
+          break;
+        case "sheet-left":
+          list.push({
+            translateX: presenceProgress.interpolate({ inputRange: [0, 1], outputRange: [-64, 0] }),
+          });
+          break;
+        case "sheet-right":
+          list.push({
+            translateX: presenceProgress.interpolate({ inputRange: [0, 1], outputRange: [64, 0] }),
+          });
+          break;
+        case "toast":
+          list.push({
+            translateY: presenceProgress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }),
+          });
+          list.push({
+            scale: presenceProgress.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }),
+          });
+          break;
+      }
     }
-  }
-
-  if (extracted.hasTransform || hasTransition) {
-    animatedTransforms.push({ translateX: transX });
-    animatedTransforms.push({ translateY: transY });
-    animatedTransforms.push({ scale: transScale });
-    if (extracted.rotate !== undefined) {
-      animatedTransforms.push({ rotate: extracted.rotate });
+    if (extracted.hasTransform || hasTransition || motion) {
+      list.push({ translateX: motionTranslateX ?? transX });
+      list.push({ translateY: motionTranslateY ?? transY });
+      list.push({ scale: motionScale ?? transScale });
+      if (motionScaleX !== undefined) list.push({ scaleX: motionScaleX });
+      else if (extracted.scaleX !== undefined) list.push({ scaleX: extracted.scaleX });
+      if (motionScaleY !== undefined) list.push({ scaleY: motionScaleY });
+      else if (extracted.scaleY !== undefined) list.push({ scaleY: extracted.scaleY });
+      if (extracted.rotate !== undefined) {
+        list.push({ rotate: extracted.rotate });
+      }
     }
-  }
+    return list;
+  }, [
+    preset,
+    reducedMotion,
+    presenceProgress,
+    extracted.hasTransform,
+    hasTransition,
+    Boolean(motion),
+    motionTranslateX,
+    motionTranslateY,
+    motionScale,
+    motionScaleX,
+    motionScaleY,
+    extracted.scaleX,
+    extracted.scaleY,
+    extracted.rotate,
+    transX,
+    transY,
+    transScale,
+  ]);
 
   const baseRestStyle = useMemo(() => {
     if (!resolvedStyle) return undefined;
     const clone = { ...(resolvedStyle as Record<string, unknown>) };
     delete clone.transform;
-    if (combinedOpacity !== undefined) delete clone.opacity;
+    if (opacityNode !== undefined) delete clone.opacity;
     return clone as ViewStyle;
-  }, [resolvedStyle, combinedOpacity]);
+  }, [resolvedStyle, opacityNode]);
 
   const motionOverlayStyle = useMemo(
     () =>
       ({
-        ...(combinedOpacity !== undefined ? { opacity: combinedOpacity } : {}),
+        ...(opacityNode !== undefined ? { opacity: opacityNode } : {}),
         ...(animatedTransforms.length > 0 ? { transform: animatedTransforms } : {}),
       }) as ViewStyle,
-
-    [Boolean(combinedOpacity), animatedTransforms.length, extracted.rotate],
+    [opacityNode, animatedTransforms],
   );
 
   return (
@@ -378,12 +401,14 @@ function CoreAnimatedView({
 
 export type MotionViewProps = CoreAnimatedViewProps & {
   rawStyle?: BridgeStyle;
+  customMotion?: boolean;
 };
 
 export function MotionView({
   viewRef,
   className,
   rawStyle,
+  customMotion,
   style: _ignoredStyle,
   preset,
   hasTransition,
@@ -399,7 +424,14 @@ export function MotionView({
   const phase = useContext(PortalPhaseContext);
   const reducedMotion = useReducedMotionNative();
 
-  if (driver) {
+  const needsCoreDriver =
+    extracted.motion !== null ||
+    hasNativeAnimatedEvent(rnViewProps as Record<string, unknown>);
+  const compiledMotion = customMotion && !needsCoreDriver ? driver?.lookup?.(className) : undefined;
+  if (customMotion && !compiledMotion && !preset && !hasTransition && !animatePreset && !needsCoreDriver) {
+    return <RNView ref={viewRef} className={className} style={resolvedStyle} {...rnViewProps}>{children}</RNView>;
+  }
+  if (driver && !needsCoreDriver) {
     const DriverAnimatedView = driver.AnimatedView;
     return (
       <DriverAnimatedView
@@ -412,6 +444,7 @@ export function MotionView({
         phase={phase}
         reducedMotion={reducedMotion}
         hasUserTransform={extracted.hasTransform}
+        compiledMotion={compiledMotion}
         {...rnViewProps}
       >
         {children}

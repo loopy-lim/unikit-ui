@@ -1,4 +1,4 @@
-import { getThemeTokens, type UnikitColorScheme } from "./tokens";
+import { getThemeTokens, type UnikitColorScheme, type UnikitThemeTokens } from "./tokens";
 
 export type ChartPalette = readonly [string, string, string, string, string];
 
@@ -23,8 +23,8 @@ function channelsToHex(channels: string): string {
   return `#${to255(r)}${to255(g)}${to255(b)}`;
 }
 
-export function chartPalette(colorScheme: UnikitColorScheme): ChartPalette {
-  const tokens = getThemeTokens(colorScheme);
+export function chartPalette(theme: UnikitColorScheme | UnikitThemeTokens): ChartPalette {
+  const tokens = typeof theme === "string" ? getThemeTokens(theme) : theme;
   return [
     channelsToHex(tokens["--chart-1"]),
     channelsToHex(tokens["--chart-2"]),

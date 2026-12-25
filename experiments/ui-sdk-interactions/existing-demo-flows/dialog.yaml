@@ -1,0 +1,25 @@
+appId: com.anonymous.unikitexpo
+name: Dialog — 포커스·Escape·닫기·바깥누름
+---
+- launchApp: { permissions: {} }
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open uisdk-dialog
+- tapOn: 다이얼로그 열기
+- assertVisible: '(?s).*포커스: 콘텐츠 · 잠금 overflow «hidden».*'
+- tapOn: Tab 키 보내기
+- assertVisible: '(?s).*포커스: 콘텐츠 · 잠금 overflow «hidden».*'
+- tapOn: Escape 키 보내기
+- assertNotVisible: 다이얼로그 닫기
+- assertVisible: 'onOpenChange\(false\) 이유:escape-key'
+- assertVisible: 'open false · 잠금 overflow «» .*'
+- tapOn: 다이얼로그 열기
+- tapOn: 다이얼로그 닫기
+- assertVisible: 'onOpenChange\(false\) 이유:close-press'
+- tapOn: 다이얼로그 열기
+- tapOn:
+    text: '다이얼로그 뒷면\(바깥누름\)'
+    point: '10%,80%'
+- assertVisible: 'onOpenChange\(false\) 이유:outside-press'
+- assertNotVisible: 다이얼로그 닫기

@@ -40,11 +40,11 @@ import {
   TabsTrigger,
   useUnikitTheme,
 } from "@unikit-bridge/ui";
-import { SiteBrand, UnikitMark } from "./brand";
+import { SiteBrand } from "./brand";
+import { PrismHero } from "./prism";
 import { ThemeCustomizer } from "./site-theme";
 import { CommandSearchTrigger } from "../showcase/command-search";
 
-/** Hero·TeaserSection 공통 CTA 링크 클래스 — 문자열이 같아 상수로 공유(한쪽만 고치면 외관이 갈라진다) */
 const CTA_PRIMARY_CLASS =
   "site-focusable inline-flex h-10 items-center justify-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90";
 const CTA_SECONDARY_CLASS =
@@ -69,19 +69,19 @@ function SiteNav() {
   return (
     <header className="border-b border-border/80 bg-background">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <SiteBrand />
-        <nav className="flex items-center gap-2.5 text-sm sm:gap-3">
+        <SiteBrand className="shrink-0 whitespace-nowrap" />
+        <nav aria-label="주요 메뉴" className="flex items-center gap-1.5 text-sm md:gap-3">
           <Link
             href="/blocks"
-            className="site-focusable text-muted-foreground transition-colors hover:text-foreground"
+            className="site-focusable hidden text-muted-foreground hover:text-foreground md:inline"
           >
-            Blocks
+            화면 블록
           </Link>
           <Link
             href="/components"
-            className="site-focusable text-muted-foreground transition-colors hover:text-foreground"
+            className="site-focusable hidden text-muted-foreground hover:text-foreground md:inline"
           >
-            Components
+            컴포넌트
           </Link>
           <a
             href="https://github.com/loopy-lim/unikit-ui"
@@ -100,52 +100,18 @@ function SiteNav() {
   );
 }
 
-function Hero() {
-  return (
-    <section className="py-14 sm:py-16 lg:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-4 sm:gap-5">
-          <UnikitMark
-            size={96}
-            className="size-16 sm:size-20 md:size-24"
-          />
-          <p className="site-display text-5xl font-semibold tracking-tight text-foreground sm:text-6xl md:text-7xl">
-            UniKit UI
-          </p>
-        </div>
-        <h1 className="mt-4 max-w-3xl text-xl font-medium leading-snug tracking-tight text-foreground sm:text-2xl md:text-3xl">
-          한 import로, 웹과 네이티브가 같은 화면.
-        </h1>
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          React와 React Native에서 같은 컴포넌트, 같은 모습.
-          shadcn 형태와 zinc 토큰, 브리지 프리미티브를 제공합니다.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Link href="/components" className={CTA_PRIMARY_CLASS}>
-            컴포넌트 보기
-          </Link>
-          <a href="#install" className={CTA_SECONDARY_CLASS}>
-            설치 방법
-          </a>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function ValueSection() {
   return (
     <section className="py-14 sm:py-16 lg:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="site-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          한 벌 소스, 두 플랫폼
+          웹과 모바일에서 같은 버튼 불러오기
         </h2>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
           <code className="site-mono text-[0.95em]">
             import {"{ Button }"} from &quot;@unikit-bridge/ui&quot;
           </code>{" "}
-          한 줄이면 Expo와 Next가 같은 className과 같은 CSS 변수 토큰으로 렌더합니다.
-          플랫폼 분기 파일 없이 브리지가 자동으로 연결합니다.
+          로 버튼을 가져오세요. Expo와 Next.js에서 같은 className과 테마 토큰을 쓰고, 브리지가 플랫폼에 맞는 요소를 선택합니다.
         </p>
       </div>
     </section>
@@ -201,7 +167,7 @@ function PreviewScene({
 
 function TeaserSection() {
   return (
-    <section className="py-14 sm:py-16 lg:py-20">
+    <section id="preview" className="py-14 sm:py-16 lg:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="site-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           컴포넌트 62종
@@ -218,7 +184,7 @@ function TeaserSection() {
                   accessibilityLabelledBy="landing-team"
                   placeholder="예: 유니키팀"
                 />
-                <FieldDescription>입력하면 바로 팀이 만들어져요.</FieldDescription>
+                <FieldDescription>예시 입력란입니다. 팀은 생성되지 않습니다.</FieldDescription>
               </FieldContent>
             </Field>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -332,13 +298,13 @@ function Footer() {
 
 export function LandingPage() {
   return (
-    <div className="site-canvas">
+    <div className="prism-page">
       <SiteNav />
       <main>
-        <Hero />
+        <PrismHero />
+        <TeaserSection />
         <ValueSection />
         <InstallSection />
-        <TeaserSection />
       </main>
       <Footer />
     </div>

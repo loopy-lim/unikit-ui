@@ -1,0 +1,47 @@
+appId: com.anonymous.unikitexpo
+name: Field·Input — 오류 표시와 입력 값 왕복
+---
+- launchApp: { permissions: {} }
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open uisdk-form
+- assertVisible: 'error 슬롯 .*'
+- tapOn: 외부 invalid 토글
+- assertNotVisible: 'error 슬롯 .*'
+- assertVisible: 'root data-invalid: 없음'
+- tapOn: 외부 invalid 토글
+- assertVisible: 'root data-invalid: 표시'
+- assertVisible: 'error 슬롯 .*'
+- tapOn: 이름 라벨
+- inputText: fieldtest
+- assertVisible: 'fieldtest'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: Return
+- tapOn: 메모 입력
+- inputText: sdk
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: Return
+- assertVisible: 'state.value «sdk» · filled true.*'
+- tapOn: 프로그램 값 쓰기
+- assertVisible: 'state.value «프로그램 값» · filled true.*'
+- tapOn: 값 지우기
+- assertVisible: 'state.value «» · filled false · 값 길이 0'

@@ -26,6 +26,12 @@ const PKG = path.resolve(import.meta.dir, "..");
 const REPO = path.resolve(PKG, "..", "..");
 const GLOBALS_CSS = path.join(REPO, "apps", "web", "app", "globals.css");
 const EXPO_GLOBALS_CSS = path.join(REPO, "apps", "expo", "global.css");
+export const APP_STYLES = [
+  [GLOBALS_CSS, buildGlobalsBlock],
+  [EXPO_GLOBALS_CSS, buildExpoGlobalsBlock],
+  [path.join(REPO, "apps/desktop/src/styles.css"), buildGlobalsBlock],
+  [path.join(REPO, "apps/mobile/global.css"), buildExpoGlobalsBlock],
+] as const;
 const REGISTRY_JSON = path.join(PKG, "registry.json");
 const TOKENS_DOC = path.join(PKG, "docs", "tokens.md");
 
@@ -255,9 +261,9 @@ ${presetRows}
 
 | 사본 | 생성 위치 | 비고 |
 |---|---|---|
-| 웹 전역 CSS | \`apps/web/app/globals.css\` :root/.dark 블록 | 표준 Tailwind v4 — 기본 테마만 |
-| 네이티브 전역 CSS | \`apps/expo/global.css\` @variant light/dark 블록 | uniwind(Tailwind v4) — 기본 테마만 |
-| 토큰→유틸리티 매핑 | 두 앱 전역 CSS \`@theme inline\` 블록 | 토큰 키에서 자동 생성 — 두 플랫폼 동일 바이트 |
+| 웹 전역 CSS | \`apps/web/app/globals.css\` · \`apps/desktop/src/styles.css\` :root/.dark 블록 | 표준 Tailwind v4 — 기본 테마만 |
+| 네이티브 전역 CSS | \`apps/expo/global.css\` · \`apps/mobile/global.css\` @variant light/dark 블록 | uniwind(Tailwind v4) — 기본 테마만 |
+| 토큰→유틸리티 매핑 | 네 앱 전역 CSS \`@theme inline\` 블록 | 토큰 키에서 자동 생성 — 두 플랫폼 동일 바이트 |
 | 레지스트리 theme 항목 4종 | \`registry.json\` cssVars light/dark | 기본 + 프리셋 3 — 소비자 \`shadcn add\` 전달 |
 | 이 카탈로그 | \`packages/unikit/docs/tokens.md\` | 값 드리프트는 audit (f)가 차단 |
 `;
@@ -288,21 +294,6 @@ function replaceMarkerBlock(
   return `${label} 치환`;
 }
 
-/** 웹 globals.css 처리: @theme inline 매핑 + :root/.dark 값 블록(마커 2쌍) */
-function updateWebGlobalsCss(): string[] {
-  return [
-    replaceMarkerBlock(GLOBALS_CSS, MAP_BEGIN, MAP_END, buildThemeMapBlock(), "globals.css @theme inline"),
-    replaceMarkerBlock(GLOBALS_CSS, BEGIN, END, buildGlobalsBlock(), "globals.css :root/.dark"),
-  ];
-}
-
-/** expo global.css 처리: @theme inline 매핑 + @variant light/dark 값 블록(마커 2쌍) */
-function updateExpoGlobalCss(): string[] {
-  return [
-    replaceMarkerBlock(EXPO_GLOBALS_CSS, MAP_BEGIN, MAP_END, buildThemeMapBlock(), "expo global.css @theme inline"),
-    replaceMarkerBlock(EXPO_GLOBALS_CSS, BEGIN, END, buildExpoGlobalsBlock(), "expo global.css @variant light/dark"),
-  ];
-}
 
 /** registry.json 처리: theme 항목 4종 주입(utils 다음 위치 고정), 나머지는 파싱 순서 보존 */
 function updateRegistryJson(): string {
@@ -351,8 +342,10 @@ function updateTokensDoc(): string {
 
 function main() {
   const results = [
-    ...updateWebGlobalsCss(),
-    ...updateExpoGlobalCss(),
+    ...APP_STYLES.flatMap(([file, values]) => [
+      replaceMarkerBlock(file, MAP_BEGIN, MAP_END, buildThemeMapBlock(), `${path.relative(REPO, file)} 매핑`),
+      replaceMarkerBlock(file, BEGIN, END, values(), `${path.relative(REPO, file)} 값`),
+    ]),
     updateRegistryJson(),
     updateTokensDoc(),
   ];

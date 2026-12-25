@@ -1,0 +1,33 @@
+appId: com.anonymous.unikitexpo
+name: UI SDK Color Picker·Scroll Area·Toast
+---
+- openLink: unikitexpo:///uisdk-native-surfaces
+- extendedWaitUntil:
+    visible: "색상 영역 표시됨"
+    timeout: 60000
+- assertVisible: "#4f46e5"
+- tapOn:
+    id: ui-sdk-color-area
+- assertNotVisible: "#4f46e5"
+- assertVisible: 'oklch\(.+\)'
+- tapOn: "스크롤"
+- assertVisible: "항목 1"
+- tapOn: "아래로 이동"
+- assertVisible: "항목 20"
+- tapOn: "위로 이동"
+- assertVisible: "항목 1"
+- tapOn: "토스트"
+- tapOn: "알림 보내기"
+- assertVisible: "설정을 저장했어요"
+- tapOn: "알림 상세 전환"
+- assertVisible: "이 기기에 변경 사항을 저장했어요."
+- tapOn: "알림 닫기"
+- assertNotVisible: "설정을 저장했어요"
+- tapOn: "라벨"
+- assertVisible: "이름 입력에 초점 없음"
+- tapOn: "이름 입력에 초점 이동"
+- assertVisible: "이름 입력에 초점 있음"
+- tapOn: "입력 초점 해제"
+- assertVisible: "이름 입력에 초점 없음"
+- tapOn: "이름 입력에 초점 이동"
+- assertVisible: "이름 입력에 초점 있음"

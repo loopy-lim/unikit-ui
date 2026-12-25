@@ -1,0 +1,8 @@
+appId: com.anonymous.unikitexpo
+name: Hover Card · 펜 호버 진입
+---
+- extendedWaitUntil:
+    visible: '입력: pen pointerenter'
+    timeout: 10000
+- assertVisible: 프로필 카드 열림
+- assertVisible: '누름: 0'

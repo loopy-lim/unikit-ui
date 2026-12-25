@@ -16,6 +16,7 @@ import { Skeleton } from "../skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip";
 import { cn } from "../../lib/utils";
 import { serializableChildren, useSidebar } from "./context";
+import { SidebarRowVisible } from "./group";
 
 export const sidebarMenuButtonVariants = cva(
 
@@ -159,15 +160,17 @@ export const SidebarMenuAction = React.forwardRef<
   SidebarMenuActionProps
 >(
   (
-    { className, children, onPress, showOnHover: _showOnHover, asChild = false, ...props },
+    { className, children, onPress, showOnHover = false, asChild = false, ...props },
     ref,
   ) => {
     const { state, collapsible } = useSidebar();
     const iconCollapsed = state === "collapsed" && collapsible === "icon";
+    const rowVisible = React.useContext(SidebarRowVisible);
     if (iconCollapsed) return null;
     const classes = cn(
       "absolute top-1.5 right-1 aspect-square w-5 items-center justify-center rounded-md p-0",
       "web:focus-visible:ring-2 web:focus-visible:ring-ring active:bg-accent",
+      showOnHover && !rowVisible && "web:pointer-fine:opacity-0 web:focus-visible:opacity-100",
       className,
     );
     if (asChild) {

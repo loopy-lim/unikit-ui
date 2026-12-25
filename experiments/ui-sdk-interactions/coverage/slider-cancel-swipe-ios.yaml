@@ -1,0 +1,8 @@
+appId: com.anonymous.unikitexpo
+name: 슬라이더 · 느린 드래그
+---
+- swipe:
+    from:
+      text: 슬라이더 트랙
+    direction: RIGHT
+    duration: 20000

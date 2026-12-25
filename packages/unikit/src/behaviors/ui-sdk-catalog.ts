@@ -29,7 +29,7 @@ export const SDK_CATALOG: readonly SdkCatalogEntry[] = [
     factory: "accordion",
     unikit: "accordion",
     families: ["form", "modality", "motion"],
-    rn: "family",
+    rn: "screen",
   },
   {
     sdk: "alert-dialog",
@@ -85,14 +85,14 @@ export const SDK_CATALOG: readonly SdkCatalogEntry[] = [
     factory: "collapsible",
     unikit: "collapsible",
     families: ["form", "modality", "motion"],
-    rn: "family",
+    rn: "screen",
   },
   {
     sdk: "color-picker",
     factory: "colorPicker",
     unikit: null,
     families: ["form", "gesture", "modality", "roving"],
-    rn: "family",
+    rn: "screen",
   },
   {
     sdk: "combobox",
@@ -176,7 +176,7 @@ export const SDK_CATALOG: readonly SdkCatalogEntry[] = [
     factory: "label",
     unikit: "label",
     families: ["form"],
-    rn: "family",
+    rn: "screen",
   },
   {
     sdk: "listbox",
@@ -281,7 +281,7 @@ export const SDK_CATALOG: readonly SdkCatalogEntry[] = [
     factory: "scrollArea",
     unikit: "scroll-area",
     families: ["gesture", "roving"],
-    rn: "family",
+    rn: "screen",
   },
   {
     sdk: "segmented-control",
@@ -344,7 +344,7 @@ export const SDK_CATALOG: readonly SdkCatalogEntry[] = [
     factory: "toast",
     unikit: "sonner",
     families: ["gesture", "modality", "motion", "popup", "roving"],
-    rn: "family", note: "UniKit은 sonner 포팅 — 토스트 동일 기능",
+    rn: "screen", note: "UniKit은 sonner 포팅 — 토스트 동일 기능",
   },
   {
     sdk: "toggle",

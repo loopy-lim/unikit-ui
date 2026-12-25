@@ -46,7 +46,7 @@ import {
   ChatHeader,
   type ChatMessage,
   type PendingFile,
-} from "./chat-parts";
+} from "../../parts/demo/chat-parts";
 
 
 

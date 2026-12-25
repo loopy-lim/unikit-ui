@@ -46,9 +46,9 @@ export type CommandItemMeta = {
 export type CommandContextValue = {
   filter: string;
   setFilter: (next: string) => void;
-  shouldFilter: boolean;
-
-  items: CommandItemMeta[];
+  tokens: string[];
+  hasMatch: boolean;
+  visibleGroups: Set<string>;
 
   registerItem: (meta: CommandItemMeta) => () => void;
 
@@ -79,17 +79,34 @@ export const CommandDialogContext = createContext<{
   showCloseButton: boolean;
 } | null>(null);
 
+export function filterTokens(filter: string, shouldFilter: boolean): string[] {
+  return shouldFilter ? filter.toLowerCase().match(/\S+/g) ?? [] : [];
+}
+
 export function matchesFilter(
-  filter: string,
-  shouldFilter: boolean,
+  tokens: string[],
   value: string,
   keywords?: string[],
 ): boolean {
-  if (!shouldFilter) return true;
-  const tokens = filter.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return true;
   const haystack = [value, ...(keywords ?? [])].join(" ").toLowerCase();
   return tokens.every((token) => haystack.includes(token));
+}
+
+export function indexCommandItems(items: Iterable<CommandItemMeta>, tokens: string[]) {
+  const visibleGroups = new Set<string>();
+  const selectableItems: CommandItemMeta[] = [];
+  const firstIndex = new Map<string, number>();
+  let hasMatch = false;
+  for (const item of items) {
+    if (!matchesFilter(tokens, item.value, item.keywords)) continue;
+    hasMatch = true;
+    if (item.groupId !== undefined) visibleGroups.add(item.groupId);
+    if (item.disabled) continue;
+    if (!firstIndex.has(item.value)) firstIndex.set(item.value, selectableItems.length);
+    selectableItems.push(item);
+  }
+  return { visibleGroups, selectableItems, firstIndex, hasMatch };
 }
 
 export function textValueOf(nodes: ReactNode): string {

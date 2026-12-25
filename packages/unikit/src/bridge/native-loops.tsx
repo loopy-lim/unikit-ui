@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { Animated, Easing } from "react-native";
+import { useEffect, type ReactNode } from "react";
+import { Animated, Easing, useAnimatedValue } from "react-native";
 
 import type { LoopPulseProps, LoopRotateProps } from "./types";
 import { useMotionDriver, useReducedMotionNative } from "./native-motion";
@@ -7,7 +7,7 @@ import { useMotionDriver, useReducedMotionNative } from "./native-motion";
 const LoopRotate = ({ children, durationMs = 1000 }: LoopRotateProps) => {
   const driver = useMotionDriver();
   const reducedMotion = useReducedMotionNative();
-  const spin = useRef(new Animated.Value(0)).current;
+  const spin = useAnimatedValue(0);
 
   useEffect(() => {
     if (driver || reducedMotion) {
@@ -57,7 +57,7 @@ const LoopRotate = ({ children, durationMs = 1000 }: LoopRotateProps) => {
 const LoopPulse = ({ children, durationMs = 2000 }: LoopPulseProps) => {
   const driver = useMotionDriver();
   const reducedMotion = useReducedMotionNative();
-  const opacity = useRef(new Animated.Value(1)).current;
+  const opacity = useAnimatedValue(1);
 
   useEffect(() => {
     if (driver || reducedMotion) {

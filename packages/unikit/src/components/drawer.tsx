@@ -3,7 +3,6 @@ import {
   forwardRef,
   useCallback,
   useContext,
-  useEffect,
   useId,
   useMemo,
   useRef,
@@ -15,17 +14,21 @@ import {
   Pressable,
   Text,
   View,
+  createMotionValue,
+  motionAdd,
   useDrag,
+  type BridgeDragEvent,
   type BridgePressableRef,
   type BridgeTextRef,
   type BridgeViewRef,
+  type DragTrack,
   type PressableProps,
   type TextProps,
   type ViewProps,
 } from "@unikit-bridge/ui/primitives";
 import { cva } from "class-variance-authority";
 
-import { ModalOverlay, type ModalOverlayPosition } from "../lib/overlay";
+import { ModalOverlay, ModalPartsBackdrop, ModalPartsPortal, type ModalOverlayPosition, type ModalPartsBackdropProps, type ModalPartsPortalProps } from "../lib/overlay";
 import { cn } from "../lib/utils";
 
 type DrawerContextValue = {
@@ -118,6 +121,20 @@ const Drawer = forwardRef<BridgeViewRef, DrawerProps>(
   },
 );
 Drawer.displayName = "Drawer";
+
+export type DrawerPortalProps = ModalPartsPortalProps;
+export type DrawerOverlayProps = ModalPartsBackdropProps;
+
+function DrawerPortal(props: DrawerPortalProps) {
+  const drawer = useDrawerContext("DrawerPortal");
+  return <ModalPartsPortal {...props} visible={drawer.open} triggerRef={drawer.triggerRef} onClose={() => drawer.setOpen(false)} />;
+}
+
+const DrawerOverlay = forwardRef<BridgeViewRef, DrawerOverlayProps>((props, ref) => {
+  const drawer = useDrawerContext("DrawerOverlay");
+  return <ModalPartsBackdrop {...props} ref={ref} visible={drawer.open} triggerRef={drawer.triggerRef} onDismiss={() => drawer.setOpen(false)} />;
+});
+DrawerOverlay.displayName = "DrawerOverlay";
 
 export type DrawerTriggerProps = PressableProps & {
 
@@ -242,6 +259,41 @@ export function shouldDismissDrawer(
   return primary > 80 || (velocity > 0.5 && primary > 24);
 }
 
+const DRAWER_RUBBER_BAND = 0.18;
+const DRAWER_RESTRAINT = 8000;
+const DRAWER_SNAP_MS = 200;
+
+const DRAWER_TRACKS: Record<DrawerDirection, DragTrack> = {
+  bottom: {
+    axis: "y",
+    map: {
+      inputRange: [-DRAWER_RESTRAINT, 0, DRAWER_RESTRAINT],
+      outputRange: [-DRAWER_RESTRAINT * DRAWER_RUBBER_BAND, 0, DRAWER_RESTRAINT],
+    },
+  },
+  top: {
+    axis: "y",
+    map: {
+      inputRange: [-DRAWER_RESTRAINT, 0, DRAWER_RESTRAINT],
+      outputRange: [-DRAWER_RESTRAINT, 0, DRAWER_RESTRAINT * DRAWER_RUBBER_BAND],
+    },
+  },
+  right: {
+    axis: "x",
+    map: {
+      inputRange: [-DRAWER_RESTRAINT, 0, DRAWER_RESTRAINT],
+      outputRange: [-DRAWER_RESTRAINT * DRAWER_RUBBER_BAND, 0, DRAWER_RESTRAINT],
+    },
+  },
+  left: {
+    axis: "x",
+    map: {
+      inputRange: [-DRAWER_RESTRAINT, 0, DRAWER_RESTRAINT],
+      outputRange: [-DRAWER_RESTRAINT, 0, DRAWER_RESTRAINT * DRAWER_RUBBER_BAND],
+    },
+  },
+};
+
 export type DrawerContentProps = ViewProps & {
   direction?: DrawerDirection;
 };
@@ -249,37 +301,30 @@ export type DrawerContentProps = ViewProps & {
 const DrawerContent = forwardRef<BridgeViewRef, DrawerContentProps>(
   ({ className, style, children, direction = "bottom", nativeID, ...props }, ref) => {
     const drawer = useDrawerContext("DrawerContent");
-    const [dragOffset, setDragOffset] = useState(0);
+    const settle = useMemo(() => createMotionValue(0), []);
 
-    useEffect(() => {
-      if (!drawer.open) setDragOffset(0);
-    }, [drawer.open]);
-
-    const { dragHandlers, dragging } = useDrag({
-      onMove: (event) => {
-        setDragOffset(computeDrawerDragOffset(direction, event.dx, event.dy));
-      },
-      onEnd: (event) => {
-        if (
-          event &&
-          shouldDismissDrawer(direction, event.dx, event.dy, event.vx, event.vy)
-        ) {
+    const { dragHandlers, offset } = useDrag({
+      track: DRAWER_TRACKS[direction],
+      onEnd: (event?: BridgeDragEvent) => {
+        settle.set(offset?.get() ?? 0);
+        if (event && shouldDismissDrawer(direction, event.dx, event.dy, event.vx, event.vy)) {
           drawer.setOpen(false);
+        } else {
+          settle.animateTo(0, { durationMs: DRAWER_SNAP_MS });
         }
-        setDragOffset(0);
       },
     });
+    const translate = useMemo(
+      () => (offset ? motionAdd(settle, offset) : settle),
+      [settle, offset],
+    );
 
     const isVertical = direction === "top" || direction === "bottom";
-    const mergedStyle =
-      dragOffset !== 0
-        ? {
-            ...style,
-            ...(isVertical
-              ? { translateY: dragOffset }
-              : { translateX: dragOffset }),
-          }
-        : style;
+    const mergedStyle = style
+      ? { ...style, ...(isVertical ? { translateY: translate } : { translateX: translate }) }
+      : isVertical
+        ? { translateY: translate }
+        : { translateX: translate };
 
     return (
       <ModalOverlay
@@ -292,17 +337,13 @@ const DrawerContent = forwardRef<BridgeViewRef, DrawerContentProps>(
         triggerRef={drawer.triggerRef}
         accessibilityRole="dialog"
         aria-labelledby={drawer.titleId}
+        aria-describedby={drawer.descriptionId}
       >
         <DrawerDirectionContext.Provider value={direction}>
           <View
             ref={ref}
             nativeID={nativeID ?? drawer.contentId}
-            aria-describedby={drawer.descriptionId}
-            className={cn(
-              drawerContentVariants({ direction }),
-              !dragging && "transition-transform duration-200",
-              className,
-            )}
+            className={cn(drawerContentVariants({ direction }), className)}
             style={mergedStyle}
             {...props}
           >
@@ -312,7 +353,7 @@ const DrawerContent = forwardRef<BridgeViewRef, DrawerContentProps>(
                 {...(dragHandlers as ViewProps)}
                 className="w-full items-center pt-4"
               >
-                <View className="h-2 w-24 shrink-0 rounded-full bg-muted" />
+                <View pointerEvents="none" className="h-2 w-24 shrink-0 rounded-full bg-muted" />
               </View>
             )}
             {children}
@@ -322,7 +363,7 @@ const DrawerContent = forwardRef<BridgeViewRef, DrawerContentProps>(
                 {...(dragHandlers as ViewProps)}
                 className="mt-auto w-full items-center pt-2 pb-4"
               >
-                <View className="h-2 w-24 shrink-0 rounded-full bg-muted" />
+                <View pointerEvents="none" className="h-2 w-24 shrink-0 rounded-full bg-muted" />
               </View>
             )}
             {(direction === "left" || direction === "right") && (
@@ -334,7 +375,7 @@ const DrawerContent = forwardRef<BridgeViewRef, DrawerContentProps>(
                   direction === "left" ? "right-0" : "left-0",
                 )}
               >
-                <View className="h-12 w-1.5 shrink-0 rounded-full bg-muted" />
+                <View pointerEvents="none" className="h-12 w-1.5 shrink-0 rounded-full bg-muted" />
               </View>
             )}
           </View>
@@ -412,6 +453,8 @@ DrawerDescription.displayName = "DrawerDescription";
 
 export {
   Drawer,
+  DrawerPortal,
+  DrawerOverlay,
   DrawerTrigger,
   DrawerClose,
   DrawerContent,

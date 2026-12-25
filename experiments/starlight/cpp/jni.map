@@ -1,0 +1,4 @@
+{
+  global: Java_expo_modules_unikitstarlight_SegmentGeometry_compute;
+  local: *;
+};

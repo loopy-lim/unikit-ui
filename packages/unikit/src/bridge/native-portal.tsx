@@ -13,6 +13,7 @@ import {
 } from "react";
 import {
   Animated,
+  useAnimatedValue,
   Modal as RNModal,
   Pressable as RNPressable,
   StyleSheet,
@@ -108,7 +109,7 @@ function CoreMotionBackdrop({
   phase: OverlayMotionPhase;
   reducedMotion: boolean;
 }) {
-  const opacity = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+  const opacity = useAnimatedValue(reducedMotion ? 1 : 0);
   useEffect(() => {
     if (reducedMotion) {
       opacity.setValue(phase === "enter" ? 1 : 0);

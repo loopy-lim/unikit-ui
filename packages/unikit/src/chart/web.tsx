@@ -1,4 +1,5 @@
 import type {
+  ChartBarRectsProps,
   ChartCircleProps,
   ChartLineProps,
   ChartPathProps,
@@ -93,4 +94,8 @@ const ChartCircle = ({ cx, cy, r, className, fill }: ChartCircleProps) => (
   <circle cx={cx} cy={cy} r={r} className={className} fill={fill} />
 );
 
-export { ChartSurface, ChartLine, ChartRect, ChartText, ChartPath, ChartCircle };
+function ChartBarRects(props: ChartBarRectsProps) {
+  return <>{props.bars.map(({ index, x, y, height }) => <ChartRect key={index} x={x} y={y} width={props.width} height={height} rx={props.rx} className={props.className} fill={props.fill} />)}</>;
+}
+
+export { ChartBarRects, ChartSurface, ChartLine, ChartRect, ChartText, ChartPath, ChartCircle };

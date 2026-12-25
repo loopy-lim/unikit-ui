@@ -30,8 +30,6 @@ export type CatalogEntry = {
   category: string;
   /** 화면 설명 한 줄 */
   description: string;
-  /** 웹 전용 표시(네이티브 데모 없음 — 안내만) */
-  webOnly?: boolean;
   /** 변형 슬라이드 */
   slides: DemoSlide[];
 };
@@ -55,5 +53,5 @@ export const CATEGORIES: string[] = CATALOG.reduce<string[]>(
 
 /** 슬러그로 항목 찾기(상세 화면용) */
 export function findEntry(slug: string): CatalogEntry | undefined {
-  return CATALOG.find((entry) => entry.slug === slug);
+  return CATALOG.find((entry) => entry.slug === (slug === "input-label" ? "input" : slug));
 }

@@ -41,17 +41,19 @@ export type EditorFormat = (typeof EDITOR_FORMATS)[number];
 export type EditorCommand = "undo" | "redo";
 
 export type RnToWebViewMessage =
-  | { type: "init"; markdown: string; dark: boolean; placeholder?: string }
+  | { type: "init"; markdown: string; dark: boolean; preset?: string; placeholder?: string; autoHeight?: boolean }
   | { type: "set"; markdown: string }
-  | { type: "theme"; dark: boolean }
+  | { type: "theme"; dark: boolean; preset?: string }
   | { type: "placeholder"; placeholder: string }
+  | { type: "autoHeight"; autoHeight: boolean }
   | { type: "format"; format: EditorFormat }
   | { type: "command"; command: EditorCommand };
 
 export type WebViewToRnMessage =
   | { type: "ready" }
   | { type: "change"; markdown: string; chars: number }
-  | { type: "state"; formats: string[]; canUndo?: boolean; canRedo?: boolean; chars?: number };
+  | { type: "state"; formats: string[]; canUndo?: boolean; canRedo?: boolean; chars?: number }
+  | { type: "height"; height: number };
 
 export type EditorCommandChain = {
   focus(): EditorCommandChain;
@@ -234,6 +236,7 @@ const EditorToolbar = forwardRef<BridgeViewRef, EditorToolbarProps>(
           disabled={disabled}
           value={formats.filter((v) => BLOCK_FORMATS.includes(v as EditorFormat))}
           onValueChange={handleFormatsChange(BLOCK_FORMATS)}
+          className="max-w-full flex-wrap"
           accessibilityLabel="블록 서식"
         >
           <ToggleGroupItem value="h1" accessibilityLabel="제목 1">

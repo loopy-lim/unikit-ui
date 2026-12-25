@@ -1,0 +1,57 @@
+--- a/apps/expo/app/index.tsx
++++ b/apps/expo/app/index.tsx
+@@ -17,6 +17,8 @@
+   useState,
+ } from "react";
+ import { Link } from "expo-router";
++import { SectionList } from "@legendapp/list/section-list";
++import { useResolveClassNames } from "uniwind";
+ import { SafeAreaView } from "react-native-safe-area-context";
+ import { ChevronRight, Search, SearchX } from "lucide-react-native";
+ import {
+@@ -31,7 +33,7 @@
+   Input,
+   cn,
+ } from "@unikit-bridge/ui";
+-import { Image, Pressable, SectionList, Text, View } from "@unikit-bridge/ui/primitives";
++import { Image, Pressable, Text, View } from "@unikit-bridge/ui/primitives";
+ 
+ import {
+   CATALOG,
+@@ -53,6 +55,8 @@
+ 
+ export default function Index() {
+   const icons = useIconColors();
++  const scrollStyle = useResolveClassNames("w-full flex-1");
++  const contentStyle = useResolveClassNames("w-full max-w-2xl mx-auto px-4 pb-12");
+   const [query, setQuery] = useState("");
+   const deferredQuery = useDeferredValue(query);
+ 
+@@ -77,6 +81,7 @@
+     return CATEGORIES.map((category) => {
+       const entries = grouped.get(category) ?? [];
+       return {
++        key: category,
+         title: category,
+         data: entries.length > 0 ? [entries] : [],
+         count: entries.length,
+@@ -336,14 +341,14 @@
+   return (
+     <SafeAreaView style={SAFE_AREA_STYLE}>
+       <View className="flex-1 bg-background">
+-        <SectionList
+-          style={SAFE_AREA_STYLE}
+-          className="w-full flex-1"
+-          contentContainerClassName="w-full max-w-2xl mx-auto px-4 pb-12"
++        <SectionList<CatalogEntry[], (typeof sections)[number]>
++          style={[scrollStyle, SAFE_AREA_STYLE]}
++          contentContainerStyle={contentStyle}
+           keyboardShouldPersistTaps="handled"
+           keyboardDismissMode="on-drag"
+           stickySectionHeadersEnabled={false}
+-          windowSize={5}
++          drawDistance={768}
++          recycleItems
+           sections={sections}
+           keyExtractor={keyExtractor}
+           renderItem={renderItem}

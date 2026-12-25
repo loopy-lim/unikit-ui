@@ -1,0 +1,16 @@
+appId: com.anonymous.unikitexpo
+name: SDK event scenarios (synthetic input)
+---
+- launchApp:
+    permissions: {}
+- extendedWaitUntil:
+    visible: UI SDK Test Hub
+    timeout: 60000
+- tapOn: Open sdk-interaction-workbench
+- scrollUntilVisible:
+    element: Run SDK event scenarios
+    direction: DOWN
+- tapOn: Run SDK event scenarios
+- extendedWaitUntil:
+    visible: "SDK event scenarios: 13/13"
+    timeout: 20000

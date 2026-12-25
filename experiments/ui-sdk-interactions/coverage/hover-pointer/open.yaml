@@ -1,0 +1,13 @@
+appId: com.anonymous.unikitexpo
+name: Hover Card · 포인터 호버 화면 열기
+---
+- openLink: unikitexpo:///
+- extendedWaitUntil:
+    visible: UniKit UI
+    timeout: 60000
+- openLink: unikitexpo:///uisdk-cov-hover
+- extendedWaitUntil:
+    visible: "입력: none"
+    timeout: 60000
+- assertVisible: "누름: 0"
+- assertNotVisible: 프로필 카드 열림

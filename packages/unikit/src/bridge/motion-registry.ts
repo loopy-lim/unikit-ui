@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
-import type { BridgeStyle, LoopPulseProps, LoopRotateProps } from "./types";
+import { isBridgeMotionValue, type BridgeStyle, type BridgeMotionValue, type LoopPulseProps, type LoopRotateProps } from "./types";
 
 export type OverlayMotionPreset =
   | "backdrop"
@@ -39,6 +39,7 @@ export type NativeMotionViewProps = {
   phase: OverlayMotionPhase;
   reducedMotion: boolean;
   hasUserTransform: boolean;
+  compiledMotion?: object;
   children?: ReactNode;
   [key: string]: unknown;
 };
@@ -51,6 +52,7 @@ export type NativeMotionBackdropProps = {
 };
 
 export type NativeMotionDriver = {
+  lookup?: (className?: string) => object | undefined;
   AnimatedView: ComponentType<NativeMotionViewProps>;
   Backdrop: ComponentType<NativeMotionBackdropProps>;
   LoopRotate: ComponentType<LoopRotateProps & { reducedMotion: boolean }>;
@@ -104,11 +106,11 @@ const ROTATE_TOKEN_RE = /^(-?)rotate-(\d+)$/;
 export function detectOverlayMotionPreset(
   className?: string,
 ): OverlayMotionPreset | null {
-  if (!className) return null;
+  if (!className?.includes("unikit-")) return null;
   let found: OverlayMotionPreset | null = null;
   for (const token of className.trim().split(/\s+/)) {
     if (!token || token.includes(":")) continue;
-    const preset = OVERLAY_PRESET_MAP[token];
+    const preset = Object.hasOwn(OVERLAY_PRESET_MAP, token) && OVERLAY_PRESET_MAP[token];
     if (preset) found = preset;
   }
   return found;
@@ -117,7 +119,7 @@ export function detectOverlayMotionPreset(
 export function parseNativeTransitionSpec(
   className?: string,
 ): NativeTransitionSpec | null {
-  if (!className) return null;
+  if (!className?.includes("transition")) return null;
   let properties: string[] | null = null;
   let durationMs = 150;
   let delayMs = 0;
@@ -129,7 +131,7 @@ export function parseNativeTransitionSpec(
       properties = null;
       continue;
     }
-    const mappedProps = TRANSITION_PROPERTY_MAP[token];
+    const mappedProps = Object.hasOwn(TRANSITION_PROPERTY_MAP, token) && TRANSITION_PROPERTY_MAP[token];
     if (mappedProps) {
       properties = mappedProps;
       continue;
@@ -144,7 +146,7 @@ export function parseNativeTransitionSpec(
       delayMs = Number(delayMatch[1]);
       continue;
     }
-    const mappedEase = EASE_TOKEN_MAP[token];
+    const mappedEase = Object.hasOwn(EASE_TOKEN_MAP, token) && EASE_TOKEN_MAP[token];
     if (mappedEase) {
       timing = mappedEase;
     }
@@ -161,11 +163,11 @@ export function hasNativeTransitionClass(className?: string): boolean {
 export function detectTailwindAnimatePreset(
   className?: string,
 ): TailwindAnimatePreset | null {
-  if (!className) return null;
+  if (!className?.includes("animate-")) return null;
   let found: TailwindAnimatePreset | null = null;
   for (const token of className.trim().split(/\s+/)) {
     if (!token || token.includes(":")) continue;
-    if (token in ANIMATE_PRESET_MAP) {
+    if (Object.hasOwn(ANIMATE_PRESET_MAP, token)) {
       found = ANIMATE_PRESET_MAP[token];
     }
   }
@@ -197,40 +199,66 @@ export function parseRotateDeg(className?: string): number | null {
   return deg;
 }
 
+export type UniversalTransformValue = number | BridgeMotionValue;
+
 export type ExtractedUniversalTransform = {
-  translateX?: number;
-  translateY?: number;
-  scale?: number;
+  translateX?: UniversalTransformValue;
+  translateY?: UniversalTransformValue;
+  scale?: UniversalTransformValue;
+  scaleX?: UniversalTransformValue;
+  scaleY?: UniversalTransformValue;
   rotate?: string;
+  opacity?: BridgeMotionValue;
   restStyle: BridgeStyle | undefined;
   hasTransformShorthand: boolean;
+  hasMotion: boolean;
 };
+
+
+const isNumericTransform = (value: unknown): value is number => typeof value === "number";
 
 export function extractUniversalTransform(
   style?: BridgeStyle,
 ): ExtractedUniversalTransform {
   if (!style) {
-    return { restStyle: undefined, hasTransformShorthand: false };
+    return { restStyle: undefined, hasTransformShorthand: false, hasMotion: false };
   }
-  const { translateX, translateY, scale, rotate, ...rest } = style;
-  const tx = typeof translateX === "number" ? translateX : undefined;
-  const ty = typeof translateY === "number" ? translateY : undefined;
-  const sc = typeof scale === "number" ? scale : undefined;
+  const { translateX, translateY, scale, scaleX, scaleY, rotate, ...rest } = style;
+  const opacity = rest.opacity;
+  const opacityMotion = isBridgeMotionValue(opacity) ? opacity : undefined;
+  if (opacityMotion) delete rest.opacity;
+  const tx = isNumericTransform(translateX) || isBridgeMotionValue(translateX) ? translateX : undefined;
+  const ty = isNumericTransform(translateY) || isBridgeMotionValue(translateY) ? translateY : undefined;
+  const sc = isNumericTransform(scale) || isBridgeMotionValue(scale) ? scale : undefined;
+  const sx = isNumericTransform(scaleX) || isBridgeMotionValue(scaleX) ? scaleX : undefined;
+  const sy = isNumericTransform(scaleY) || isBridgeMotionValue(scaleY) ? scaleY : undefined;
   const rot = typeof rotate === "string" ? rotate : undefined;
   const hasTransformShorthand =
-    tx !== undefined || ty !== undefined || sc !== undefined || rot !== undefined;
+    tx !== undefined || ty !== undefined || sc !== undefined || sx !== undefined || sy !== undefined || rot !== undefined;
+  const hasMotion =
+    isBridgeMotionValue(tx) || isBridgeMotionValue(ty) || isBridgeMotionValue(sc) ||
+    isBridgeMotionValue(sx) || isBridgeMotionValue(sy) || opacityMotion !== undefined;
   const restKeys = Object.keys(rest);
+  const restStyle = hasTransformShorthand
+    ? restKeys.length > 0
+      ? rest
+      : undefined
+    : opacityMotion
+      ? restKeys.length > 0
+        ? rest
+        : undefined
+      : style;
   return {
     translateX: tx,
     translateY: ty,
     scale: sc,
+    scaleX: sx,
+    scaleY: sy,
     rotate: rot,
-    restStyle: hasTransformShorthand
-      ? restKeys.length > 0
-        ? rest
-        : undefined
-      : style,
+    opacity: opacityMotion,
+    restStyle,
     hasTransformShorthand,
+    hasMotion: Boolean(hasMotion),
   };
 }
 

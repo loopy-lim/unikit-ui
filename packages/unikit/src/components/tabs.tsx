@@ -391,7 +391,7 @@ const TabsContent = forwardRef<BridgeViewRef, TabsContentProps>(
             ref={ref}
             accessibilityRole="tabpanel"
             nativeID={nativeID ?? contentIdOf(tabs.baseId, value)}
-            className={cn("flex-1 web:outline-none", className)}
+            className={cn("web:flex-1 web:outline-none", className)}
             onLayout={onLayout}
             {...props}
           >

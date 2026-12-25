@@ -6,10 +6,16 @@ import { Button, useUnikitTheme } from "@unikit-bridge/ui";
 
 import { useIconColors } from "../lib/token-colors";
 
+const presets = ["zinc", "blue", "emerald", "amber"] as const;
+
 export function ThemeToggleButton() {
-  const { colorScheme, toggleColorScheme } = useUnikitTheme();
+  const { colorScheme, toggleColorScheme, preset, setPreset } = useUnikitTheme();
   const icons = useIconColors();
   return (
+    <>
+    <Button variant="outline" size="sm" accessibilityLabel={`프리셋 전환: ${preset}`} onPress={() => setPreset(presets[(presets.indexOf(preset) + 1) % presets.length]!)}>
+      {preset}
+    </Button>
     <Button
       variant="ghost"
       size="icon"
@@ -23,5 +29,6 @@ export function ThemeToggleButton() {
         <Sun size={16} color={icons.fg} />
       )}
     </Button>
+    </>
   );
 }

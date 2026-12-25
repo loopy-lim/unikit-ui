@@ -10,6 +10,8 @@
       }
     ],
     "paths": {
+      "cn": ["../../packages/unikit/src/lib/utils.ts"],
+      "@/registry/new-york-v4/ui/*": ["../../shadcn-ref/ui/*"],
       "@/*": ["./*"]
     }
   },
