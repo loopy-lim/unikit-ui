@@ -23,11 +23,17 @@ permissions:
 jobs:
   ios-simulator:
     runs-on: >-
-      ${{ github.repository_owner_id == '45393030' && github.actor_id == '45393030' &&
-          github.triggering_actor == 'loopy-lim' && github.event.sender.id == 45393030 &&
-          ((github.event_name == 'workflow_dispatch' && github.ref_type == 'branch') ||
-           (github.event_name == 'pull_request' && github.event.pull_request.user.id == 45393030 &&
-            github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft)) &&
+      ${{ github.repository_id == '1450898584' && github.repository_owner_id == '45393030' &&
+          ((github.actor_id == '45393030' && github.triggering_actor == 'loopy-lim' &&
+            github.event.sender.id == 45393030 && github.event_name == 'workflow_dispatch' && github.ref_type == 'branch') ||
+           (github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+            github.event.pull_request.head.repo.id == github.event.repository.id &&
+            (github.event.pull_request.user.id == 45393030 ||
+             (github.base_ref == 'main' && github.event.pull_request.user.type == 'Bot' &&
+              (github.event.pull_request.user.id == 49699333 || github.event.pull_request.user.id == 41898282))) &&
+            (github.actor_id == '45393030' || github.actor_id == github.event.pull_request.user.id) &&
+            github.event.sender.id == github.actor_id &&
+            (github.triggering_actor == 'loopy-lim' || github.triggering_actor == github.actor))) &&
           fromJSON(format('["git-tester-macos","mac-{0}-{1}-ios-simulator"]', github.run_id, github.run_attempt)) || 'macos-latest' }}
     # 콜드 러너 실측: bun install + iOS export + prebuild/CocoaPods에만 ~10분,
     # xcodebuild Release(시뮬레이터)가 나머지를 쓴다 — 30분이면 빌드 도중 만료된다
