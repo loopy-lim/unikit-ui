@@ -94,6 +94,13 @@ test("required 검증이 실패 결과를 만든다", () => {
   expect(result.message).toBe("This field is required.");
 });
 
+test("formatNumber는 컨텍스트 언어가 없을 때 카탈로그 언어를 쓴다", () => {
+  const functions = createA2uiBasicFunctions({ locale: "de-DE" });
+  const format = functions.find((fn) => fn.name === "formatNumber");
+  expect(format?.execute({ value: 1.5 }, {} as never)).toBe("1,5");
+  expect(format?.execute({ value: 1.5 }, { locale: "en-US" } as never)).toBe("1.5");
+});
+
 test("formatDate가 ISO 값을 패턴으로 포맷한다", () => {
   const functions = createA2uiBasicFunctions();
   const formatDate = functions.find((fn) => fn.name === "formatDate");

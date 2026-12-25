@@ -330,7 +330,7 @@ export const a2uiSliderView: UnikitView = (context) => {
       <Slider
         min={min}
         max={max}
-        step={steps > 1 ? (max - min) / steps : undefined}
+        step={steps >= 1 ? (max - min) / steps : undefined}
         value={[context.number("value", min)]}
         onValueChange={(next) => context.set("value", next[0] ?? min)}
       />

@@ -19,7 +19,7 @@ export function resolveLocale(locale: unknown): string {
 
 export function localeOf(context: DataContext): string {
   const candidate = (context as { locale?: unknown }).locale;
-  return resolveLocale(typeof candidate === "string" ? candidate : undefined);
+  return typeof candidate === "string" && candidate ? resolveLocale(candidate) : "";
 }
 
 export function stringOf(value: unknown): string {
