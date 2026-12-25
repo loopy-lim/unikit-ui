@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { getValue, NodeResolver } from "@a2ui/web_core";
-import type { ReactElement } from "react";
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { UnikitA2uiSurface } from "../src/a2ui/renderer";
 
 import {
   type A2uiViewContext,
@@ -155,6 +157,48 @@ test.each(["Asia/Seoul", "America/Los_Angeles"])("Calendar preserves the local d
     if (previousZone === undefined) delete process.env.TZ;
     else process.env.TZ = previousZone;
   }
+});
+
+test.each([
+  { xs: [0, 1, 100], path: "M8,152 L11.04,8 L312,152" },
+  { xs: [-4, -4, -4], path: "M160,152 L160,8 L160,152" },
+])("Chart uses the x domain for $xs", ({ xs, path }) => {
+  const chart = createUnikitOptionalComponents().find((component) => component.name === "Chart")!;
+  const data = xs.map((x, index) => ({ x, y: index % 2 }));
+  const context = {
+    value: (name: string) => name === "data" ? data : undefined,
+    text: () => "",
+    weightStyle: () => undefined,
+  } as A2uiViewContext;
+  expect(renderToStaticMarkup(chart.view(context))).toContain(`d="${path}"`);
+});
+
+test("NavigationMenu resolves the label and renders the referenced panel", () => {
+  const runtime = createA2uiProcessor([createUnikitCatalog()]);
+  expect(runtime.process([{
+    version: "1.0",
+    createSurface: {
+      surfaceId: "nav",
+      catalogId: UNIKIT_CATALOG_ID,
+      components: [
+        { id: "root", component: "NavigationMenu", items: [{ label: "Open panel", child: "panel" }] },
+        { id: "panel", component: "Text", text: "Panel contents" },
+      ],
+    },
+  }])).toEqual([]);
+  const surface = runtime.getSurface("nav")!;
+  expect(renderToStaticMarkup(createElement(UnikitA2uiSurface, { surface }))).toContain("Open panel");
+  const resolver = new NodeResolver(surface);
+  const root = getValue(resolver.rootNode)!;
+  const rendered: string[] = [];
+  root.impl!.view({
+    value: () => getValue(root.props).items,
+    weightStyle: () => undefined,
+    render: (node) => rendered.push(node!.componentId),
+  } as A2uiViewContext);
+  expect(rendered).toEqual(["panel"]);
+  resolver.dispose();
+  runtime.dispose();
 });
 
 describe("unikit a2ui catalog runtime", () => {

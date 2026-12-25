@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { spec } from "@a2ui/web_core";
+import { ResolvedBinding, spec, type ComponentNode } from "@a2ui/web_core";
 import { z } from "zod";
 import { Text, View } from "@unikit-bridge/ui/primitives";
 
@@ -11,6 +11,7 @@ import {
 } from "../components/message-scroller";
 import {
   NavigationMenu,
+  NavigationMenuContent,
   NavigationMenuItem,
   NavigationMenuList,
   NavigationMenuTrigger,
@@ -88,15 +89,23 @@ export function createUnikitTierCParts(): UnikitA2uiComponent[] {
         { mixins: [] },
       ),
       view: (context) => {
-        const items = (context.value("items") as Array<{ label: string; child?: unknown }>) ?? [];
+        const items = context.value<Array<{
+          label: string | ResolvedBinding<string>;
+          child?: ComponentNode<UnikitA2uiComponent>;
+        }>>("items", []);
         return (
           <NavigationMenu style={context.weightStyle()}>
             <NavigationMenuList>
-              {items.map((item) => (
-                <NavigationMenuItem key={item.label}>
+              {items.map(({ label, child }, index) => (
+                <NavigationMenuItem key={child?.id ?? index}>
                   <NavigationMenuTrigger>
-                    <Text className="text-sm text-foreground">{item.label}</Text>
+                    <Text className="text-sm text-foreground">
+                      {label instanceof ResolvedBinding ? label.value : label}
+                    </Text>
                   </NavigationMenuTrigger>
+                  {child ? (
+                    <NavigationMenuContent>{context.render(child)}</NavigationMenuContent>
+                  ) : null}
                 </NavigationMenuItem>
               ))}
             </NavigationMenuList>

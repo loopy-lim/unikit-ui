@@ -75,10 +75,13 @@ export function createUnikitOptionalComponents(): UnikitA2uiComponent[] {
         const innerHeight = CHART_HEIGHT - CHART_PADDING * 2;
         const scaleY = (value: number) =>
           CHART_PADDING + innerHeight - ((value - minY) / spanY) * innerHeight;
-        const pointX = (index: number) =>
-          points.length <= 1
-            ? CHART_PADDING + innerWidth / 2
-            : CHART_PADDING + (index / (points.length - 1)) * innerWidth;
+        const xs = points.map((point) => point.x);
+        const minX = Math.min(...xs);
+        const maxX = Math.max(...xs);
+        const scaleX = (value: number) =>
+          minX === maxX
+            ? CHART_WIDTH / 2
+            : CHART_PADDING + ((value - minX) / (maxX - minX)) * innerWidth;
         const kind = context.value("kind") === "bars" ? "bars" : "line";
         return (
           <View className="flex flex-col gap-2" style={context.weightStyle()}>
@@ -96,7 +99,7 @@ export function createUnikitOptionalComponents(): UnikitA2uiComponent[] {
                   d={points
                     .map(
                       (point, index) =>
-                        `${index === 0 ? "M" : "L"}${pointX(index)},${scaleY(point.y)}`,
+                        `${index === 0 ? "M" : "L"}${scaleX(point.x)},${scaleY(point.y)}`,
                     )
                     .join(" ")}
                 />

@@ -189,9 +189,10 @@ export function A2uiNodeView({ node }: { node: ComponentNode<UnikitA2uiComponent
   if (state !== "resolved" || !impl) {
     return <A2uiFallbackNote label={`알 수 없는 컴포넌트: ${node.type}`} />;
   }
+  const NodeView = impl.view;
   return (
     <A2uiNodeBoundary key={node.id}>
-      {impl.view(createViewContext(node, props))}
+      <NodeView {...createViewContext(node, props)} />
     </A2uiNodeBoundary>
   );
 }
