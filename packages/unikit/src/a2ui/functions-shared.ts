@@ -271,7 +271,7 @@ export function formatDateValue(value: unknown, formatPattern: unknown, locale: 
   const pattern = stringOf(formatPattern) || "yyyy-MM-dd";
   if (pattern === "ISO") return instant.toISOString();
   const names = dateNamesOf(locale);
-  const weekdayIndex = (shifted.getUTCDay() + 6) % 7;
+  const weekdayIndex = shifted.getUTCDay();
   const hours = shifted.getUTCHours();
   const hours12 = hours % 12 || 12;
   const pad = (n: number) => String(n).padStart(2, "0");

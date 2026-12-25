@@ -101,6 +101,15 @@ test("formatDate가 ISO 값을 패턴으로 포맷한다", () => {
   expect(result).toBe("Jan 16, 2026");
 });
 
+test.each([
+  ["2026-01-16T00:00:00Z", "Fri Friday"],
+  ["2026-01-18T00:00:00+09:00", "Sun Sunday"],
+])("formatDate가 %s에 적힌 날짜의 요일을 짧게, 길게 표시한다", (value, expected) => {
+  const formatDate = createA2uiBasicFunctions().find((fn) => fn.name === "formatDate");
+  const result = formatDate?.execute({ value, format: "E EEEE" }, { locale: "en-US" } as never);
+  expect(result).toBe(expected);
+});
+
 test("deleteSurface가 서피스를 제거한다", () => {
   processor.process([{ version: "1.0", deleteSurface: { surfaceId: "demo" } }]);
   expect(processor.getSurface("demo")).toBeUndefined();
