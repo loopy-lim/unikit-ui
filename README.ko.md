@@ -75,7 +75,7 @@ React 19가 필요해요. 웹은 Tailwind v4 + `@source`/`web:` 변형 + `lucide
 ```tsx
 "use client";
 
-import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui";
+import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui/core";
 
 export default function Home() {
   return (

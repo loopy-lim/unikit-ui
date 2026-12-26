@@ -322,8 +322,8 @@ shadcn/ui(new-york-v4)의 컴포넌트를 UniKit UI 유니버설(한 벌 소스 
 | `checkbox` | `Checkbox` | `checked`·`defaultChecked`·`onCheckedChange`. 중간 상태 `indeterminate`(MinusIcon + `aria-checked="mixed"`). `role="checkbox"`, 터치 타깃 44px 보정 |
 | `radio-group` | `RadioGroup`·`RadioGroupItem` | 그룹 `value`/`onValueChange` 단일 선택, 항목 `role="radio"`, 선택 점은 원형 View |
 | `switch` | `Switch` | `checked`·`onCheckedChange`, `role="switch"`. 크기 `default`/`sm`, 썸 이동은 트랙 정렬 전환으로 재현 |
-| `toggle` | `Toggle` | 눌림 유지 버튼. `pressed`·`onPressedChange` + `aria-pressed`. 변형 `default`/`outline` × 크기 3종 |
-| `toggle-group` | `ToggleGroup`·`ToggleGroupItem` | `type="single"|"multiple"`(shadcn API 준수), 내부에서 `Toggle` 재사용 |
+| `toggle` | `Toggle` | 눌림 유지 버튼. `pressed`·`onPressedChange` + `aria-pressed`. 변형 `default`/`outline`/`line` × 크기 3종. `line`은 최소 44px 영역과 선택 밑줄을 써요. 문자열 자식은 내부 Text에 선택 색을 적용해요. |
+| `toggle-group` | `ToggleGroup`·`ToggleGroupItem` | `type="single"` 또는 `"multiple"`. 그룹에 `variant="line"`을 주면 각 항목에 밑줄 선택 표시가 적용돼요. |
 | `textarea` | `Textarea` | 여러 줄 입력창. `invalid` prop(붉은 테두리·링), 브리지 `TextInput`의 `multiline`(웹은 `<textarea>`) |
 
 ### 내비게이션·표시 7종
@@ -355,7 +355,7 @@ shadcn/ui(new-york-v4)의 컴포넌트를 UniKit UI 유니버설(한 벌 소스 
 | `aspect-ratio` | `AspectRatio` | `ratio`(기본 1) 비율 컨테이너. 동적 style 계약 |
 | `kbd` | `Kbd`·`KbdGroup` | 키보드 키 표시(⌘ K 등) |
 | `field` | `Field` 외 9종 | 폼 묶음(라벨·설명·오류·set·제목). `invalid`·`disabled` 상태가 context로 하위 전파, `Label` 재사용 |
-| `item` | `Item` 외 9종 | 리스트 아이템 카드. 변형 `default`/`outline`/`muted` × 크기 2종 |
+| `item` | `Item` 외 10종 | 카드 변형 `default`/`outline`/`muted` × 크기 2종. `ItemSequence`는 `position`(표시할 순번), `title`, `current?`, `meta?`를 받아요. `meta` 문자열은 Text로 감싸요. 웹에서는 좁은 화면에서 제목 아래, sm 이상에서 옆에 표시해요. |
 | `button-group` | `ButtonGroup`·`ButtonGroupSeparator`·`ButtonGroupText` | 버튼 무리(가로/세로). 자식 버튼 모서리 연접을 자동 주입 |
 
 ### 사용 예 (일부)
@@ -387,7 +387,7 @@ shadcn 카탈로그 잔여 33종을 전량 이식해 UniKit UI는 61종 전부�
 - **브리지 프리미티브가 확장됐어요.** Select(웹 진짜 `<select>`)·ScrollView(웹 overflow div)·useDrag(웹 PointerEvent / 네이티브 PanResponder)·measure 계약이 추가됐고, BridgeRole에 table·grid·listbox·dialog 등이 포함됐어요.
 - **`chart`는 npm 루트에서 제외**돼요. `@unikit-bridge/ui/chart`는 `ChartContainer` 등 선언형 컴포넌트와 기존 그리기 프리미티브를 제공해요. 그리기 프리미티브만 필요하면 `@unikit-bridge/ui/chart/primitives`를 써요(네이티브에서 `react-native-svg` 선택 peer). 소스를 직접 편집할 때는 레지스트리로 복사할 수 있어요. 원본과의 차이는 [호환 범위](parity.md)를 확인하세요.
 - `ChartContainer`의 `gestureDriver`는 선택 사항이에요. `ChartGestureDriver`의 `Surface`는 제스처가 정상 종료되면 플롯 로컬 좌표를 넘기고, `Selection`은 화면의 선택 영역을 그려요. 앱에서 드라이버를 제공하지 않으면 기존 제스처를 써요. Expo의 부하 검사는 [별도 화면](../scripts/perf/README.md#android-차트-브러시-js-부하)에서 이 경로를 사용해요.
-- **`form`은 react-hook-form 선택 peer**예요(설치 시 연동, 미설치 시 타입만 노출).
+- **`form`은 react-hook-form 선택 peer**예요. 설치하지 않았다면 `@unikit-bridge/ui/core`를 사용해요. `@unikit-bridge/ui/form`과 기존 루트 진입점은 이 peer를 불러와요.
 
 ### 오버레이·모달 7종
 

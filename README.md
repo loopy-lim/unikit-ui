@@ -75,7 +75,7 @@ Requires React 19. Web: Tailwind v4 + `@source` / `web:` variants + `lucide-reac
 ```tsx
 "use client";
 
-import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui";
+import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui/core";
 
 export default function Home() {
   return (

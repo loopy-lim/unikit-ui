@@ -18,6 +18,8 @@ Props and variants: [components.md](components.md) (Korean). npm package overvie
 bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge
 ```
 
+Use `@unikit-bridge/ui/core` without `react-hook-form`. For form bindings install `react-hook-form` and import from `@unikit-bridge/ui/form`. The root entry still loads both for compatibility.
+
 Add the Lucide peer for your platform (the bridge wraps it; your component imports stay on primitives):
 
 ```bash
@@ -48,7 +50,7 @@ Example:
 ```tsx
 "use client";
 
-import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui";
+import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui/core";
 
 export default function Home() {
   return (

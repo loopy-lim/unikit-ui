@@ -28,6 +28,8 @@ UniKit이 가져오는 디자인 언어는 한 가지 색 팔레트가 아니에
 | Calendar, Chart, Sonner | 날짜 상태, 범주·수치·단위, 토스트 레벨과 비모달 피드백 | Calendar는 같은 날짜 버튼을 `CalendarDayButton`으로 내보내요. DayPicker의 전체 확장 API, Recharts JSX·`ChartStyle`의 CSS 생성 동작, 원본 Sonner의 전체 옵션은 보장하지 않아요. 차트는 `@unikit-bridge/ui/chart`에서 선언형 API와 저수준 도형을 모두 제공해요. |
 | Attachment, Bubble, Marker, Message, MessageScroller | 작성자·상태·메시지 순서와 스크롤 위치, 긴 문장·복수 첨부 처리 | 대화 패턴의 이름과 역할은 대응해요. 확대·긴 첨부명·읽기 순서는 대표 흐름 밖에서 미검증이에요. 별도 Editor 엔진과 EditorToolbar는 이 비교의 upstream 항목이 아니에요. |
 
+`Toggle`의 `variant="line"`은 UniKit 확장이에요. 원본 `default`·`outline`과 크기 기본값은 유지하고 분류를 선택할 때 배경 대신 밑줄을 표시해요. `ToggleGroup`도 같은 변형을 받아요.
+
 ## 검증 방법
 
 - `bun scripts/check-parity.ts`는 기준 스냅샷, 카탈로그, 공개 값 export, 업스트림이 노출한 `cva` variant 및 기본값의 기록되지 않은 차이를 차단해요. TS prop 전체, ref의 호스트 타입, 모든 `cva` 클래스 문자열 또는 CSS 계산 결과를 비교하지는 않아요.

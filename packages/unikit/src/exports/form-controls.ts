@@ -176,22 +176,6 @@ export {
 } from "../components/slider";
 
 export {
-  useFormField,
-  Form,
-  FormItem,
-  FormLabel,
-  FormControl,
-  FormDescription,
-  FormMessage,
-  FormField,
-  type FormItemProps,
-  type FormLabelProps,
-  type FormControlProps,
-  type FormDescriptionProps,
-  type FormMessageProps,
-} from "../components/form";
-
-export {
   Calendar,
   CalendarDayButton,
   matchesCalendarDate,

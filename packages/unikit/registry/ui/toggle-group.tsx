@@ -167,6 +167,7 @@ const ToggleGroupItem = forwardRef<BridgePressableRef, ToggleGroupItemProps>(
     const group = useContext(ToggleGroupContext);
     const isPressed = group.isSelected(value);
     const isDisabled = disabled || group.disabled;
+    const resolvedVariant = group.variant ?? variant;
     const onItemPress = group.onItemPress;
     const handlePressedChange = useCallback(
       () => onItemPress(value),
@@ -176,14 +177,15 @@ const ToggleGroupItem = forwardRef<BridgePressableRef, ToggleGroupItemProps>(
     return (
       <Toggle
         ref={ref}
-        variant={group.variant ?? variant}
+        variant={resolvedVariant}
         size={group.size ?? size}
         pressed={isPressed}
         onPressedChange={handlePressedChange}
         disabled={isDisabled}
         className={cn(
 
-          "w-auto min-w-0 shrink-0 px-3 web:focus:z-10 web:focus-visible:z-10",
+          "w-auto shrink-0 web:focus:z-10 web:focus-visible:z-10",
+          resolvedVariant === "line" ? "px-2" : "min-w-0 px-3",
           className,
         )}
         {...props}

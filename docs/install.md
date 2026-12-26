@@ -18,6 +18,8 @@
 bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge
 ```
 
+`react-hook-form`을 설치하지 않은 앱은 `@unikit-bridge/ui/core`에서 가져와요. `Form`은 `bun add react-hook-form` 후 `@unikit-bridge/ui/form`에서 가져와요. 기존 루트 진입점은 호환성을 위해 둘 다 불러와요.
+
 아이콘 peer도 플랫폼에 맞게 추가해요(브리지가 감싸므로 컴포넌트 코드는 그대로예요):
 
 ```bash
@@ -57,7 +59,7 @@ bun add react-native-webview
 ```tsx
 "use client";
 
-import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui";
+import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui/core";
 
 export default function Home() {
   return (

@@ -11,6 +11,16 @@
         "variants": { "variant": ["border", "default", "separator"] },
         "defaultVariants": { "variant": "default" }
       }
+    },
+    "toggle.toggleVariants": {
+      "upstream": {
+        "variants": { "variant": ["default", "outline"], "size": ["default", "lg", "sm"] },
+        "defaultVariants": { "variant": "default", "size": "default" }
+      },
+      "unikit": {
+        "variants": { "variant": ["default", "line", "outline"], "size": ["default", "lg", "sm"] },
+        "defaultVariants": { "variant": "default", "size": "default" }
+      }
     }
   }
 }
