@@ -1,6 +1,7 @@
-import { ArrowRight, CirclePlay, Terminal } from "lucide-react";
+import { ArrowRight, CirclePlay, MousePointerClick, Terminal } from "lucide-react";
 import "./family.css";
 import "./landing.css";
+import "./playground.css";
 
 type SwitchPreview = { enabled: boolean; onToggle: () => void };
 
@@ -8,7 +9,7 @@ function ComponentArt({ enabled, onToggle }: SwitchPreview) {
   return (
     <button
       type="button"
-      className="family-art"
+      className="family-art play-art"
       aria-label="웹과 모바일 스위치 함께 전환"
       aria-pressed={enabled}
       onClick={onToggle}
@@ -106,6 +107,10 @@ function ComponentArt({ enabled, onToggle }: SwitchPreview) {
           stroke="none"
         />
       </svg>
+      <span className="art-hint" aria-hidden>
+        <MousePointerClick />
+        스위치 함께 전환
+      </span>
     </button>
   );
 }
