@@ -1,7 +1,3 @@
-/**
- * 사이트 브랜드 마크 — branding/svg/mark-u.svg 와 동일 실루엣.
- * 랜딩·문서 셸·블록 BrandMark가 같은 마크를 쓴다.
- */
 import Link from "next/link";
 import { cn } from "@unikit-bridge/ui";
 
@@ -18,7 +14,7 @@ export function UnikitMark({
       alt=""
       width={size}
       height={size}
-      className={cn("shrink-0 rounded-[22%] object-cover", className)}
+      className={cn("shrink-0 object-contain", className)}
       aria-hidden
     />
   );

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { Star } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Moon, Star, Sun } from "lucide-react";
+import { FamilyHeader } from "./family-header";
 import {
   Alert,
   AlertDescription,
@@ -14,7 +15,6 @@ import {
   Badge,
   Breadcrumb,
   BreadcrumbItem,
-  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
@@ -41,7 +41,7 @@ import {
   useUnikitTheme,
 } from "@unikit-bridge/ui";
 import { SiteBrand } from "./brand";
-import { PrismHero } from "./prism";
+import { Hero } from "./hero";
 import { ThemeCustomizer } from "./site-theme";
 import { CommandSearchTrigger } from "../showcase/command-search";
 
@@ -54,49 +54,36 @@ function ThemeToggle() {
   const { colorScheme, toggleColorScheme } = useUnikitTheme();
   return (
     <Button
-      variant="outline"
-      size="sm"
+      variant="ghost"
+      size="icon"
       onPress={toggleColorScheme}
       accessibilityLabel="색 테마 전환"
       className="site-focusable"
     >
-      {colorScheme === "light" ? "다크" : "라이트"}
+      {colorScheme === "light" ? <Moon size={17} aria-hidden /> : <Sun size={17} aria-hidden />}
     </Button>
   );
 }
 
 function SiteNav() {
   return (
-    <header className="border-b border-border/80 bg-background">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <SiteBrand className="shrink-0 whitespace-nowrap" />
-        <nav aria-label="주요 메뉴" className="flex items-center gap-1.5 text-sm md:gap-3">
-          <Link
-            href="/blocks"
-            className="site-focusable hidden text-muted-foreground hover:text-foreground md:inline"
-          >
-            화면 블록
-          </Link>
-          <Link
-            href="/components"
-            className="site-focusable hidden text-muted-foreground hover:text-foreground md:inline"
-          >
-            컴포넌트
-          </Link>
-          <a
-            href="https://github.com/loopy-lim/unikit-ui"
-            className="site-focusable hidden text-muted-foreground transition-colors hover:text-foreground sm:inline"
-            rel="noreferrer"
-            target="_blank"
-          >
-            GitHub
-          </a>
-          <CommandSearchTrigger />
-          <ThemeCustomizer />
-          <ThemeToggle />
-        </nav>
+    <FamilyHeader
+      brand={<SiteBrand />}
+      links={[
+        { href: "#preview", label: "라이브 데모" },
+        { href: "#install", label: "설치" },
+        { href: "/components", label: "컴포넌트" },
+        { href: "/blocks", label: "화면 블록" },
+      ]}
+      github="https://github.com/loopy-lim/unikit-ui"
+      mobileTools={<ThemeCustomizer />}
+    >
+      <CommandSearchTrigger />
+      <div className="desktop-tool">
+        <ThemeCustomizer />
       </div>
-    </header>
+      <ThemeToggle />
+    </FamilyHeader>
   );
 }
 
@@ -111,7 +98,8 @@ function ValueSection() {
           <code className="site-mono text-[0.95em]">
             import {"{ Button }"} from &quot;@unikit-bridge/ui&quot;
           </code>{" "}
-          로 버튼을 가져오세요. Expo와 Next.js에서 같은 className과 테마 토큰을 쓰고, 브리지가 플랫폼에 맞는 요소를 선택합니다.
+          로 버튼을 가져오세요. Expo와 Next.js에서 같은 className과 테마 토큰을 쓰고, 브리지가
+          플랫폼에 맞는 요소를 선택합니다.
         </p>
       </div>
     </section>
@@ -148,13 +136,7 @@ function InstallSection() {
 }
 
 /** 라이브 미리보기 장면 카드 — 라벨 칩 + 실제 컴포넌트 구성(정적 링크 아님, 조작 가능) */
-function PreviewScene({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
+function PreviewScene({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="site-card rounded-xl border border-border bg-background p-5 hover:border-foreground/25">
       <div className="mb-4 flex">
@@ -165,42 +147,49 @@ function PreviewScene({
   );
 }
 
-function TeaserSection() {
+function TeaserSection({
+  notifications,
+  onChange,
+}: {
+  notifications: boolean;
+  onChange: (checked: boolean) => void;
+}) {
   return (
-    <section id="preview" className="py-14 sm:py-16 lg:py-20">
+    <section id="preview" className="family-demo">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="site-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          컴포넌트 62종
+          컴포넌트 직접 써보기
         </h2>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          버튼, 카드, 다이얼로그부터 폼 입력, 차트까지 — 웹과 React Native에서 검증된 62종 컴포넌트예요. 아래는 전부 실제 컴포넌트예요. 눌러 보세요.
+          입력란과 스위치, 탭을 직접 조작해 보세요.
         </p>
         <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
           <PreviewScene label="폼">
             <Field>
               <FieldContent>
                 <FieldLabel nativeID="landing-team">팀 이름</FieldLabel>
-                <Input
-                  accessibilityLabelledBy="landing-team"
-                  placeholder="예: 유니키팀"
-                />
+                <Input accessibilityLabelledBy="landing-team" placeholder="예: 유니키팀" />
                 <FieldDescription>예시 입력란입니다. 팀은 생성되지 않습니다.</FieldDescription>
               </FieldContent>
             </Field>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Switch defaultChecked accessibilityLabel="초대 알림 받기" />
+                <Switch
+                  checked={notifications}
+                  onCheckedChange={onChange}
+                  accessibilityLabel="초대 알림 받기"
+                />
                 <span className="text-sm text-foreground">초대 알림 받기</span>
               </div>
-              <Button size="sm">팀 만들기</Button>
+              <a className="site-focusable text-sm underline" href="/components/switch">
+                스위치 설정
+              </a>
             </div>
           </PreviewScene>
           <PreviewScene label="상태·피드백">
             <Alert>
               <AlertTitle>저장 완료</AlertTitle>
-              <AlertDescription>
-                변경사항이 두 플랫폼에서 같은 모습으로 저장돼요.
-              </AlertDescription>
+              <AlertDescription>프로필 변경사항을 저장했습니다.</AlertDescription>
             </Alert>
             <Progress value={72} accessibilityLabel="배포 진행률" />
             <div className="flex flex-wrap items-center gap-2">
@@ -216,20 +205,20 @@ function TeaserSection() {
                 <TabsTrigger value="security">보안</TabsTrigger>
               </TabsList>
               <TabsContent value="account">
-                <span className="text-sm text-foreground">
-                  탭을 눌러 내용을 바꿔 보세요.
-                </span>
+                <span className="text-sm text-foreground">탭을 눌러 내용을 바꿔 보세요.</span>
               </TabsContent>
               <TabsContent value="security">
                 <span className="text-sm text-foreground">
-                  같은 소스로 웹·앱 모두 전환돼요.
+                  여기에서 로그인 방법을 관리할 수 있어요.
                 </span>
               </TabsContent>
             </Tabs>
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem>
-                  <BreadcrumbLink onPress={() => {}}>홈</BreadcrumbLink>
+                  <a className="site-focusable" href="/">
+                    홈
+                  </a>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
@@ -248,9 +237,9 @@ function TeaserSection() {
                 <ItemDescription>어디서나 같은 모습으로 열려요.</ItemDescription>
               </ItemContent>
               <ItemActions>
-                <Button variant="outline" size="sm">
+                <Link className={CTA_SECONDARY_CLASS} href="/blocks/dashboard">
                   열기
-                </Button>
+                </Link>
               </ItemActions>
             </Item>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -290,19 +279,30 @@ function Footer() {
   return (
     <footer className="border-t border-border/60 py-10">
       <div className="mx-auto max-w-7xl px-4 text-center text-xs text-muted-foreground sm:px-6 lg:px-8">
-        UniKit UI v0.4 — React, React Native, shadcn-shaped
+        <a href="https://unikit.ll3.kr/" className="site-focusable">
+          UniKit
+        </a>{" "}
+        ·{" "}
+        <a href="/components" className="site-focusable">
+          컴포넌트 API
+        </a>{" "}
+        ·{" "}
+        <a href="https://github.com/loopy-lim/unikit-ui" className="site-focusable">
+          GitHub
+        </a>
       </div>
     </footer>
   );
 }
 
 export function LandingPage() {
+  const [notifications, setNotifications] = useState(true);
   return (
-    <div className="prism-page">
+    <div className="ui-home">
       <SiteNav />
-      <main>
-        <PrismHero />
-        <TeaserSection />
+      <main id="main-content" tabIndex={-1}>
+        <Hero enabled={notifications} onToggle={() => setNotifications((value) => !value)} />
+        <TeaserSection notifications={notifications} onChange={setNotifications} />
         <ValueSection />
         <InstallSection />
       </main>

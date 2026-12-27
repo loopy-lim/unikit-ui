@@ -1,0 +1,28 @@
+.ui-home {
+  --family-paper: hsl(var(--background));
+  --family-ink: hsl(var(--foreground));
+  --family-line: hsl(var(--border));
+  --family-text: color-mix(in srgb, var(--family-ink) 72%, var(--family-paper));
+  background: var(--family-paper);
+  color: var(--family-ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.ui-home main > section:not(.family-hero) > div {
+  padding-inline: clamp(1.25rem, 4vw, 3rem);
+}
+.ui-home main > section:not(.family-hero) {
+  border-top: 1px solid var(--family-line);
+  scroll-margin-top: 4.5rem;
+}
+.ui-home main h2 {
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  font-size: clamp(1.65rem, 2.6vw, 2.35rem);
+  line-height: 1.3;
+}
+.ui-home main pre {
+  background: #161922;
+  color: #f7f7f8;
+  line-height: 1.75;
+}
