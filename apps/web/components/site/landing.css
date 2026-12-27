@@ -59,9 +59,12 @@
 .install-layout p { color: var(--family-text); margin-top: .75rem; line-height: 1.7; }
 .install-command { display: flex; align-items: center; justify-content: space-between; position: relative; background: #151a28; color: #e0e7ff; border-radius: .75rem; }
 .install-command pre { padding: 1.25rem; font-size: .875rem; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; }
-.install-command button { display: grid; place-items: center; height: 44px; width: 44px; flex: none; margin-right: .5rem; cursor: pointer; }
-.install-command button:hover { color: white; }
-.install-command [role='status'] { position: absolute; top: calc(100% + .5rem); right: 0; font-size: .8125rem; color: var(--family-text); }
+.install-guide { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; font-size: .875rem; text-decoration: underline; text-underline-offset: .25rem; }
+.team-preview .play-file { padding-block: .25rem; }
+.copy-example { display: grid; place-items: center; height: 44px; width: 44px; flex: none; margin-left: auto; cursor: pointer; position: relative; }
+.install-command .copy-example { margin-right: .5rem; }
+.copy-example:focus-visible { outline: 2px solid #94b8ff; outline-offset: -2px; }
+.copy-example [role='status']:not(:empty) { position: absolute; right: 0; top: 100%; width: max-content; padding: .25rem .5rem; background: #151a28; color: white; border-radius: .375rem; font: .8125rem/1.5 system-ui; z-index: 1; }
 @media (max-width: 54rem) {
   .team-preview, .install-layout { grid-template-columns: minmax(0, 1fr); }
   .team-preview .play-canvas { grid-row: 1; }

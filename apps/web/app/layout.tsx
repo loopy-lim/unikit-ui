@@ -25,7 +25,15 @@ const ibmPlexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
-const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var s=localStorage.getItem("unikit-color-scheme");if(s==="dark"){d.classList.add("dark");}var r=localStorage.getItem("unikit-theme-radius");if(r==="0rem"||r==="0.3rem"||r==="0.5rem"||r==="0.75rem"||r==="1rem"){d.style.setProperty("--radius",r);}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){
+  var root = document.documentElement, scheme, radius;
+  try {
+    scheme = localStorage.getItem('unikit-color-scheme');
+    radius = localStorage.getItem('unikit-theme-radius');
+  } catch {}
+  root.classList.toggle('dark', scheme === 'dark' || (scheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches));
+  if (['0rem','0.3rem','0.5rem','0.75rem','1rem'].includes(radius)) root.style.setProperty('--radius', radius);
+})();`;
 
 export const metadata: Metadata = {
   title: "UniKit UI",

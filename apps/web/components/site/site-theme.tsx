@@ -7,6 +7,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -200,9 +201,20 @@ function SiteThemeBridge({ children }: { children: ReactNode }) {
   );
 }
 
+function InitialScheme() {
+  const { setColorScheme } = useUnikitTheme();
+  useLayoutEffect(() => {
+    if (document.documentElement.classList.contains("dark")) setColorScheme("dark");
+  }, [setColorScheme]);
+  return null;
+}
+
 export function SiteThemeProvider({ children }: { children: ReactNode }) {
+  const [storageKey, setStorageKey] = useState<string>();
+  useEffect(() => setStorageKey(COLOR_SCHEME_STORAGE_KEY), []);
   return (
-    <UnikitThemeProvider storageKey={COLOR_SCHEME_STORAGE_KEY}>
+    <UnikitThemeProvider storageKey={storageKey}>
+      {!storageKey && <InitialScheme />}
       <SiteThemeBridge>{children}</SiteThemeBridge>
     </UnikitThemeProvider>
   );

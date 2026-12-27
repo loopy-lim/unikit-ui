@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Bell, BellOff, Check, CodeXml, Copy, Moon, Sun } from "lucide-react";
 import {
   Avatar,
@@ -60,39 +60,42 @@ function SiteNav() {
 
 const installOptions = {
   npm: "bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge",
-  shadcn: "bunx shadcn@latest add https://ui.ll3.kr/r/button.json -y",
+  shadcn: "bunx shadcn@latest add https://ui.ll3.kr/r/input.json https://ui.ll3.kr/r/tabs.json https://ui.ll3.kr/r/avatar.json https://ui.ll3.kr/r/switch.json",
 };
 
-function InstallCommand({ command }: { command: string }) {
+function CopyButton({ text, label }: { text: string; label: string }) {
   const [status, setStatus] = useState("");
+  useEffect(() => {
+    if (!status) return;
+    const timer = window.setTimeout(() => setStatus(""), 2500);
+    return () => window.clearTimeout(timer);
+  }, [status]);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(command);
+      await navigator.clipboard.writeText(text);
       setStatus("복사됨");
     } catch {
-      setStatus("명령어를 직접 선택해 복사하세요.");
+      setStatus("클립보드 권한을 확인하세요.");
     }
   }
   return (
-    <div className="install-command">
-      <pre className="site-mono">
-        <code>{command}</code>
-      </pre>
-      <button type="button" onClick={copy} className="site-focusable" aria-label="명령어 복사">
-        {status === "복사됨" ? <Check size={17} /> : <Copy size={17} />}
-      </button>
+    <button type="button" onClick={copy} className="site-focusable copy-example" aria-label={label}>
+      {status === "복사됨" ? <Check size={17} /> : <Copy size={17} />}
       <span role="status">{status}</span>
-    </div>
+    </button>
   );
 }
 
 function InstallSection() {
   return (
-    <section id="install">
+    <section id="install" tabIndex={-1} aria-labelledby="install-title">
       <div className="install-layout">
         <div>
-          <h2>프로젝트에 추가하기</h2>
-          <p>패키지를 설치하거나 shadcn CLI로 버튼 소스만 가져오세요.</p>
+          <h2 id="install-title">프로젝트에 추가하기</h2>
+          <p>패키지 설치 후 복사한 TeamSettings.tsx를 추가하세요. 개별 컴포넌트 소스는 shadcn CLI로 가져올 수 있어요.</p>
+          <a className="site-focusable install-guide" href="https://github.com/loopy-lim/unikit-ui/blob/main/docs/install.md">
+            테마와 스타일 설정 <ArrowRight aria-hidden size={16} />
+          </a>
         </div>
         <Tabs defaultValue="npm">
           <TabsList>
@@ -101,7 +104,10 @@ function InstallSection() {
           </TabsList>
           {Object.entries(installOptions).map(([id, command]) => (
             <TabsContent key={id} value={id}>
-              <InstallCommand command={command} />
+              <div className="install-command">
+                <pre className="site-mono"><code>{command}</code></pre>
+                <CopyButton text={command} label="명령어 복사" />
+              </div>
             </TabsContent>
           ))}
         </Tabs>
@@ -110,20 +116,58 @@ function InstallSection() {
   );
 }
 
-function TeamCode({
-  team,
-  notifications,
-  tab,
-}: {
-  team: string;
-  notifications: boolean;
-  tab: string;
-}) {
+type TeamSettings = { team: string; notifications: boolean; tab: string };
+
+function teamSource({ team, notifications, tab }: TeamSettings) {
+  return `"use client";
+
+import { useState } from "react";
+import {
+  Avatar, AvatarFallback, AvatarGroup, Input, Switch,
+  Tabs, TabsContent, TabsList, TabsTrigger,
+} from "@unikit-bridge/ui/core";
+import { Text, View } from "@unikit-bridge/ui/primitives";
+
+export default function TeamSettings() {
+  const [team, setTeam] = useState(${JSON.stringify(team)});
+  const [tab, setTab] = useState(${JSON.stringify(tab)});
+  const [notifications, setNotifications] = useState(${notifications});
+  return (
+    <View className="gap-4 p-4">
+      <Text className="text-xl font-semibold">{team.trim() || "이름 없는 팀"}</Text>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList variant="line">
+          <TabsTrigger value="team">기본 정보</TabsTrigger>
+          <TabsTrigger value="members">멤버</TabsTrigger>
+        </TabsList>
+        <TabsContent value="team">
+          <Input accessibilityLabel="팀 이름" maxLength={20} value={team} onChangeText={setTeam} />
+        </TabsContent>
+        <TabsContent value="members">
+          <AvatarGroup>
+            {["김", "이", "박"].map(name => (
+              <Avatar key={name}><AvatarFallback>{name}</AvatarFallback></Avatar>
+            ))}
+          </AvatarGroup>
+        </TabsContent>
+      </Tabs>
+      <View className="flex-row items-center justify-between">
+        <Text>초대 알림 받기</Text>
+        <Switch accessibilityLabel="초대 알림 받기" checked={notifications} onCheckedChange={setNotifications} />
+      </View>
+    </View>
+  );
+}`;
+}
+
+function TeamCode({ team, notifications, tab }: TeamSettings) {
+  const source = teamSource({ team, notifications, tab });
   return (
     <div className="play-source site-mono">
       <div className="play-file">
         <CodeXml size={18} aria-hidden />
         TeamSettings.tsx
+        <CopyButton key={source} text={source} label="TeamSettings.tsx 전체 코드 복사" />
       </div>
       <pre>
         <code>
@@ -230,11 +274,11 @@ function TeaserSection({
           </div>
         </div>
         <div className="team-links">
+          <a href="#install" className="site-focusable play-next">
+            프로젝트에 추가하기 <ArrowRight aria-hidden size={16} />
+          </a>
           <Link href="/components/switch">
             스위치 속성 보기 <ArrowRight aria-hidden size={16} />
-          </Link>
-          <Link href="/blocks/dashboard">
-            대시보드 예제 <ArrowRight aria-hidden size={16} />
           </Link>
         </div>
       </div>
