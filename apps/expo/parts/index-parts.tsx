@@ -186,6 +186,15 @@ export const CatalogListHeader = memo(function CatalogListHeader({
           <ChevronRight size={15} color={mutedColor} />
         </Pressable>
       </Link>
+      <Link href="/a2ui" asChild>
+        <Pressable
+          accessibilityLabel="A2UI 프로필 설정 열기"
+          className="mt-3 min-h-11 flex-row items-center justify-between rounded-2xl border border-border/60 bg-card px-4 py-3 active:bg-muted/50"
+        >
+          <Text className="font-sans text-sm font-semibold text-foreground">A2UI — 프로필 설정</Text>
+          <ChevronRight size={15} color={mutedColor} />
+        </Pressable>
+      </Link>
     </View>
   );
 });

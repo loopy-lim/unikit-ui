@@ -131,11 +131,10 @@ Porting rules and checks: **[AGENTS.md](AGENTS.md)** (Korean).
 
 ```text
 unikit-ui/
-├── apps/expo/           # Expo demo (showcase · blocks, uniwind)
+├── apps/expo/           # Expo React Native demo (showcase · blocks · A2UI profile settings at /a2ui)
 ├── apps/web/            # Next.js demo (landing · /components · /blocks · /r/)
 ├── packages/unikit/     # @unikit-bridge/ui (src + registry + registry.json)
 ├── packages/a2ui/       # @unikit-bridge/a2ui (private shared UI contract)
-├── experiments/nsh-settings/  # NSH and OTA verification example
 ├── docs/                # Guides · install · roadmap · SDD
 ├── shadcn-ref/          # Upstream reference (do not edit)
 └── AGENTS.md            # Agent / contributor rules
@@ -153,8 +152,7 @@ Both demos render the same screens via `@unikit-bridge/ui`.
 | [docs/components.md](docs/components.md) | Props · variants · a11y (Korean) |
 | [docs/roadmap-components.md](docs/roadmap-components.md) | Port history · gaps · landscape (Korean) |
 | [packages/unikit/README.md](packages/unikit/README.md) | npm package docs (English) |
-| [Native Shell](packages/unikit/README.md#native-shell-nsh) | React-free `@unikit-bridge/ui/nsh` entry, examples and compatibility notes for 62 components |
-| [packages/a2ui/README.md](packages/a2ui/README.md) | Shared A2UI example for React Web and NSH (Korean) |
+| [packages/a2ui/README.md](packages/a2ui/README.md) | Shared A2UI example for React Web and React Native (Korean) |
 | [packages/unikit/docs/tokens.md](packages/unikit/docs/tokens.md) | Token catalog (generated) |
 | [llms.txt](llms.txt) | Summary for AI tools |
 | [AGENTS.md](AGENTS.md) | Contribute · verify · port rules |

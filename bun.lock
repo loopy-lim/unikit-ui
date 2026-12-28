@@ -46,6 +46,7 @@
       "dependencies": {
         "@expo/ui": "~58.0.27",
         "@ui-sdk/core": "0.1.0-beta.6",
+        "@unikit-bridge/a2ui": "workspace:*",
         "@unikit-bridge/ui": "workspace:*",
         "buffer": "^6.0.3",
         "expo": "~58.0.23",

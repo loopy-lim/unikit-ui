@@ -137,7 +137,7 @@ export const Select = forwardRef<BridgeViewRef, SelectProps>(
       if (Platform.OS !== "web" || !name) return;
       const selectEl = formSelectRef.current as HTMLSelectElement | null;
       if (!selectEl) return;
-      for (const option of selectEl.options) option.defaultSelected = option.value === (defaultValue ?? "");
+      for (const option of Array.from(selectEl.options)) option.defaultSelected = option.value === (defaultValue ?? "");
       selectEl.value = stateRef.current.current;
     }, [defaultValue, mirrorOptions, name]);
     useEffect(() => {

@@ -29,8 +29,8 @@ unikit-ui/  (bun 워크스페이스: apps/*, packages/*, packages/unikit/editor-
 │   ├── editor-web-view/        # 네이티브 WebView용 tiptap 단일 HTML 번들(vite-plugin-singlefile — 루트 bun run --filter @unikit-bridge/ui build:editor가 dist/index.html을 src/editor/editor-html.ts로 인라인)
 │   ├── scripts/                # generate:design·audit:design·check:consumer·sync-editor-html·probe:ui-sdk
 │   └── docs/                   # tokens.md(생성물, 직접 편집 금지)·motion-css.md
-├── packages/a2ui/              # @unikit-bridge/a2ui — 비공개 공용 A2UI 화면 계약(React Web·NSH 공유)
-├── experiments/                # 실험·검증 워크스페이스(nsh-settings·long-list·motion-css·starlight·ui-sdk-*)
+├── packages/a2ui/              # @unikit-bridge/a2ui — 비공개 공용 A2UI 화면 계약(React Web·Expo React Native 공유)
+├── experiments/                # 실험·검증 워크스페이스(long-list·motion-css·starlight·ui-sdk-*)
 ├── patches/                    # bun 패치(expo-modules-jsi@58.0.22.patch — Xcode 26.0 빌드 대응)
 ├── shadcn-ref/                 # shadcn 원본 참조(이식 원본 — 수정 금지)
 └── docs/                       # install.md·components.md·parity.md·roadmap-components.md·ui-sdk-catalog.md·expo-go.md·sdd/
@@ -44,7 +44,7 @@ unikit-ui/  (bun 워크스페이스: apps/*, packages/*, packages/unikit/editor-
 ```bash
 bun install                        # 최초 1회 (패키지 매니저는 bun만 — pnpm 금지)
 bun run typecheck                  # 워크스페이스 전체 tsc --noEmit (루트에서)
-bun run test                       # 단위·계약 테스트 일괄 실행(packages/unikit·packages/a2ui·experiments/nsh-settings)
+bun run test                       # 단위·계약 테스트 일괄 실행(packages/unikit·packages/a2ui)
 bun run audit:design               # 디자인 일관성 검사 12종(임의값 클래스·registry files 실재·WCAG 대비·네 앱 CSS 매핑·브리지 flex 방향·주석 금지·소스 500줄 상한 등)
 bun run generate:design            # 토큰 변경 시에만: globals.css·registry theme·tokens.md 재생성
 bun run test:visual                # 시각 회귀 + 렌더링 DOM 감사 — 컴포넌트 페이지 63종 스크린샷 비교와 넘침·클리핑·저대비·무너진 아이콘 감사를 CI와 동일한 Playwright 컨테이너에서 실행(도커·빌드 포함). 의도한 화면 변경은 cd apps/web && bun run test:visual:update로 베이스라인 재생성

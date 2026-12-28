@@ -1,0 +1,27 @@
+appId: com.anonymous.unikitexpo
+name: A2UI 프로필 설정
+---
+- launchApp:
+    permissions: {}
+- extendedWaitUntil:
+    visible: "A2UI 프로필 설정 열기"
+    timeout: 120000
+- tapOn: "A2UI 프로필 설정 열기"
+- assertVisible: 'No profile applied yet\.'
+- tapOn: "Apply profile"
+- assertVisible: 'Enter a display name before applying\.'
+- tapOn:
+    id: "profileSettings-name"
+- inputText: "Jun"
+- hideKeyboard
+- tapOn:
+    id: "profileSettings-alerts"
+- assertVisible: 'Enter a display name before applying\.'
+- tapOn: "Apply profile"
+- assertVisible: 'Applied profile: Jun · Alerts on\.'
+- tapOn:
+    id: "profileSettings-alerts"
+- tapOn: "Apply profile"
+- assertVisible: 'Applied profile: Jun · Alerts off\.'
+- tapOn: "목록으로"
+- assertVisible: "A2UI 프로필 설정 열기"

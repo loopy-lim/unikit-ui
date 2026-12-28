@@ -144,46 +144,6 @@ function ThemeToggle() {
 
 The provider holds both color scheme and color preset (`zinc` | `blue` | `emerald` | `amber`) and binds them to each engine: `Uniwind.setTheme()` on native, a `.dark` class on `<html>` on web, plus runtime preset overrides via `defaultPreset` and `useUnikitTheme().setPreset()` (propagated to Expo icons, charts, and the native editor). Prebuilt token presets (`themePresets`) and raw token access (`getThemeTokens`, `lightTokens`, `darkTokens`) are exported for advanced theming.
 
-## Native Shell (NSH)
-
-In an NSH 0.8.1 TSX app, install `bun add @unikit-bridge/ui@^0.8.0`. Import that subpath, not the React package root. NSH provides `nsh` and `nsh/base`; no React renderer, CSS build, or provider is needed.
-
-```tsx
-import { mount, signal, Text, View } from "nsh";
-import { applyTheme, Button } from "@unikit-bridge/ui/nsh";
-
-applyTheme();
-mount(() => {
-  const count = signal(0);
-  return <View class="bg-background">
-    <Text class="text-foreground">{count()}</Text>
-    <Button title="Add one" onPress={() => count.set(count() + 1)} />
-  </View>;
-});
-```
-
-`applyTheme(): void` installs the default UniKit light and dark token sets in the app-wide NSH theme. Call it before mounting; NSH selects the active color scheme. `Button` takes only `title: string` (visible text and accessible name) and `onPress: () => void`. It does not accept React children, variants or `className`. The entry exports native counterparts for all 62 registry components, not React components or the demo app. Native controls use `class`, signals and NSH events. React props, compound parts and hooks are not interchangeable with this API.
-
-Use the PascalCase registry name, e.g. `InputGroup`, `InputOTP`, `DropdownMenu`, `Menubar`. For `resizable`, compose `ResizablePanelGroup` and `ResizablePanel`; for `sonner`, wrap the screen in `Toaster` and call `useToast()` in a descendant. The returned function accepts `{ title, action?: { label, run } }` and returns a dismiss function. See the [catalog and compatibility table](https://github.com/loopy-lim/unikit-ui/tree/v0.8.0/experiments/nsh-settings/catalog) for working examples and the nine areas with narrower APIs, including forms, navigation, attachments and charts.
-
-```tsx
-import { signal } from "nsh";
-import { Card, Checkbox, Chart } from "@unikit-bridge/ui/nsh";
-
-function Summary() {
-  const bars = signal(false);
-  return (
-    <Card title="Orders">
-      <Checkbox label="Show bars" checked={bars()} onChange={(value) => bars.set(value)} />
-      <Chart label="Daily orders" series="Orders" bars={bars()}
-        data={[{ x: 1, value: 6 }, { x: 2, value: 12 }]} />
-    </Card>
-  );
-}
-```
-
-From the repository root, `NSH_BIN=/path/to/nsh bash scripts/check-nsh-consumer.sh` checks the registry imports, builds the packed consumer and runs headless theme, button and catalog tests.
-
 ## Components — 62 universal components
 
 The full shadcn/ui catalog (new-york-v4, 61 items) ported to one source that renders on web and native alike, plus one original component:
