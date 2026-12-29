@@ -1,6 +1,6 @@
 {
   "name": "@unikit-bridge/ui",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Cross-platform UI kit with React Strict DOM primitives, Tailwind CSS on web, uniwind on React Native, and a React-free Native Shell (NSH) entry.",
   "license": "MIT",
   "repository": {
@@ -25,6 +25,8 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./core": "./src/core.ts",
+    "./form": "./src/components/form.tsx",
     "./a2ui": "./src/a2ui/index.ts",
     "./a2ui/catalog-basic": "./src/a2ui/catalog-basic.tsx",
     "./a2ui/demo": "./src/a2ui/demo.ts",

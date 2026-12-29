@@ -1,10 +1,8 @@
-# UniKit UI
-
-[English](README.md) · **한국어**
-
 <p align="center">
-  <img src="branding/banner-readme.png" alt="UniKit UI — One import. Web and native." width="800" />
+  <a href="https://ui.ll3.kr"><img src="branding/unikit-ui.svg" alt="UniKit UI — 웹과 React Native용 컴포넌트" width="100%" /></a>
 </p>
+
+[English](README.md) · **한국어** · [개발 문서](https://ui.ll3.kr/docs) · [컴포넌트](https://ui.ll3.kr/components)
 
 > "HeroUI처럼 한개의 import로 react, react-native에서 두개 같이 보이게 만들고 싶어.
 > 형태는 shad/cn 처럼 이루어지게 하면 좋을꺼 같아." — 이 프로젝트의 원 요청
@@ -40,7 +38,8 @@ cd apps/web && bun run dev -p 3000
 
 | 경로 | 내용 |
 |---|---|
-| <http://localhost:3000/> | 소개 랜딩 |
+| <http://localhost:3000/> | 소개 랜딩(실사용 예제 중심 첫 화면) |
+| <http://localhost:3000/docs> | 문서 · 설치 가이드 허브 |
 | <http://localhost:3000/components> | 컴포넌트 카탈로그 |
 | <http://localhost:3000/components/button> | 컴포넌트 문서 예 |
 | <http://localhost:3000/blocks> | 블록(조합 화면) |
@@ -75,7 +74,7 @@ React 19가 필요해요. 웹은 Tailwind v4 + `@source`/`web:` 변형 + `lucide
 ```tsx
 "use client";
 
-import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui";
+import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui/core";
 
 export default function Home() {
   return (
@@ -135,7 +134,6 @@ unikit-ui/
 ├── apps/web/            # Next.js 데모(랜딩·/components·/blocks·레지스트리 /r/)
 ├── packages/unikit/     # @unikit-bridge/ui (src + registry + registry.json)
 ├── packages/a2ui/       # @unikit-bridge/a2ui (비공개 공용 화면 계약)
-├── experiments/nsh-settings/  # NSH 실행 및 OTA 검증 예제
 ├── docs/                # 사용법·설치·로드맵·SDD
 ├── shadcn-ref/          # 이식 원본(수정 금지)
 └── AGENTS.md            # 에이전트·기여자 지침
@@ -147,14 +145,14 @@ unikit-ui/
 
 | 문서 | 내용 |
 |---|---|
+| [docs/README.md](docs/README.md) | 사람용 문서 진입표 · 작업별 안내 |
 | [docs/install.md](docs/install.md) | 소비자 설치(npm·레지스트리 복사) 상세 |
 | [README.md](README.md) / [docs/install.en.md](docs/install.en.md) | 영어 빠른 시작·설치 |
 | [docs/components.md](docs/components.md) | 62종 Props·변형·접근성 |
 | [docs/roadmap-components.md](docs/roadmap-components.md) | 이식 이력·미지원 로드맵·경쟁 현황 |
 | [docs/expo-go.md](docs/expo-go.md) | 스마트폰 Expo Go 실물 확인 |
 | [packages/unikit/README.md](packages/unikit/README.md) | npm 패키지 문서(영어) |
-| [NSH 컴포넌트](experiments/nsh-settings/catalog/README.md) | `@unikit-bridge/ui/nsh` 설치와 62종 대응표, React와의 차이 |
-| [packages/a2ui/README.md](packages/a2ui/README.md) | React Web·NSH에서 같은 A2UI 화면을 쓰는 내부 예제 |
+| [packages/a2ui/README.md](packages/a2ui/README.md) | 공용 A2UI 화면 계약과 내부 예제 |
 | [packages/unikit/docs/tokens.md](packages/unikit/docs/tokens.md) | 토큰 카탈로그(자동 생성) |
 | [llms.txt](llms.txt) | AI 도구용 요약 |
 | [AGENTS.md](AGENTS.md) | 기여·검증·이식 규칙 |
@@ -166,3 +164,9 @@ unikit-ui/
 - **A2UI** — 미디어 컴포넌트(Video·AudioPlayer)는 자막·재생 제어 없이 콘텐츠 표시만, Chart는 line·bars 두 도형만, Calendar는 단일 날짜 ISO 선택만 노출해요. 함수형 prop은 직렬화가 안 돼 카탈로그 계약에서 값 바인딩+액션으로 치환했어요. 상세는 [docs/roadmap-components.md](docs/roadmap-components.md) «A2UI 렌더러» 절.
 - **호환 범위와 미지원 기능** — [docs/parity.md](docs/parity.md)에서 대체 동작과 미검증 범위를, [docs/roadmap-components.md](docs/roadmap-components.md)에서 이식 이력을 확인할 수 있어요.
 - **아이콘 peer** — 웹 `lucide-react`, 네이티브 `lucide-react-native`(브리지가 감쌈). 컴포넌트는 lucide를 직접 import하지 않아요.
+
+## UniKit 제품군 · UniKit Engine
+
+- **UniKit UI**(이 저장소)는 React(웹)와 React Native용 컴포넌트·디자인 토큰 라이브러리예요.
+- **UniKit Engine**은 기존 bare React Native 앱을 macOS·Linux에서 WebView 없이 실행하는 **독립 제품(비웹뷰 데스크톱 런타임)**이에요 — [소개](https://unikit.ll3.kr/engine) · [문서](https://unikit.ll3.kr/docs?topic=engine) · [UniKit 포털](https://unikit.ll3.kr/).
+- UniKit UI 컴포넌트가 UniKit Engine 환경에서 호환된다고 단정하거나 보장하지 않아요. 데스크톱 런타임 지원 범위는 Engine 문서에서 별도로 확인하세요.

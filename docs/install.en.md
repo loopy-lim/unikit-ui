@@ -1,6 +1,6 @@
 # Add UniKit UI to your project
 
-[한국어](install.md) · **English**
+[Docs index (ko)](README.md) · [한국어](install.md) · **English** · [Components (ko)](components.md) · [Parity (ko)](parity.md) · [Web docs](https://ui.ll3.kr/docs)
 
 Two options: **Option 1 (npm)** is simplest; **Option 2 (source copy)** brings component source into your app like shadcn/ui. Design tokens work the same either way.
 
@@ -17,6 +17,8 @@ Props and variants: [components.md](components.md) (Korean). npm package overvie
 ```bash
 bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge
 ```
+
+Use `@unikit-bridge/ui/core` without `react-hook-form`. For form bindings install `react-hook-form` and import from `@unikit-bridge/ui/form`. The root entry still loads both for compatibility.
 
 Add the Lucide peer for your platform (the bridge wraps it; your component imports stay on primitives):
 
@@ -48,7 +50,7 @@ Example:
 ```tsx
 "use client";
 
-import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui";
+import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui/core";
 
 export default function Home() {
   return (
@@ -199,3 +201,13 @@ bun run build
 ```
 
 Pages need `"use client"` when they use stateful client components.
+
+## Next steps
+
+- Browse component props, variants, and accessibility notes in [components.md](components.md) (Korean) or the [interactive catalog](https://ui.ll3.kr/components).
+- Check shadcn `new-york-v4` differences and verification coverage in [parity.md](parity.md) (Korean).
+- See the task-based documentation entry in [docs/README.md](README.md) (Korean).
+
+### UniKit family · UniKit Engine
+
+If you are looking for a non-WebView macOS/Linux desktop runtime for existing bare React Native apps, see **UniKit Engine** ([overview](https://unikit.ll3.kr/engine) · [docs](https://unikit.ll3.kr/docs?topic=engine)) — an independent product in the UniKit family. This guide does not claim or guarantee UniKit UI compatibility with UniKit Engine.

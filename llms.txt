@@ -40,6 +40,9 @@
 
 ## 소비 방식
 
+- `react-hook-form`이 없는 앱은 `@unikit-bridge/ui/core`에서 가져와요. `Form`은 `@unikit-bridge/ui/form`에서 가져오고, 기존 루트는 두 진입점을 모두 내보내요.
+- 글 분류는 `ToggleGroup variant="line"`과 문자열 자식, 연재는 링크 안의 `ItemSequence position={1} title="시작" meta="5분"`을 사용해요. 현재 위치는 링크의 `aria-current="page"`와 행의 `current`에 함께 반영해요.
+
 - npm: React 19 + `bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge` + 플랫폼 엔진(웹 Tailwind CSS v4와 lucide-react, 네이티브 uniwind·react-native·react-strict-dom@0.0.55와 lucide-react-native). 웹의 React Strict DOM은 패키지가 미리 컴파일하므로 소비자 StyleX 설정은 필요 없어요. import는 배럴에서, 복사본이면 `@/components/unikit/<이름>`. 절차: docs/install.md.
 - 소스 복사: shadcn CLI로 레지스트리에서 add — MCP `get_install_command`가 명령을 만들어 줘요.
 

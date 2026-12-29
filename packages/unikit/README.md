@@ -81,10 +81,12 @@ React `^19` · RN `>=0.81` (CI-verified: 19.3 / 0.88.1, Expo SDK 58) · uniwind 
 
 ## Usage
 
+Use `@unikit-bridge/ui/core` without `react-hook-form`. Import `Form` and its helpers from `@unikit-bridge/ui/form` after installing that peer. The original root entry still includes both sets of exports.
+
 Wrap your app in the theme provider, then use the components — identical JSX on both platforms:
 
 ```tsx
-import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui";
+import { UnikitThemeProvider, Button, Card, CardContent } from "@unikit-bridge/ui/core";
 
 export default function App() {
   return (
@@ -98,6 +100,32 @@ export default function App() {
   );
 }
 ```
+
+### Article filters and reading order
+
+```tsx
+import { ToggleGroup, ToggleGroupItem, ItemSequence } from "@unikit-bridge/ui/core";
+
+export function ReadingList() {
+  return (
+    <>
+      <ToggleGroup type="single" variant="line" defaultValue="all" accessibilityRole="group" accessibilityLabel="Category">
+        <ToggleGroupItem value="all">All</ToggleGroupItem>
+        <ToggleGroupItem value="notes">Notes</ToggleGroupItem>
+      </ToggleGroup>
+      <ol>
+        <li>
+          <a href="/notes/parser" aria-current="page">
+            <ItemSequence position={1} title="Reading a test file" current meta="6 min" />
+          </a>
+        </li>
+      </ol>
+    </>
+  );
+}
+```
+
+`ItemSequence` handles layout only. Wrap it in a link on the web or a `Pressable` on native. Pass the displayed number as `position`; `meta` accepts a string or a custom element. Metadata stacks below the title on native and narrow web layouts.
 
 ### Theming
 

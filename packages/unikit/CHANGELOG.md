@@ -4,6 +4,14 @@
 
 ## [미게시]
 
+## [0.9.0] - 2026-12-26
+
+### 추가
+
+- `@unikit-bridge/ui/core`는 `react-hook-form` 없이 불러올 수 있어요. 폼 연동은 `/form`에서 가져와요. 기존 루트 진입점에서도 계속 두 모듈을 내보내요.
+- `Toggle`과 `ToggleGroup`에서 `variant="line"`으로 선택한 항목을 밑줄로 표시해요. `ItemSequence`는 순번, 긴 제목, 현재 위치와 메타 정보를 한 행에 배치해요.
+- `/a2ui`에 웹과 React Native에서 A2UI v1.0 메시지를 렌더링하는 프로세서와 카탈로그를 추가했어요. 기본 카탈로그는 `/a2ui/catalog-basic`, 차트와 폼 연동은 `/a2ui/optional`에서 가져와요.
+
 ### 수정
 
 - A2UI에서 렌더링 오류가 난 노드만 안내 문구로 대체해요. 내비게이션 메뉴를 열면 연결된 패널이 표시되고, 선 그래프는 실제 x 좌표 간격을 반영해요.
@@ -178,7 +186,8 @@
 - 디자인 토큰 시스템 — 라이트/다크 20키, zinc 기본 + blue/emerald/amber 프리셋 3종(WCAG 대비 ≥4.5 규칙 기반 선정).
 - shadcn 배포용 `registry.json`(아이템 10종)·`registry/` 소스, 생성(`generate:design`)·감사(`audit:design`)·소비자 검증(`check:consumer`) 스크립트.
 
-[미게시]: https://github.com/loopy-lim/unikit-ui/compare/1acd72b...HEAD
+[미게시]: https://github.com/loopy-lim/unikit-ui/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/loopy-lim/unikit-ui/compare/v0.8.0...v0.9.0
 [0.5.0]: https://github.com/loopy-lim/unikit-ui/compare/v0.4.1...1acd72b
 [0.4.1]: https://github.com/loopy-lim/unikit-ui/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/loopy-lim/unikit-ui/compare/v0.3.0...v0.4.0

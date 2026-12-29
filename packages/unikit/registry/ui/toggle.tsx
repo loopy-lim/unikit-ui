@@ -10,13 +10,14 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const toggleVariants = cva(
-  "flex flex-row items-center justify-center gap-2 rounded-md web:whitespace-nowrap web:transition-all web:outline-none web:hover:bg-muted web:focus-visible:border-ring web:focus-visible:ring-3 web:focus-visible:ring-ring/50",
+  "flex flex-row items-center justify-center gap-2 rounded-md web:whitespace-nowrap web:outline-none web:focus-visible:ring-3 web:focus-visible:ring-ring/50",
   {
     variants: {
       variant: {
-        default: "bg-transparent",
+        default: "bg-transparent web:transition-all web:hover:bg-muted web:focus-visible:border-ring",
         outline:
-          "border border-input bg-transparent web:hover:bg-accent",
+          "border border-input bg-transparent web:transition-all web:hover:bg-accent web:focus-visible:border-ring",
+        line: "min-h-11 rounded-none border-b-2 border-transparent bg-transparent web:transition-colors",
       },
       size: {
         default: "h-9 min-w-9 px-2",
@@ -36,6 +37,7 @@ const toggleTextVariants = cva("font-sans text-sm font-medium", {
     variant: {
       default: "text-foreground web:hover:text-muted-foreground",
       outline: "text-foreground web:hover:text-accent-foreground",
+      line: "text-muted-foreground web:hover:text-foreground",
     },
   },
   defaultVariants: {
@@ -77,6 +79,7 @@ const Toggle = forwardRef<BridgePressableRef, ToggleProps>(
     const isControlled = pressed !== undefined;
     const isPressed = isControlled ? pressed : uncontrolled;
     const resolvedSize = size ?? "default";
+    const line = variant === "line";
 
     const handlePress = () => {
       const next = !isPressed;
@@ -96,20 +99,18 @@ const Toggle = forwardRef<BridgePressableRef, ToggleProps>(
         className={cn(
           toggleVariants({ variant, size }),
 
-          isPressed && "bg-accent",
+          line && "min-w-11",
+          isPressed && (line ? "border-primary" : "bg-accent"),
           disabled && "web:pointer-events-none opacity-50",
           className,
         )}
         {...props}
       >
-        {
-
-                                                               }
         {typeof children === "string" || typeof children === "number" ? (
           <Text
             className={cn(
               toggleTextVariants({ variant }),
-              isPressed && "text-accent-foreground",
+              isPressed && (line ? "text-primary web:hover:text-primary" : "text-accent-foreground"),
             )}
           >
             {children}

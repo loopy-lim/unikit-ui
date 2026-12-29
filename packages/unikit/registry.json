@@ -583,7 +583,7 @@
       "name": "toggle",
       "type": "registry:ui",
       "title": "Toggle",
-      "description": "눌림 유지 버튼 — pressed 상태(aria-pressed), default/outline 변형 × default/sm/lg 크기. toggle-group의 기본 부품.",
+      "description": "눌림 유지 버튼 — pressed 상태(aria-pressed), default/outline/line 변형 × default/sm/lg 크기. line은 선택한 항목에 밑줄을 표시해요.",
       "registryDependencies": [
         "utils"
       ],
@@ -606,7 +606,7 @@
       "name": "toggle-group",
       "type": "registry:ui",
       "title": "ToggleGroup",
-      "description": "토글 그룹 — single/multiple 선택 모드(shadcn API 준수), context로 Toggle 재사용, 그룹 disabled 일괄 전파.",
+      "description": "토글 그룹 — single/multiple 선택 모드, default/outline/line 변형, 그룹 disabled 일괄 전파.",
       "registryDependencies": [
         "utils",
         "toggle"
@@ -1020,7 +1020,7 @@
       "name": "item",
       "type": "registry:ui",
       "title": "Item",
-      "description": "리스트 아이템 카드 — media·내용·행동·구분·머리/바닥 10종, variant(default/outline/muted) × size(default/sm).",
+      "description": "리스트 아이템 카드 — media·내용·행동·구분·머리/바닥과 번호·현재 위치·긴 제목·메타를 담는 ItemSequence. Item은 variant(default/outline/muted) × size(default/sm).",
       "registryDependencies": [
         "utils"
       ],

@@ -117,6 +117,8 @@ export {
   ItemContent,
   ItemActions,
   ItemGroup,
+  ItemSequence,
+  type ItemSequenceProps,
   ItemSeparator,
   ItemTitle,
   ItemDescription,

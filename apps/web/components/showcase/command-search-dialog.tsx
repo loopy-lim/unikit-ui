@@ -20,11 +20,15 @@ import { CATEGORY_LABEL, catalog } from "./catalog";
 import { PRESET_META, useSiteTheme, type SiteThemePreset } from "../site/site-theme";
 
 const BLOCK_ITEMS = [
+  { href: "/docs", label: "문서 · 설치 가이드", keywords: ["docs", "install", "guide", "setup", "문서", "설치"] },
+  { href: "/docs#setup", label: "스타일 · 25종 토큰 설정", keywords: ["css", "theme", "tokens", "tailwind", "uniwind", "토큰"] },
+  { href: "/docs#parity", label: "호환 범위와 검증 기준", keywords: ["parity", "shadcn", "compatibility", "호환"] },
   { href: "/components", label: "전체 컴포넌트 목록", keywords: ["components", "catalog"] },
   { href: "/blocks", label: "Blocks 목록", keywords: ["blocks", "templates"] },
   { href: "/blocks/assistant", label: "AI 어시스턴트 블록", keywords: ["assistant", "chat", "ai"] },
   { href: "/blocks/login", label: "로그인 블록", keywords: ["login", "auth"] },
   { href: "/blocks/dashboard", label: "대시보드 블록", keywords: ["dashboard", "chart", "sidebar"] },
+  { href: "/a2ui", label: "A2UI 렌더러 데모", keywords: ["a2ui", "agent", "renderer"] },
 ] as const;
 
 export default function CommandSearch({

@@ -1,5 +1,7 @@
 # shadcn과 UniKit의 호환 범위
 
+[문서 홈](README.md) · [설치 가이드](install.md) · [컴포넌트 사용법](components.md) · [Expo Go 실물 확인](expo-go.md)
+
 비교 기준은 저장소에 보존한 [`new-york-v4` 소스](../shadcn-ref/ui)예요. 체크섬은 [계약 파일](../fixtures/parity/contract.json)에 고정해요. 최신 shadcn 카탈로그 전체나 Base UI 등 다른 구현을 지원한다는 뜻은 아니에요. 기준본 61종의 값 export 이름을 공개 패키지와 레지스트리 양쪽에서 전수 검사해요. npm과 레지스트리 복사는 별개의 배포 경로예요.
 
 ## 무엇을 같게 만들어요?
@@ -27,6 +29,8 @@ UniKit이 가져오는 디자인 언어는 한 가지 색 팔레트가 아니에
 | Accordion, Collapsible, Tabs, Breadcrumb, Pagination, ScrollArea, Resizable, Sidebar, Carousel, Direction, Table | 현재 위치·선택, 읽기 순서, 좁은 폭에서의 분리와 탐색, 드래그 대체 | Sidebar 액션은 웹 hover/키보드 초점에서 보이고 터치는 항상 보여요. Carousel은 ScrollView/scroll-snap으로 대체하며 Embla의 `opts`·`plugins`는 미지원이에요. 데스크톱의 호버·쿠키·컨테이너 쿼리 동작을 그대로 보장하지 않아요. |
 | Calendar, Chart, Sonner | 날짜 상태, 범주·수치·단위, 토스트 레벨과 비모달 피드백 | Calendar는 같은 날짜 버튼을 `CalendarDayButton`으로 내보내요. DayPicker의 전체 확장 API, Recharts JSX·`ChartStyle`의 CSS 생성 동작, 원본 Sonner의 전체 옵션은 보장하지 않아요. 차트는 `@unikit-bridge/ui/chart`에서 선언형 API와 저수준 도형을 모두 제공해요. |
 | Attachment, Bubble, Marker, Message, MessageScroller | 작성자·상태·메시지 순서와 스크롤 위치, 긴 문장·복수 첨부 처리 | 대화 패턴의 이름과 역할은 대응해요. 확대·긴 첨부명·읽기 순서는 대표 흐름 밖에서 미검증이에요. 별도 Editor 엔진과 EditorToolbar는 이 비교의 upstream 항목이 아니에요. |
+
+`Toggle`의 `variant="line"`은 UniKit 확장이에요. 원본 `default`·`outline`과 크기 기본값은 유지하고 분류를 선택할 때 배경 대신 밑줄을 표시해요. `ToggleGroup`도 같은 변형을 받아요.
 
 ## 검증 방법
 

@@ -5,6 +5,7 @@
   --site-grid: rgba(24, 24, 27, 0.05);
   --site-wash: rgba(24, 24, 27, 0.05);
   --site-grid-size: 64px;
+  --site-blue: #3056f5;
   /* 차트 팔레트(--chart-1..5)는 2026-11-28 토큰 편입 이후 globals.css의
    * generate:design 블록(zinc 기본)과 프리셋 스위처의 인라인 주입이 소유한다.
    * 여기 마케팅 표면에는 정의하지 않는다(이중 정의 금지). */
@@ -13,6 +14,11 @@
 .dark {
   --site-grid: rgba(250, 250, 250, 0.045);
   --site-wash: rgba(250, 250, 250, 0.04);
+  --site-blue: #90acff;
+}
+
+.site-ink-blue {
+  color: var(--site-blue);
 }
 
 .site-body {

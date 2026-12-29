@@ -101,6 +101,34 @@ export default function ShowcaseIndexPage() {
           <Badge variant="secondary">{ALL_GROUPS.length}개 카테고리</Badge>
           <Badge variant="secondary">웹 · React Native 동일 소스</Badge>
         </View>
+        <View className="flex flex-row flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/80 pt-4 text-sm">
+          <Link
+            href="/docs#install"
+            className="site-focusable site-ink-blue font-medium hover:underline"
+          >
+            설치·스타일 가이드 →
+          </Link>
+          <Link
+            href="/blocks"
+            className="site-focusable text-muted-foreground transition-colors hover:text-foreground hover:underline"
+          >
+            화면 블록 3종 →
+          </Link>
+          <Link
+            href="/a2ui"
+            className="site-focusable text-muted-foreground transition-colors hover:text-foreground hover:underline"
+          >
+            A2UI 데모 →
+          </Link>
+          <a
+            href="/r/registry.json"
+            target="_blank"
+            rel="noreferrer"
+            className="site-focusable text-muted-foreground transition-colors hover:text-foreground hover:underline"
+          >
+            registry.json ↗
+          </a>
+        </View>
       </View>
 
       {/* 검색 + 카테고리 필터 바 — 헤더(backdrop-blur) 바로 아래 고정.

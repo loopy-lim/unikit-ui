@@ -1,4 +1,4 @@
-import { forwardRef } from "react";
+import { forwardRef, type ReactNode } from "react";
 import {
   Text,
   View,
@@ -193,8 +193,49 @@ const ItemFooter = forwardRef<BridgeViewRef, ItemFooterProps>(
 );
 ItemFooter.displayName = "ItemFooter";
 
+export type ItemSequenceProps = Omit<ItemProps, "children" | "size" | "variant"> & {
+  position: number;
+  title: string;
+  current?: boolean;
+  meta?: ReactNode;
+};
+
+const ItemSequence = forwardRef<BridgeViewRef, ItemSequenceProps>(
+  ({ position, title, current = false, meta, className, ...props }, ref) => (
+    <Item
+      ref={ref}
+      className={cn("min-h-12 flex-nowrap gap-3 rounded-none border-0 px-0 py-2", className)}
+      {...props}
+    >
+      <ItemMedia
+        className={cn(
+          "size-7 rounded-full border",
+          current ? "border-primary bg-primary" : "border-border bg-background",
+        )}
+      >
+        <Text className={cn("font-mono text-xs", current ? "text-primary-foreground" : "text-muted-foreground")}>
+          {position}
+        </Text>
+      </ItemMedia>
+      <ItemContent className="web:sm:flex-row web:sm:items-center web:sm:gap-3">
+        <ItemTitle className={cn(
+          "min-w-0 w-auto leading-normal web:break-keep web:wrap-anywhere web:text-balance web:sm:flex-1",
+          current && "font-semibold text-primary",
+        )}>
+          {title}
+        </ItemTitle>
+        {typeof meta === "string" || typeof meta === "number" ? (
+          <Text className="font-sans text-xs text-muted-foreground web:tabular-nums">{meta}</Text>
+        ) : meta}
+      </ItemContent>
+    </Item>
+  ),
+);
+ItemSequence.displayName = "ItemSequence";
+
 export {
   Item,
+  ItemSequence,
   ItemMedia,
   ItemContent,
   ItemActions,
