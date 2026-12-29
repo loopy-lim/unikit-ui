@@ -200,8 +200,18 @@ jobs:
                ! grep -Fq 'XCTDaemonErrorDomain Code=19 "Failed call to AXDisableAccessibilityOnTermination: kAXErrorCannotComplete"' "${logs[0]}"; then
               exit "$status"
             fi
-            echo '::warning::XCTest accessibility initialization failed before the flows started; restarting Maestro once'
+            echo '::warning::XCTest accessibility initialization failed before the flows started; rebooting the disposable iPhone once'
             mv "$out/parity" "$out/failed-driver"
+            report_services() {
+              echo "Simulator services $1 reboot:"
+              xcrun simctl spawn "$DISPOSABLE_UDID" launchctl list |
+                awk '$3 ~ /^com[.]apple[.](accessibility[.]|testmanagerd$|SpringBoard$|backboardd$)/ { print $1, $2, $3 }' ||
+                echo '::warning::Simulator service status unavailable'
+            }
+            report_services before
+            xcrun simctl shutdown "$DISPOSABLE_UDID"
+            xcrun simctl bootstatus "$DISPOSABLE_UDID" -b
+            report_services after
             run_parity
           }
 
