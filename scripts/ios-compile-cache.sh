@@ -16,6 +16,24 @@ mounted() {
     [[ -n "$device" && -n "$parent" && "$device" != "$parent" ]]
 }
 
+attach_cache() {
+  mkdir -p "$volume" &&
+    hdiutil attach -quiet -nobrowse -noautoopen -mountpoint "$volume" "$image" &&
+    mounted
+}
+
+grow_restored_cache() {
+  local archive
+  [[ -d "$cas" ]] && has_space 8000000000 || return 1
+  for archive in "$RUNNER_TEMP"/*/cache.tgz "$RUNNER_TEMP"/*/cache.tzst; do
+    [[ ! -e "$archive" ]] || return 1
+  done
+  hdiutil detach -quiet "$volume" &&
+    hdiutil resize -size 7000m "$image" &&
+    attach_cache && [[ -d "$cas" && ! -L "$cas" ]] &&
+    df -Pk "$volume" | awk 'NR == 2 && $2 >= 6500000 { grown=1 } END { exit !grown }'
+}
+
 case "$1" in
   prepare)
     if ! has_space 8000000000; then
@@ -31,8 +49,7 @@ case "$1" in
     echo 'prepared=true' >> "$GITHUB_OUTPUT"
     # Leave room under 8 GB for the simultaneous actions/cache tarball in RUNNER_TEMP.
     hdiutil create -quiet -size 3700m -type SPARSE -fs APFS -volname UniKitCompile "$image"
-    hdiutil attach -quiet -nobrowse -noautoopen -mountpoint "$volume" "$image"
-    mounted || exit 1
+    attach_cache
     toolchain=$(xcodebuild -version | awk '/Build version/ { print $3 }')
     [[ $toolchain =~ ^[a-zA-Z0-9]+$ ]] || exit 1
     echo "toolchain=$toolchain" >> "$GITHUB_OUTPUT"
@@ -43,6 +60,11 @@ case "$1" in
        [[ -L "$cas" || ( -e "$cas" && ${CACHE_HIT:-} != true ) ]]; then
       exec xcodebuild "$@"
     fi
+    if [[ ${CACHE_HIT:-} == true ]] && ! grow_restored_cache; then
+      echo '::warning::Cannot expand the restored compiler cache safely; building without it'
+      exec xcodebuild "$@"
+    fi
+    df -Pk "$volume" || true
     marker=$(mktemp "$RUNNER_TEMP/ios-cache-error.XXXXXX") || exec xcodebuild "$@"
     xcodebuild "$@" COMPILATION_CACHE_ENABLE_CACHING=YES \
       COMPILATION_CACHE_CAS_PATH="$cas" COMPILATION_CACHE_LIMIT_SIZE=3000000000 \
@@ -50,18 +72,23 @@ case "$1" in
       CLANG_ENABLE_PREFIX_MAPPING=YES CLANG_ENABLE_PROJECT_PREFIX_MAPPING=YES 2>&1 |
       awk -v marker="$marker" '{
         print
-        if (!seen && tolower($0) ~ /error:.*(compilation cache|[[:space:]]cas[ :]|[.]ios-compile-cache\/)/) {
-          print 1 > marker
-          seen=1
-        }
+        if (tolower($0) ~ /error:.*(compilation cache|[[:space:]]cas[ :]|[.]ios-compile-cache\/)/) casError=1
+        if (frontend && /\/clang -cc1 / && / -fcas-path .*\.ios-compile-cache\/cas\//) casCrash=1
+        frontend=($0 == "Failed frontend command:")
+      }
+      END {
+        if (casError) print "cache" > marker
+        else if (casCrash) print "frontend" > marker
       }' || {
         status=${PIPESTATUS[0]}
-        if [[ $status == 0 || ! -s "$marker" ]]; then
-          exit "$status"
+        [[ $status == 65 && -s "$marker" ]] || exit "$status"
+        if [[ $(<"$marker") == frontend ]]; then
+          df -Pk "$volume" | awk 'NR == 2 && $4 ~ /^[0-9]+$/ && $4 < 65536 { full=1 } END { exit !full }' || exit "$status"
         fi
         echo '::warning::Compiler cache unavailable; building without it'
         exec xcodebuild "$@" COMPILATION_CACHE_ENABLE_CACHING=NO
       }
+    df -Pk "$volume" || true
     if [[ ${CACHE_HIT:-} != true && -d "$cas" && ! -L "$cas" ]] && has_space 4000000000 &&
        find "$cas" -exec stat -f '%HT %z' {} + |
          awk '/^Regular File / { bytes+=$NF; count++ } !/^(Directory|Regular File) / { bad=1 }
