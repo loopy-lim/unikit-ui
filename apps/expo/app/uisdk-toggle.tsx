@@ -1,15 +1,3 @@
-// 층2 파트 렌더러 참조 화면 — 이슈 #17 스파이크에서 «다 go» 로드맵 M1으로
-// graduate: 렌더러 코어는 패키지 진입점 @unikit-bridge/ui/behaviors/
-// ui-sdk-renderer(useSdkPrimitive·useSdkPart)로 제품화됐고, 이 화면은 그
-// 기기 실증 참조 소비자예요.
-//
-// 시연하는 것:
-// 1. @ui-sdk/core 프리미티브 팩토리(toggle·checkbox — 51종 중 상태기계+press
-//    1유형)를 «그대로» 넘기면 수명·구독·DOM 속성 번역이 진입점이 담당한다.
-// 2. checkbox는 root+indicator 두 슬롯 — 같은 훅으로 슬롯별 파트를 얻는다.
-// 3. 좁은 구독(출력 기반 축소)·합성 이벤트(press)·MutationObserver 마스킹은
-//    진입점 내부 계약(동일 파일 머리 주석 참조).
-//
 // 원 스파이크의 실측 기록(요소 멤버 3개·렌더러 계약 방어 2·followId
 // 마스킹)은 docs/sdd/issue-17-layer2-rn-renderer-spike.md에 그대로 남아요.
 // keydown/keyup(Space/Enter 활성화)은 하드웨어 키보드 전용이라 이 화면은

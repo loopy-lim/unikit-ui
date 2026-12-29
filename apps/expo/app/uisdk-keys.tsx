@@ -43,7 +43,6 @@ export default function UisdkKeys() {
   }, []);
 
   const handleKeyDown = useCallback((event: BridgeKeyEvent) => {
-    // 실측 이벤트 모양과 ui-sdk 헬퍼 통과 판정을 로그로 남긴다.
     const flags = [
       event.ctrlKey ? "c1" : "c0",
       event.altKey ? "a1" : "a0",
@@ -104,7 +103,6 @@ export default function UisdkKeys() {
         </Text>
       </Pressable>
 
-      {/* 메뉴 카드 패턴 — 조상 View onKeyDown이 자손 포커스 시 키를 받는다 */}
       <View
         onKeyDown={handleKeyDown}
         className="rounded-2xl border border-border bg-card p-2 gap-1"
@@ -118,7 +116,6 @@ export default function UisdkKeys() {
             focusable
             onKeyDown={
               (event) => {
-                // 대상(포커스된 뷰 자신) 레벨 수신 대조 — 조상 버블링과 구분한다.
                 setLog((prev) =>
                   [`[item] key="${event.key}" (대상 레벨)`, ...prev].slice(0, 6),
                 );

@@ -1,16 +1,3 @@
-// 스파이크 화면 — Vercel UI SDK 순수 로직의 Metro 번들·RN 런타임 실증용.
-// docs/sdd/100 §7 증거. 검증 후 제거해도 좋아요.
-//
-// 시험하는 것:
-// 1. `@unikit-bridge/ui/behaviors/ui-sdk` 진입점(사이클 101 P1) — 서브패스
-//    exports 해석·선택 peer(@ui-sdk/core)가 Metro(RN 번들러)를 통과하는가.
-// 2. toSdkKeyEvent 래퍼 — 브리지 BridgeKeyEvent 모양({key, preventDefault})을
-//    ui-sdk 이벤트 모양으로 바꿔 계산하는가(캐스팅 없이 타입으로 성립).
-// 3. 순수 로직 헬퍼가 RN 런타임(에뮬레이터)에서 실제 계산하는가.
-// 4. shiftKey 전달(이슈 #13) — 시프트 조합(선택 엔진 범위 선택 등)이
-//    래퍼를 통과하는가. shift+글자는 여전히 타입어헤드(게이트는
-//    ctrl·meta·alt만 본다)임도 함께 확인.
-//
 // 계약 메모(실측): isTypeaheadKey는 문자열이 아니라 DOM 이벤트 모양
 // ({key, ctrlKey, metaKey, altKey})을 받아요 — P1 진입점의 toSdkKeyEvent가
 // 그 변환을 맡아요(브리지 이벤트에는 수정자가 선택 멤버라 없으면 false).
