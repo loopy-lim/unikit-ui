@@ -38,6 +38,9 @@ jobs:
       - name: 단위 테스트
         run: bun run test
 
+      - name: iOS compiler cache contract
+        run: bash scripts/ios-compile-cache.test.sh
+
       - name: 타입 검사 (패키지·웹·엑스포·모바일·데스크톱)
         run: bun run typecheck
 
