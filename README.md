@@ -1,10 +1,8 @@
-# UniKit UI
-
-**English** · [한국어](README.ko.md)
-
 <p align="center">
-  <img src="branding/banner-readme.png" alt="UniKit UI — One import. Web and native." width="800" />
+  <a href="https://ui.ll3.kr"><img src="branding/unikit-ui.svg" alt="UniKit UI — Web + React Native" width="100%" /></a>
 </p>
+
+**English** · [한국어](README.ko.md) · [Docs](https://ui.ll3.kr/docs) · [Components](https://ui.ll3.kr/components)
 
 > "I want one import that looks the same on React and React Native, like HeroUI.
 > The shape should be like shad/cn." — original request
@@ -40,7 +38,8 @@ cd apps/web && bun run dev -p 3000
 
 | Path | What |
 |---|---|
-| <http://localhost:3000/> | Landing |
+| <http://localhost:3000/> | Landing (live example first) |
+| <http://localhost:3000/docs> | Docs & install hub |
 | <http://localhost:3000/components> | Component catalog |
 | <http://localhost:3000/components/button> | Component docs example |
 | <http://localhost:3000/blocks> | Blocks (composed screens) |
@@ -135,7 +134,6 @@ unikit-ui/
 ├── apps/web/            # Next.js demo (landing · /components · /blocks · /r/)
 ├── packages/unikit/     # @unikit-bridge/ui (src + registry + registry.json)
 ├── packages/a2ui/       # @unikit-bridge/a2ui (private shared UI contract)
-├── experiments/nsh-settings/  # NSH and OTA verification example
 ├── docs/                # Guides · install · roadmap · SDD
 ├── shadcn-ref/          # Upstream reference (do not edit)
 └── AGENTS.md            # Agent / contributor rules
@@ -147,14 +145,14 @@ Both demos render the same screens via `@unikit-bridge/ui`.
 
 | Doc | Contents |
 |---|---|
+| [docs/README.md](docs/README.md) | Task-based documentation entry (Korean) |
 | [README.ko.md](README.ko.md) | Quick start (Korean) |
 | [docs/install.en.md](docs/install.en.md) | Consumer install (English) |
 | [docs/install.md](docs/install.md) | Consumer install (Korean) |
 | [docs/components.md](docs/components.md) | Props · variants · a11y (Korean) |
 | [docs/roadmap-components.md](docs/roadmap-components.md) | Port history · gaps · landscape (Korean) |
 | [packages/unikit/README.md](packages/unikit/README.md) | npm package docs (English) |
-| [Native Shell](packages/unikit/README.md#native-shell-nsh) | React-free `@unikit-bridge/ui/nsh` entry, examples and compatibility notes for 62 components |
-| [packages/a2ui/README.md](packages/a2ui/README.md) | Shared A2UI example for React Web and NSH (Korean) |
+| [packages/a2ui/README.md](packages/a2ui/README.md) | Shared A2UI example and screen contracts (Korean) |
 | [packages/unikit/docs/tokens.md](packages/unikit/docs/tokens.md) | Token catalog (generated) |
 | [llms.txt](llms.txt) | Summary for AI tools |
 | [AGENTS.md](AGENTS.md) | Contribute · verify · port rules |
@@ -165,3 +163,9 @@ Both demos render the same screens via `@unikit-bridge/ui`.
 - **A2UI** — media components (`Video` · `AudioPlayer`) render content without captions or transport controls; `Chart` covers `line` · `bars` only; `Calendar` exposes single-date ISO selection. Function-valued props serialize poorly, so catalog contracts replace them with value bindings + actions. Details in [docs/roadmap-components.md](docs/roadmap-components.md) «A2UI 렌더러».
 - **Compatibility and unsupported behaviors** — see [docs/parity.md](docs/parity.md) for platform fallbacks and verification coverage, and [docs/roadmap-components.md](docs/roadmap-components.md) for port history and remaining gaps.
 - **Icon peers** — web `lucide-react`, native `lucide-react-native` (bridged). Components never import Lucide directly.
+
+## UniKit family · UniKit Engine
+
+- **UniKit UI** (this repo) is a React (web) and React Native UI component and token library.
+- **UniKit Engine** is an **independent product**: a non-WebView macOS/Linux desktop runtime for existing bare React Native apps — [overview](https://unikit.ll3.kr/engine) · [docs](https://unikit.ll3.kr/docs?topic=engine) · [UniKit portal](https://unikit.ll3.kr/).
+- UniKit UI does not claim or guarantee compatibility with UniKit Engine; check the Engine docs separately for runtime support.

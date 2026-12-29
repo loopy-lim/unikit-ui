@@ -4,8 +4,8 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { memo, useEffect, useState, type ReactNode } from "react";
-import { Menu } from "lucide-react";
+import { memo, useEffect, type ReactNode } from "react";
+import { ArrowUpRight, Menu } from "lucide-react";
 import {
   Button,
   Sheet,
@@ -18,6 +18,11 @@ import {
 import { Text, View } from "@unikit-bridge/ui/primitives";
 
 import { SiteBrand } from "../site/brand";
+import {
+  UNIKIT_ENGINE_DOCS_URL,
+  UNIKIT_ENGINE_URL,
+  UNIKIT_GITHUB_URL,
+} from "../site/site-footer";
 import { ThemeCustomizer } from "../site/site-theme";
 import { catalogByCategory } from "./catalog";
 import { CommandSearchTrigger } from "./command-search";
@@ -35,12 +40,13 @@ export function DocsMain({ children }: { children: ReactNode }) {
 export function DocsHeader({ children }: { children: ReactNode }) {
   const { colorScheme, toggleColorScheme } = useUnikitTheme();
   const pathname = usePathname();
+  const onDocs = pathname.startsWith("/docs");
   const onComponents = pathname.startsWith("/components");
   const onBlocks = pathname.startsWith("/blocks");
 
   function navLinkClass(active: boolean) {
     return active
-      ? "site-focusable font-sans text-sm font-medium text-foreground"
+      ? "site-focusable site-ink-blue font-sans text-sm font-semibold"
       : "site-focusable font-sans text-sm text-muted-foreground transition-colors hover:text-foreground";
   }
 
@@ -59,6 +65,9 @@ export function DocsHeader({ children }: { children: ReactNode }) {
             <Link href="/" className={navLinkClass(pathname === "/")}>
               소개
             </Link>
+            <Link href="/docs" className={navLinkClass(onDocs)}>
+              문서
+            </Link>
             <Link href="/components" className={navLinkClass(onComponents)}>
               Components
             </Link>
@@ -71,7 +80,7 @@ export function DocsHeader({ children }: { children: ReactNode }) {
           <CommandSearchTrigger />
           <ThemeCustomizer />
           <a
-            href="https://github.com/loopy-lim/unikit-ui"
+            href={UNIKIT_GITHUB_URL}
             aria-label="GitHub (새 창에서 열림)"
             className="site-focusable hidden font-sans text-sm text-muted-foreground transition-colors hover:text-foreground lg:inline"
             rel="noreferrer"
@@ -95,7 +104,7 @@ export function DocsHeader({ children }: { children: ReactNode }) {
 
 export function docsNavLinkClass(active: boolean) {
   return active
-    ? "site-focusable site-nav-link block rounded-md bg-muted px-3 py-2 font-sans text-sm font-medium text-foreground"
+    ? "site-focusable site-nav-link site-ink-blue block rounded-md bg-muted px-3 py-2 font-sans text-sm font-semibold"
     : "site-focusable site-nav-link block rounded-md px-3 py-2 font-sans text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground";
 }
 
@@ -111,6 +120,34 @@ export const DocsNavGroups = memo(function DocsNavGroups({
 }) {
   return (
     <>
+      <View className="mb-5 border-b border-border/80 pb-4">
+        <Text className="mb-2 px-3 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+          시작 · 가이드
+        </Text>
+        <View className="space-y-0.5">
+          <Link
+            href="/docs"
+            onClick={onNavigate}
+            className={docsNavLinkClass(pathname === "/docs")}
+          >
+            문서 홈 · 설치
+          </Link>
+          <Link
+            href="/docs#setup"
+            onClick={onNavigate}
+            className={docsNavLinkClass(false)}
+          >
+            스타일 · 토큰
+          </Link>
+          <Link
+            href="/docs#parity"
+            onClick={onNavigate}
+            className={docsNavLinkClass(false)}
+          >
+            호환 범위
+          </Link>
+        </View>
+      </View>
       {showAllLink ? (
         <Link
           href="/components"
@@ -142,6 +179,33 @@ export const DocsNavGroups = memo(function DocsNavGroups({
           </View>
         </View>
       ))}
+      <View className="mt-4 border-t border-border/80 pt-4">
+        <Text className="mb-2 px-3 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+          UniKit 제품군
+        </Text>
+        <View className="space-y-0.5">
+          <a
+            href={UNIKIT_ENGINE_URL}
+            target="_blank"
+            rel="noreferrer"
+            onClick={onNavigate}
+            className="site-focusable site-nav-link flex flex-row items-center justify-between rounded-md px-3 py-2 font-sans text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+          >
+            <span>UniKit Engine</span>
+            <ArrowUpRight className="size-3.5 shrink-0" />
+          </a>
+          <a
+            href={UNIKIT_ENGINE_DOCS_URL}
+            target="_blank"
+            rel="noreferrer"
+            onClick={onNavigate}
+            className="site-focusable site-nav-link flex flex-row items-center justify-between rounded-md px-3 py-2 font-sans text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+          >
+            <span>Engine 문서</span>
+            <ArrowUpRight className="size-3.5 shrink-0" />
+          </a>
+        </View>
+      </View>
     </>
   );
 });
@@ -157,9 +221,7 @@ export function DocsSidebar() {
   );
 }
 
-/** 모바일(<md) 목차 드로어 — 패키지 Sheet(side="left"). 포털·백드롭·ESC·스크롤
- *  잠금·포커스 복귀는 ModalOverlay가 제공. 제목 행은 고정하고 목록만 스크롤해야
- *  내장 X 닫기 버튼(카드 우상단 absolute)이 스크롤에 따라가지 않는다. */
+/** 모바일(<md) 목차 드로어 — 패키지 Sheet(side="left"). */
 export function DocsMobileNav({
   open,
   onOpenChange,
@@ -169,7 +231,6 @@ export function DocsMobileNav({
 }) {
   const pathname = usePathname();
 
-  // 열림 시 현재 문서 링크를 목록 가운데로 끌어온다.
   useEffect(() => {
     if (!open) return;
     const raf = window.requestAnimationFrame(() => {
@@ -181,11 +242,8 @@ export function DocsMobileNav({
   }, [open, pathname]);
 
   return (
-    // Sheet 루트는 항상 View 래퍼를 렌더 — 트리거만 숨기면 빈 플렉스 아이템이
-    // 남아 간격이 밀린다. 래퍼째 md:hidden(드로어 본문은 포털이라 영향 없음).
     <Sheet open={open} onOpenChange={onOpenChange} className="md:hidden">
       <SheetTrigger
-        /* 제어형 — 트리거는 열기만 가능. 라벨은 고정, 상태는 aria-expanded */
         accessibilityLabel="목차 열기"
         className="site-focusable flex size-9 shrink-0 items-center justify-center rounded-md text-foreground web:hover:bg-muted md:hidden"
       >
@@ -199,8 +257,10 @@ export function DocsMobileNav({
           {(
             [
               ["/", "소개"],
+              ["/docs", "문서"],
               ["/components", "Components"],
               ["/blocks", "Blocks"],
+              ["/a2ui", "A2UI"],
             ] as const
           ).map(([href, label]) => (
             <Link
@@ -213,7 +273,7 @@ export function DocsMobileNav({
             </Link>
           ))}
           <a
-            href="https://github.com/loopy-lim/unikit-ui"
+            href={UNIKIT_GITHUB_URL}
             aria-label="GitHub (새 창에서 열림)"
             onClick={() => onOpenChange(false)}
             className={docsNavLinkClass(false)}

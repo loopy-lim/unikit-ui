@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ArrowRight, Bell, BellOff, Check, CodeXml, Copy, Moon, Sun } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Bell, BellOff, CodeXml, Moon, Sun } from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
@@ -21,11 +21,20 @@ import {
 } from "@unikit-bridge/ui";
 import { FamilyHeader } from "./family-header";
 import { SiteBrand } from "./brand";
-import { Hero } from "./hero";
+import { HeroHeader } from "./hero";
 import { ThemeCustomizer } from "./site-theme";
+import {
+  SiteFooter,
+  UNIKIT_ENGINE_URL,
+  UNIKIT_GITHUB_URL,
+} from "./site-footer";
+import {
+  CopyButton,
+  FamilySection,
+  InstallSection,
+  TaskGuideSection,
+} from "./landing-sections";
 import { CommandSearchTrigger } from "../showcase/command-search";
-
-const github = "https://github.com/loopy-lim/unikit-ui";
 
 function SiteNav() {
   const { colorScheme, toggleColorScheme } = useUnikitTheme();
@@ -33,12 +42,13 @@ function SiteNav() {
     <FamilyHeader
       brand={<SiteBrand />}
       links={[
-        { href: "#preview", label: "라이브 데모" },
-        { href: "#install", label: "설치" },
+        { href: "/docs", label: "문서" },
         { href: "/components", label: "컴포넌트" },
         { href: "/blocks", label: "화면 블록" },
+        { href: "#install", label: "설치" },
+        { href: UNIKIT_ENGINE_URL, label: "Engine", external: true },
       ]}
-      github={github}
+      github={UNIKIT_GITHUB_URL}
       mobileTools={<ThemeCustomizer />}
     >
       <CommandSearchTrigger />
@@ -52,67 +62,13 @@ function SiteNav() {
         accessibilityLabel="색 테마 전환"
         className="site-focusable"
       >
-        {colorScheme === "light" ? <Moon size={17} aria-hidden /> : <Sun size={17} aria-hidden />}
+        {colorScheme === "light" ? (
+          <Moon size={17} aria-hidden />
+        ) : (
+          <Sun size={17} aria-hidden />
+        )}
       </Button>
     </FamilyHeader>
-  );
-}
-
-const installOptions = {
-  npm: "bun add @unikit-bridge/ui class-variance-authority clsx tailwind-merge",
-  shadcn: "bunx shadcn@latest add https://ui.ll3.kr/r/input.json https://ui.ll3.kr/r/tabs.json https://ui.ll3.kr/r/avatar.json https://ui.ll3.kr/r/switch.json",
-};
-
-function CopyButton({ text, label }: { text: string; label: string }) {
-  const [status, setStatus] = useState("");
-  useEffect(() => {
-    if (!status) return;
-    const timer = window.setTimeout(() => setStatus(""), 2500);
-    return () => window.clearTimeout(timer);
-  }, [status]);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setStatus("복사됨");
-    } catch {
-      setStatus("클립보드 권한을 확인하세요.");
-    }
-  }
-  return (
-    <button type="button" onClick={copy} className="site-focusable copy-example" aria-label={label}>
-      {status === "복사됨" ? <Check size={17} /> : <Copy size={17} />}
-      <span role="status">{status}</span>
-    </button>
-  );
-}
-
-function InstallSection() {
-  return (
-    <section id="install" tabIndex={-1} aria-labelledby="install-title">
-      <div className="install-layout">
-        <div>
-          <h2 id="install-title">프로젝트에 추가하기</h2>
-          <p>패키지 설치 후 복사한 TeamSettings.tsx를 추가하세요. 개별 컴포넌트 소스는 shadcn CLI로 가져올 수 있어요.</p>
-          <a className="site-focusable install-guide" href="https://github.com/loopy-lim/unikit-ui/blob/main/docs/install.md">
-            테마와 스타일 설정 <ArrowRight aria-hidden size={16} />
-          </a>
-        </div>
-        <Tabs defaultValue="npm">
-          <TabsList>
-            <TabsTrigger value="npm">패키지 설치</TabsTrigger>
-            <TabsTrigger value="shadcn">shadcn CLI</TabsTrigger>
-          </TabsList>
-          {Object.entries(installOptions).map(([id, command]) => (
-            <TabsContent key={id} value={id}>
-              <div className="install-command">
-                <pre className="site-mono"><code>{command}</code></pre>
-                <CopyButton text={command} label="명령어 복사" />
-              </div>
-            </TabsContent>
-          ))}
-        </Tabs>
-      </div>
-    </section>
   );
 }
 
@@ -165,12 +121,19 @@ function TeamCode({ team, notifications, tab }: TeamSettings) {
   return (
     <div className="play-source site-mono">
       <div className="play-file">
-        <CodeXml size={18} aria-hidden />
-        TeamSettings.tsx
-        <CopyButton key={source} text={source} label="TeamSettings.tsx 전체 코드 복사" />
+        <CodeXml size={17} aria-hidden />
+        <span>TeamSettings.tsx</span>
+        <CopyButton
+          key={source}
+          text={source}
+          label="TeamSettings.tsx 전체 코드 복사"
+        />
       </div>
       <pre>
         <code>
+          <span className="token-muted">
+            {'import { Tabs, Input, AvatarGroup, Switch } from "@unikit-bridge/ui/core";\n\n'}
+          </span>
           {"<"}
           <span className="token-tag">Tabs</span>
           {" value="}
@@ -206,111 +169,110 @@ function TeamCode({ team, notifications, tab }: TeamSettings) {
   );
 }
 
-function TeaserSection({
-  notifications,
-  onChange,
-}: {
-  notifications: boolean;
-  onChange: (checked: boolean) => void;
-}) {
+function LiveWorkbench() {
   const [team, setTeam] = useState("UniKit Studio");
   const [tab, setTab] = useState("team");
+  const [notifications, setNotifications] = useState(true);
   const Icon = notifications ? Bell : BellOff;
+
   return (
-    <section id="preview" className="family-demo">
-      <div>
-        <h2>팀 설정을 직접 바꿔 보세요</h2>
-        <p>팀 이름과 알림 설정이 코드에 바로 반영됩니다.</p>
-        <div className="playground team-preview">
-          <TeamCode team={team} notifications={notifications} tab={tab} />
-          <div className="play-canvas">
-            <div className="team-sheet">
-              <div className="team-heading">
-                <img src="/brand/mark-u.svg" alt="" width="32" height="32" />
-                <strong>{team.trim() || "이름 없는 팀"}</strong>
-              </div>
-              <Tabs value={tab} onValueChange={setTab}>
-                <TabsList variant="line">
-                  <TabsTrigger value="team">기본 정보</TabsTrigger>
-                  <TabsTrigger value="members">멤버</TabsTrigger>
-                </TabsList>
-                <TabsContent value="team" className="team-detail">
-                  <Field>
-                    <FieldContent>
-                      <FieldLabel nativeID="landing-team">팀 이름</FieldLabel>
-                      <Input
-                        accessibilityLabelledBy="landing-team"
-                        maxLength={20}
-                        value={team}
-                        onChangeText={setTeam}
-                        placeholder="팀 이름 입력"
-                      />
-                    </FieldContent>
-                  </Field>
-                </TabsContent>
-                <TabsContent value="members" className="team-detail">
-                  <div className="flex items-center gap-3 text-sm">
-                    <AvatarGroup>
-                      {["김", "이", "박"].map((name) => (
-                        <Avatar key={name}>
-                          <AvatarFallback>{name}</AvatarFallback>
-                        </Avatar>
-                      ))}
-                    </AvatarGroup>
-                    멤버 3명
-                  </div>
-                </TabsContent>
-              </Tabs>
-              <div className="team-alert">
-                <Icon aria-hidden size={17} />
-                초대 알림 받기
-                <Switch
-                  checked={notifications}
-                  onCheckedChange={onChange}
-                  accessibilityLabel="초대 알림 받기"
-                />
-              </div>
+    <div id="preview">
+      <div className="ui-workbench-head">
+        <span className="ui-workbench-label">
+          <span className="ui-workbench-dot" aria-hidden />
+          실사용 예제 · 팀 설정을 직접 바꿔 보세요
+        </span>
+        <span className="ui-workbench-note site-mono">
+          입력·탭·스위치 변경이 코드에 바로 반영돼요
+        </span>
+      </div>
+      <div className="playground team-preview">
+        <TeamCode team={team} notifications={notifications} tab={tab} />
+        <div className="play-canvas">
+          <div className="team-sheet">
+            <div className="team-heading">
+              <img src="/brand/mark-u.svg" alt="" width="28" height="28" />
+              <strong>{team.trim() || "이름 없는 팀"}</strong>
+              <span className="team-badge site-mono">Web · RN</span>
+            </div>
+            <Tabs value={tab} onValueChange={setTab}>
+              <TabsList variant="line">
+                <TabsTrigger value="team">기본 정보</TabsTrigger>
+                <TabsTrigger value="members">멤버</TabsTrigger>
+              </TabsList>
+              <TabsContent value="team" className="team-detail">
+                <Field>
+                  <FieldContent>
+                    <FieldLabel nativeID="landing-team">팀 이름</FieldLabel>
+                    <Input
+                      accessibilityLabelledBy="landing-team"
+                      maxLength={20}
+                      value={team}
+                      onChangeText={setTeam}
+                      placeholder="팀 이름 입력"
+                    />
+                  </FieldContent>
+                </Field>
+              </TabsContent>
+              <TabsContent value="members" className="team-detail">
+                <div className="flex items-center gap-3 text-sm">
+                  <AvatarGroup>
+                    {["김", "이", "박"].map((name) => (
+                      <Avatar key={name}>
+                        <AvatarFallback>{name}</AvatarFallback>
+                      </Avatar>
+                    ))}
+                  </AvatarGroup>
+                  <span>멤버 3명</span>
+                </div>
+              </TabsContent>
+            </Tabs>
+            <div className="team-alert">
+              <Icon aria-hidden size={16} />
+              <span>초대 알림 받기</span>
+              <Switch
+                checked={notifications}
+                onCheckedChange={setNotifications}
+                accessibilityLabel="초대 알림 받기"
+              />
             </div>
           </div>
-        </div>
-        <div className="team-links">
-          <a href="#install" className="site-focusable play-next">
-            프로젝트에 추가하기 <ArrowRight aria-hidden size={16} />
-          </a>
-          <Link href="/components/switch">
-            스위치 속성 보기 <ArrowRight aria-hidden size={16} />
-          </Link>
+          <p className="team-caption">
+            상단 테마 버튼에서 컬러 프리셋(Zinc·Blue·Emerald·Amber)과 다크 모드를 바로 비교할 수 있어요.
+          </p>
         </div>
       </div>
-    </section>
+      <div className="team-links">
+        <a href="#install" className="site-focusable play-next">
+          프로젝트에 추가하기 <ArrowRight aria-hidden size={15} />
+        </a>
+        <Link href="/components/switch" className="site-focusable">
+          스위치 속성 보기 <ArrowRight aria-hidden size={15} />
+        </Link>
+        <Link href="/blocks" className="site-focusable">
+          전체 화면 블록 3종 <ArrowRight aria-hidden size={15} />
+        </Link>
+      </div>
+    </div>
   );
 }
 
 export function LandingPage() {
-  const [notifications, setNotifications] = useState(true);
   return (
     <div className="ui-home">
       <SiteNav />
       <main id="main-content" tabIndex={-1}>
-        <Hero enabled={notifications} onToggle={() => setNotifications((value) => !value)} />
-        <TeaserSection notifications={notifications} onChange={setNotifications} />
+        <section className="ui-first-screen">
+          <div className="ui-container">
+            <HeroHeader />
+            <LiveWorkbench />
+          </div>
+        </section>
         <InstallSection />
+        <TaskGuideSection />
+        <FamilySection />
       </main>
-      <footer className="border-t border-border/60 py-10">
-        <div className="mx-auto max-w-7xl px-4 text-center text-xs text-muted-foreground sm:px-6 lg:px-8">
-          <a href="https://unikit.ll3.kr/" className="site-focusable">
-            UniKit
-          </a>{" "}
-          ·{" "}
-          <a href="/components" className="site-focusable">
-            컴포넌트 API
-          </a>{" "}
-          ·{" "}
-          <a href={github} className="site-focusable">
-            GitHub
-          </a>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

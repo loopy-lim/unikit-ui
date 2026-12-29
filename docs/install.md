@@ -1,6 +1,6 @@
 # 내 프로젝트에 UniKit UI 추가하기
 
-**한국어** · [English](install.en.md)
+[문서 홈](README.md) · **한국어** · [English](install.en.md) · [컴포넌트 사용법](components.md) · [호환 범위](parity.md) · [웹 문서](https://ui.ll3.kr/docs)
 
 두 가지 방법이 있어요. **방법 1(npm 설치)**이 가장 간단하고, **방법 2(소스 복사)**는 shadcn/ui 방식대로 컴포넌트 코드를 가져와 자유롭게 고치는 방법이에요. 어느 쪽이든 디자인 토큰 설정은 같아요.
 
@@ -225,3 +225,13 @@ bun run build
 ```
 
 둘 다 오류 없이 끝나면 성공이에요. `"use client"` 지시문이 페이지에 필요해요(컴포넌트가 ref·상태를 다루는 클라이언트 컴포넌트라서요).
+
+## 다음 행동
+
+- 컴포넌트별 Props·변형·`Text` 이중 지정 규칙은 [components.md](components.md)와 [웹 카탈로그](https://ui.ll3.kr/components)에서 확인하세요.
+- shadcn 기준본과의 차이·미지원 범위는 [parity.md](parity.md), 스마트폰 실물 확인은 [expo-go.md](expo-go.md)를 보세요.
+- 전체 문서 진입표는 [docs/README.md](README.md)에 모여 있어요.
+
+### UniKit 제품군 · UniKit Engine 안내
+
+기존 bare React Native 앱을 macOS·Linux에서 WebView 없이 실행하는 데스크톱 런타임은 별도의 독립 제품인 **UniKit Engine**([소개](https://unikit.ll3.kr/engine) · [문서](https://unikit.ll3.kr/docs?topic=engine))에서 다뤄요. UniKit UI 컴포넌트의 Engine 환경 호환성은 이 가이드에서 단정하거나 보장하지 않으므로 Engine 문서에서 별도로 확인하세요.

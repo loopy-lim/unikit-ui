@@ -33,3 +33,15 @@ test("팀 설정을 전체 코드로 복사하고 설치 명령으로 이동한�
   await page.getByRole("button", { name: "명령어 복사" }).click();
   await expect.poll(clipboard).toContain("bun add @unikit-bridge/ui");
 });
+
+test("문서 허브(/docs)와 UniKit Engine 독립 런타임 링크가 정상 렌더링된다", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('a[href="https://unikit.ll3.kr/engine"]').first()).toBeVisible();
+  await expect(page.locator('a[href="https://unikit.ll3.kr/docs?topic=engine"]').first()).toBeVisible();
+  await page.goto("/docs");
+  await expect(page.getByRole("heading", { level: 1, name: /UniKit UI/ })).toBeVisible();
+  await expect(page.locator('a[href="https://unikit.ll3.kr/engine"]').first()).toBeVisible();
+  await expect(page.locator('a[href="https://unikit.ll3.kr/docs?topic=engine"]').first()).toBeVisible();
+  await page.getByRole("button", { name: "npm", exact: true }).click();
+  await expect(page.locator("#install")).toContainText("npm install @unikit-bridge/ui");
+});

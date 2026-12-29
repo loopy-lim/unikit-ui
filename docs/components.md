@@ -1,5 +1,7 @@
 # UniKit UI 컴포넌트 사용법
 
+[문서 홈](README.md) · [설치 가이드](install.md) · [호환 범위](parity.md) · [웹 카탈로그](https://ui.ll3.kr/components)
+
 UniKit UI의 컴포넌트 62종(기초 5종 Button·Card·Input·Label·Badge + shadcn 카탈로그 1차 23종 + 2차 33종 + 자작 EditorToolbar)과 테마를 다루는 법을 정리했어요. 모든 내용은 실제 소스(`packages/unikit/src/`)와 쇼케이스(`apps/expo/components/showcase/`) 기준이에요. 기초 5종과 1차 23종은 아래에 상세(Props 표·변형)를 적었고, 2차 33종(2026-11-10 완료)은 계열별 표로 각 1줄 요점만 적어요 — 상세 포팅 판단(원본 대비 차이·미지원 항목)은 [roadmap-components.md](roadmap-components.md)와 docs/sdd, 그리고 각 컴포넌트 도입 커밋에 남아 있어요(2026-11-28 주석 전면 소거 전까지는 소스 머리 주석에 있었어요).
 
 ## import 방법

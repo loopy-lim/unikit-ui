@@ -1,5 +1,7 @@
 # shadcn과 UniKit의 호환 범위
 
+[문서 홈](README.md) · [설치 가이드](install.md) · [컴포넌트 사용법](components.md) · [Expo Go 실물 확인](expo-go.md)
+
 비교 기준은 저장소에 보존한 [`new-york-v4` 소스](../shadcn-ref/ui)예요. 체크섬은 [계약 파일](../fixtures/parity/contract.json)에 고정해요. 최신 shadcn 카탈로그 전체나 Base UI 등 다른 구현을 지원한다는 뜻은 아니에요. 기준본 61종의 값 export 이름을 공개 패키지와 레지스트리 양쪽에서 전수 검사해요. npm과 레지스트리 복사는 별개의 배포 경로예요.
 
 ## 무엇을 같게 만들어요?
