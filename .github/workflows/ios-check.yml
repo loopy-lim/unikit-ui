@@ -178,11 +178,32 @@ jobs:
           echo "$RUNNER_TEMP/maestro-dist/maestro/bin" >> "$GITHUB_PATH"
 
       - name: Common interaction flow on iOS
+        env:
+          DISPOSABLE_UDID: ${{ steps.device.outputs.udid }}
         run: |
-          mkdir -p apps/expo/ios-artifacts
-          maestro --device "$SIM_UDID" test .maestro/z-parity.yaml .maestro/z-parity-overlays.yaml \
-            --test-output-dir apps/expo/ios-artifacts/parity \
-            --format junit --output apps/expo/ios-artifacts/parity.xml
+          out=apps/expo/ios-artifacts
+          mkdir -p "$out"
+          run_parity() {
+            maestro --device "$SIM_UDID" test .maestro/z-parity.yaml .maestro/z-parity-overlays.yaml \
+              --test-output-dir "$out/parity" --format junit --output "$out/parity.xml"
+          }
+          set -o pipefail
+          run_parity 2>&1 | tee "$out/maestro.log" || {
+            status=$?
+            if [[ -z "$DISPOSABLE_UDID" || "$SIM_UDID" != "$DISPOSABLE_UDID" || $status != 1 || -e "$out/parity.xml" ]] ||
+               ! grep -Fq 'LocalXCTestInstaller$IOSDriverTimeoutException:' "$out/maestro.log"; then
+              exit "$status"
+            fi
+            logs=("$out"/parity/*/xctest_runner_*.log)
+            if [[ ${#logs[@]} != 1 || ! -f "${logs[0]}" ]] ||
+               ! files=$(find "$out/parity" -type f -print) || [[ "$files" != "${logs[0]}" ]] ||
+               ! grep -Fq 'XCTDaemonErrorDomain Code=19 "Failed call to AXDisableAccessibilityOnTermination: kAXErrorCannotComplete"' "${logs[0]}"; then
+              exit "$status"
+            fi
+            echo '::warning::XCTest accessibility initialization failed before the flows started; restarting Maestro once'
+            mv "$out/parity" "$out/failed-driver"
+            run_parity
+          }
 
       - name: Delete the disposable iPhone
         if: always() && steps.device.outputs.udid != ''
