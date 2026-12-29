@@ -23,11 +23,17 @@ permissions:
 jobs:
   ios-simulator:
     runs-on: >-
-      ${{ github.repository_owner_id == '45393030' && github.actor_id == '45393030' &&
-          github.triggering_actor == 'loopy-lim' && github.event.sender.id == 45393030 &&
-          ((github.event_name == 'workflow_dispatch' && github.ref_type == 'branch') ||
-           (github.event_name == 'pull_request' && github.event.pull_request.user.id == 45393030 &&
-            github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft)) &&
+      ${{ github.repository_id == '1450898584' && github.repository_owner_id == '45393030' &&
+          ((github.actor_id == '45393030' && github.triggering_actor == 'loopy-lim' &&
+            github.event.sender.id == 45393030 && github.event_name == 'workflow_dispatch' && github.ref_type == 'branch') ||
+           (github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+            github.event.pull_request.head.repo.id == github.event.repository.id &&
+            (github.event.pull_request.user.id == 45393030 ||
+             (github.base_ref == 'main' && github.event.pull_request.user.type == 'Bot' &&
+              (github.event.pull_request.user.id == 49699333 || github.event.pull_request.user.id == 41898282))) &&
+            (github.actor_id == '45393030' || github.actor_id == github.event.pull_request.user.id) &&
+            github.event.sender.id == github.actor_id &&
+            (github.triggering_actor == 'loopy-lim' || github.triggering_actor == github.actor))) &&
           fromJSON(format('["git-tester-macos","mac-{0}-{1}-ios-simulator"]', github.run_id, github.run_attempt)) || 'macos-latest' }}
     # 콜드 러너 실측: bun install + iOS export + prebuild/CocoaPods에만 ~10분,
     # xcodebuild Release(시뮬레이터)가 나머지를 쓴다 — 30분이면 빌드 도중 만료된다
@@ -108,6 +114,8 @@ jobs:
 
       - name: Boot Simulator, launch app & capture screenshot
         working-directory: apps/expo
+        env:
+          DISPOSABLE_UDID: ${{ steps.device.outputs.udid }}
         run: |
           mkdir -p ios-artifacts
           touch "$RUNNER_TEMP/ios-launch-marker"
@@ -120,8 +128,20 @@ jobs:
             echo "Built .app not found"
             exit 1
           fi
-          xcrun simctl install "$SIM_UDID" "$APP_PATH"
-          xcrun simctl launch "$SIM_UDID" com.anonymous.unikitexpo
+          bundle_id=com.anonymous.unikitexpo
+          install_output=$(xcrun simctl install "$SIM_UDID" "$APP_PATH" 2>&1) || {
+            status=$?
+            printf '%s\n' "$install_output" >&2
+            if [[ -z "$DISPOSABLE_UDID" || "$SIM_UDID" != "$DISPOSABLE_UDID" || $status != 2 ||
+                  $install_output != *'(domain=IXErrorDomain, code=2)'* ]] ||
+               ! grep -Eq "^[[:space:]]*Failed to set metadata for ${bundle_id//./[.]}$" <<< "$install_output"; then
+              exit "$status"
+            fi
+            echo '::warning::Simulator rejected Expo app metadata after boot; retrying installation once'
+            sleep 5
+            xcrun simctl install "$SIM_UDID" "$APP_PATH"
+          }
+          xcrun simctl launch "$SIM_UDID" "$bundle_id"
           sleep 10
           xcrun simctl io "$SIM_UDID" screenshot "$PWD/ios-artifacts/ios-parity-test-home.png"
 
@@ -158,11 +178,42 @@ jobs:
           echo "$RUNNER_TEMP/maestro-dist/maestro/bin" >> "$GITHUB_PATH"
 
       - name: Common interaction flow on iOS
+        env:
+          DISPOSABLE_UDID: ${{ steps.device.outputs.udid }}
         run: |
-          mkdir -p apps/expo/ios-artifacts
-          maestro --device "$SIM_UDID" test .maestro/z-parity.yaml .maestro/z-parity-overlays.yaml \
-            --test-output-dir apps/expo/ios-artifacts/parity \
-            --format junit --output apps/expo/ios-artifacts/parity.xml
+          out=apps/expo/ios-artifacts
+          mkdir -p "$out"
+          run_parity() {
+            maestro --device "$SIM_UDID" test .maestro/z-parity.yaml .maestro/z-parity-overlays.yaml \
+              --test-output-dir "$out/parity" --format junit --output "$out/parity.xml"
+          }
+          set -o pipefail
+          run_parity 2>&1 | tee "$out/maestro.log" || {
+            status=$?
+            if [[ -z "$DISPOSABLE_UDID" || "$SIM_UDID" != "$DISPOSABLE_UDID" || $status != 1 || -e "$out/parity.xml" ]] ||
+               ! grep -Fq 'LocalXCTestInstaller$IOSDriverTimeoutException:' "$out/maestro.log"; then
+              exit "$status"
+            fi
+            logs=("$out"/parity/*/xctest_runner_*.log)
+            if [[ ${#logs[@]} != 1 || ! -f "${logs[0]}" ]] ||
+               ! files=$(find "$out/parity" -type f -print) || [[ "$files" != "${logs[0]}" ]] ||
+               ! grep -Fq 'XCTDaemonErrorDomain Code=19 "Failed call to AXDisableAccessibilityOnTermination: kAXErrorCannotComplete"' "${logs[0]}"; then
+              exit "$status"
+            fi
+            echo '::warning::XCTest accessibility initialization failed before the flows started; rebooting the disposable iPhone once'
+            mv "$out/parity" "$out/failed-driver"
+            report_services() {
+              echo "Simulator services $1 reboot:"
+              xcrun simctl spawn "$DISPOSABLE_UDID" launchctl list |
+                awk '$3 ~ /^com[.]apple[.](accessibility[.]|testmanagerd$|SpringBoard$|backboardd$)/ { print $1, $2, $3 }' ||
+                echo '::warning::Simulator service status unavailable'
+            }
+            report_services before
+            xcrun simctl shutdown "$DISPOSABLE_UDID"
+            xcrun simctl bootstatus "$DISPOSABLE_UDID" -b
+            report_services after
+            run_parity
+          }
 
       - name: Delete the disposable iPhone
         if: always() && steps.device.outputs.udid != ''
