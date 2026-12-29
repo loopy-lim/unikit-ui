@@ -114,6 +114,8 @@ jobs:
 
       - name: Boot Simulator, launch app & capture screenshot
         working-directory: apps/expo
+        env:
+          DISPOSABLE_UDID: ${{ steps.device.outputs.udid }}
         run: |
           mkdir -p ios-artifacts
           touch "$RUNNER_TEMP/ios-launch-marker"
@@ -126,8 +128,20 @@ jobs:
             echo "Built .app not found"
             exit 1
           fi
-          xcrun simctl install "$SIM_UDID" "$APP_PATH"
-          xcrun simctl launch "$SIM_UDID" com.anonymous.unikitexpo
+          bundle_id=com.anonymous.unikitexpo
+          install_output=$(xcrun simctl install "$SIM_UDID" "$APP_PATH" 2>&1) || {
+            status=$?
+            printf '%s\n' "$install_output" >&2
+            if [[ -z "$DISPOSABLE_UDID" || "$SIM_UDID" != "$DISPOSABLE_UDID" || $status != 2 ||
+                  $install_output != *'(domain=IXErrorDomain, code=2)'* ]] ||
+               ! grep -Eq "^[[:space:]]*Failed to set metadata for ${bundle_id//./[.]}$" <<< "$install_output"; then
+              exit "$status"
+            fi
+            echo '::warning::Simulator rejected Expo app metadata after boot; retrying installation once'
+            sleep 5
+            xcrun simctl install "$SIM_UDID" "$APP_PATH"
+          }
+          xcrun simctl launch "$SIM_UDID" "$bundle_id"
           sleep 10
           xcrun simctl io "$SIM_UDID" screenshot "$PWD/ios-artifacts/ios-parity-test-home.png"
 

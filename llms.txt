@@ -25,11 +25,6 @@
 - 미지원 기능 로드맵: `docs/roadmap-components.md`(머리 주석 "로드맵"의 집성 — 소스는 2026-11-28 전면 무주석). 포팅 판단·한계는 `docs/roadmap-components.md`와 `docs/sdd/`가 근거예요.
 - @ui-sdk/core 53종 카탈로그(패밀리 의존·이중 유지 35종·기기 실증 목록): `docs/ui-sdk-catalog.md` — 단일 출처는 `/behaviors/ui-sdk-catalog`이고 `bun run probe:ui-sdk`가 매 실행마다 실물 패키지와 대조해요.
 
-## NSH 네이티브 진입점 (0.8.0부터)
-
-- NSH 0.8.1은 React 없이 `@unikit-bridge/ui/nsh`의 `applyTheme()`과 `Button`(`title`, `onPress`)을 사용해요. `mount` 전에 테마를 적용해요. npm 0.7.2에는 이 진입점이 없어요. 0.8.0부터 레지스트리 62종의 NSH 대응 컴포넌트를 제공해요. `InputOTP`, `ResizablePanelGroup`, `Toaster`와 `useToast` 등은 React 루트가 아닌 `/nsh`에서 가져와요.
-- `experiments/nsh-settings/catalog`에 실제 `/nsh` 사용 예시와 9종의 기능 차이가 있어요. NSH는 `class`, signal, 네이티브 이벤트를 사용하며 React props·하위 파츠와 일대일 호환되지 않아요. A2UI는 별도 실험이에요.
-
 ## A2UI 렌더러 (에이전트→사용자 UI)
 
 - `@unikit-bridge/ui/a2ui`: A2UI v1.0 메시지(createSurface·updateComponents·updateDataModel·deleteSurface)를 UniKit 62종으로 웹·RN 동일 렌더해요. 카탈로그는 유니킷 직작 54종(Tier A 표현 18·Tier B 제어 18·Tier C 오버레이·조합 18) + 기본 카탈로그 공유 6종(Button·Card·CheckBox·Divider·Slider·Tabs) + A2UI 프리미티브 12종(Row·Column·Text 등) = 72 엔트리.
