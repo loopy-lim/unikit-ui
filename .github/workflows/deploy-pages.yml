@@ -11,6 +11,7 @@ on:
       - "packages/a2ui/**"
       - "packages/unikit/**"
       - ".github/workflows/deploy-pages.yml"
+      - "llms.txt"
       - "bun.lock"
       - "package.json"
 
@@ -36,6 +37,9 @@ jobs:
         env:
           SITE_ORIGIN: https://ui.ll3.kr
         run: bun run build
+
+      - name: Verify exported llms.txt
+        run: cmp llms.txt apps/web/out/llms.txt
 
       - name: Deploy to Cloudflare Pages
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
